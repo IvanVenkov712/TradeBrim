@@ -1,4 +1,4 @@
-# TradeBrim
+# Live Trading System
 
 ## 1. MVP scope
 
