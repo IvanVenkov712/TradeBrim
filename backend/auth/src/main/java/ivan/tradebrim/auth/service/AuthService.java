@@ -1,0 +1,102 @@
+package ivan.tradebrim.auth.service;
+
+import ivan.tradebrim.auth.domain.User;
+import ivan.tradebrim.auth.dto.LoginRequest;
+import ivan.tradebrim.auth.dto.RegisterRequest;
+import ivan.tradebrim.auth.dto.TokenResponse;
+import ivan.tradebrim.auth.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+
+    public AuthService(
+        UserRepository userRepository,
+        PasswordEncoder passwordEncoder,
+        AuthenticationManager authenticationManager,
+        JwtService jwtService) {
+
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+    }
+
+    public void register(RegisterRequest request) {
+
+        if (request.password()
+            .getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Password is too long"
+            );
+        }
+
+        if (userRepository.existsByUsername(
+            request.username())) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Username already exists"
+            );
+        }
+
+        String passwordHash = passwordEncoder.encode(
+            request.password()
+        );
+
+        var user = new User(
+            request.username(),
+            passwordHash
+        );
+
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Username already exists"
+            );
+        }
+    }
+
+    public TokenResponse login(LoginRequest request) {
+
+        Authentication authentication;
+
+        try {
+            authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    request.username(),
+                    request.password()
+                )
+            );
+        } catch (AuthenticationException e) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid credentials"
+            );
+        }
+
+        String token = jwtService.generateToken(
+            authentication
+        );
+
+        return new TokenResponse(token, "Bearer", 900);
+    }
+}
