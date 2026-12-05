@@ -1,6 +1,6 @@
-# TradeBrim
+# Live Trading System
 
-A live trading platform.
+A backend-focused trading platform for simulated order execution and portfolio management using replayed market data.
 
 The project aims to model the lifecycle of a trade in a continuously running system, with a particular focus on service boundaries, asynchronous communication, concurrency, and data consistency.
 
@@ -8,7 +8,7 @@ The project aims to model the lifecycle of a trade in a continuously running sys
 
 ## Overview
 
-Users can submit trading orders, monitor their execution status, and manage virtual portfolios. Historical market data is replayed as a stream of price updates, allowing the system to simulate live trading without connecting to a real exchange or broker. Later the system will eventually be feed with real live data.
+Users can submit trading orders, monitor their execution status, and manage virtual portfolios. Historical market data is replayed as a stream of price updates, allowing the system to simulate live trading without connecting to a real exchange or broker.
 
 Unlike a traditional backtesting engine, the platform processes orders and market updates as they arrive, maintaining portfolio state throughout an active trading session.
 
@@ -106,4 +106,4 @@ The technology stack, communication protocols, persistence model, and deployment
 
 ## Disclaimer
 
-This is an educational software engineering project and a trading simulator. It does not execute real financial transactions or provide financial advice for now.
+This is an educational software engineering project and a trading simulator. It does not execute real financial transactions or provide financial advice.
