@@ -4,6 +4,10 @@ import ivan.tradebrim.auth.domain.User;
 import ivan.tradebrim.auth.dto.LoginRequest;
 import ivan.tradebrim.auth.dto.RegisterRequest;
 import ivan.tradebrim.auth.dto.TokenResponse;
+import ivan.tradebrim.auth.exception.alreadyexists.EmailAlreadyExistsException;
+import ivan.tradebrim.auth.exception.UnauthorizedException;
+import ivan.tradebrim.auth.exception.alreadyexists.UserAlreadyExistsException;
+import ivan.tradebrim.auth.exception.alreadyexists.UsernameAlreadyExistsException;
 import ivan.tradebrim.auth.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -54,10 +58,7 @@ public class AuthService {
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Username already exists"
-            );
+            throw new UserAlreadyExistsException("User already exists");
         }
     }
 
@@ -73,15 +74,10 @@ public class AuthService {
                 )
             );
         } catch (AuthenticationException e) {
-            throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid credentials"
-            );
+            throw new UnauthorizedException();
         }
 
-        String token = jwtService.generateToken(
-            authentication
-        );
+        String token = jwtService.generateToken(authentication);
 
         return new TokenResponse(token, "Bearer", 900);
     }
@@ -95,20 +91,12 @@ public class AuthService {
             );
         }
 
-        if (userRepository.existsByUsername(
-            request.username())) {
-
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Username already exists"
-            );
+        if (userRepository.existsByUsername(request.username())) {
+            throw new UsernameAlreadyExistsException(request.username());
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Email already exists"
-            );
+            throw new EmailAlreadyExistsException(request.email());
         }
     }
 }
