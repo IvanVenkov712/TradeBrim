@@ -1,4 +1,4 @@
-package ivan.tradebrim.auth.exception;
+package ivan.tradebrim.auth.exception.authorization;
 
 public class UnauthorizedException extends RuntimeException {
     public UnauthorizedException(String message) {

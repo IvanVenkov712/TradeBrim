@@ -1,6 +1,7 @@
 package ivan.tradebrim.auth.exception;
 
 import ivan.tradebrim.auth.exception.alreadyexists.UserAlreadyExistsException;
+import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import ivan.tradebrim.auth.exception.notfound.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

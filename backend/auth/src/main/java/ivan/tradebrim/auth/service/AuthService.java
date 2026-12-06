@@ -5,7 +5,7 @@ import ivan.tradebrim.auth.dto.LoginRequest;
 import ivan.tradebrim.auth.dto.RegisterRequest;
 import ivan.tradebrim.auth.dto.TokenResponse;
 import ivan.tradebrim.auth.exception.alreadyexists.EmailAlreadyExistsException;
-import ivan.tradebrim.auth.exception.UnauthorizedException;
+import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import ivan.tradebrim.auth.exception.alreadyexists.UserAlreadyExistsException;
 import ivan.tradebrim.auth.exception.alreadyexists.UsernameAlreadyExistsException;
 import ivan.tradebrim.auth.repository.UserRepository;
