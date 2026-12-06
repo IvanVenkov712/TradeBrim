@@ -1,5 +1,6 @@
 package ivan.tradebrim.auth.domain;
 
+import ivan.tradebrim.auth.enums.UserRole;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -12,6 +13,18 @@ public class UserPrincipal implements UserDetails {
     private User user;
     public UserPrincipal(User user) {
         this.user = user;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public long getId() {
+        return user.getId();
+    }
+
+    public UserRole getRole() {
+        return user.getRole();
     }
 
     @Override

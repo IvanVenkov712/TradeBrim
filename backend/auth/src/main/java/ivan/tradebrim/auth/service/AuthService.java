@@ -38,30 +38,16 @@ public class AuthService {
     }
 
     public void register(RegisterRequest request) {
-
-        if (request.password()
-            .getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Password is too long"
-            );
-        }
-
-        if (userRepository.existsByUsername(
-            request.username())) {
-
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Username already exists"
-            );
-        }
+        validateRegisterRequest(request);
 
         String passwordHash = passwordEncoder.encode(
             request.password()
         );
 
-        var user = new User(
+        var user = User.of(
             request.username(),
+            request.email(),
+            request.fullName(),
             passwordHash
         );
 
@@ -98,5 +84,31 @@ public class AuthService {
         );
 
         return new TokenResponse(token, "Bearer", 900);
+    }
+
+    private void validateRegisterRequest(RegisterRequest request) {
+        if (request.password()
+            .getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Password is too long"
+            );
+        }
+
+        if (userRepository.existsByUsername(
+            request.username())) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Username already exists"
+            );
+        }
+
+        if (userRepository.existsByEmail(request.email())) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Email already exists"
+            );
+        }
     }
 }

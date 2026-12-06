@@ -6,9 +6,8 @@ import lombok.AccessLevel;
 import lombok.*;
 
 @Entity
-@Table(name="users")
+@Table(name = "users")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,4 +37,35 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Getter
     private UserRole role;
+
+    public User(String username,
+                String email,
+                String fullName,
+                String passwordHash,
+                boolean active,
+                UserRole role
+    ) {
+        this.username = username;
+        this.email = email;
+        this.fullName = fullName;
+        this.passwordHash = passwordHash;
+        this.active = active;
+        this.role = role;
+    }
+
+    public static User of(
+        String username,
+        String email,
+        String fullName,
+        String passwordHash
+    ) {
+        return new User(
+            username,
+            email,
+            fullName,
+            passwordHash,
+            true,
+            UserRole.TRADER
+        );
+    }
 }
