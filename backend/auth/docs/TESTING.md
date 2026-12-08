@@ -41,3 +41,11 @@ The suite runs 40 cases. The count includes one case per parameterized invocatio
 | Find an existing username during the registration pre-check. | 1 | Checks for `UsernameAlreadyExistsException` and verifies that hashing and saving are skipped. |
 | Find an existing email during the registration pre-check. | 1 | Checks for `EmailAlreadyExistsException` and verifies that hashing and saving are skipped. |
 | Authentication throws `BadCredentialsException`. | 1 | Checks that the service raises `UnauthorizedException` and never calls the token service. |
+
+[UserServiceTest](../src/test/java/ivan/tradebrim/auth/service/UserServiceTest.java) runs nine cases with a mocked user repository. Each outcome is tested for email, username, and ID lookups.
+
+| What the tests cover | Cases | Why it matters |
+|---|---:|---|
+| Look up an active user by email, username, or ID. | 3 | Checks that every lookup returns the expected username, email, and full name in a `UserResponse`. |
+| Look up a missing user by email, username, or ID. | 3 | Checks that each lookup raises its matching exception (`EmailNotFoundException`, `UsernameNotFoundException`, or `UserIdNotFoundException`) and includes the requested value. |
+| Look up an inactive user by email, username, or ID. | 3 | Checks that each lookup raises `UserNotActiveException`. |
