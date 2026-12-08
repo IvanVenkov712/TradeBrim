@@ -79,7 +79,7 @@ public class AuthService {
 
         String token = jwtService.generateToken(authentication);
 
-        return new TokenResponse(token, "Bearer", 900);
+        return new TokenResponse(token, "Bearer", jwtService.getExpirationSeconds());
     }
 
     private void validateRegisterRequest(RegisterRequest request) {

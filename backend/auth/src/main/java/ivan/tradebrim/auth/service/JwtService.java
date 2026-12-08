@@ -1,11 +1,11 @@
 package ivan.tradebrim.auth.service;
 
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
@@ -16,10 +16,12 @@ import java.time.Instant;
 public class JwtService {
 
     private final JwtEncoder jwtEncoder;
+
+    @Getter
     private final long  expirationSeconds;
 
     public JwtService(
-        @Value("${jwt.expiration-seconds:1200}") long expirationSeconds,
+        @Value("${app.jwt.expiration-seconds:1200}") long expirationSeconds,
         JwtEncoder jwtEncoder
     ) {
         this.jwtEncoder = jwtEncoder;
@@ -45,4 +47,5 @@ public class JwtService {
             JwtEncoderParameters.from(header, claims)
         ).getTokenValue();
     }
+
 }
