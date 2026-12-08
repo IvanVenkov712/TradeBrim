@@ -8,6 +8,9 @@ app:
   jwt:
     secret: ${JWT_SECRET}
 
+server:
+  port: 8081
+
 springdoc:
   api-docs:
     enabled: false
