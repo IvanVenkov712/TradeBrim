@@ -6,20 +6,17 @@ import ivan.tradebrim.auth.dto.RegisterRequest;
 import ivan.tradebrim.auth.dto.TokenResponse;
 import ivan.tradebrim.auth.exception.alreadyexists.EmailAlreadyExistsException;
 import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
-import ivan.tradebrim.auth.exception.alreadyexists.UserAlreadyExistsException;
 import ivan.tradebrim.auth.exception.alreadyexists.UsernameAlreadyExistsException;
 import ivan.tradebrim.auth.repository.UserRepository;
+import ivan.tradebrim.auth.utils.ConstraintValidationUtils;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.nio.charset.StandardCharsets;
 
 @Service
 public class AuthService {
@@ -58,7 +55,14 @@ public class AuthService {
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new UserAlreadyExistsException("User already exists");
+            String constraintName = ConstraintValidationUtils.getConstraintName(e);
+            if ("uk_users_username".equals(constraintName)) {
+                throw new UsernameAlreadyExistsException(request.username());
+            } else if ("uk_users_email".equals(constraintName)) {
+                throw new EmailAlreadyExistsException(request.email());
+            } else {
+                throw new RuntimeException(e);
+            }
         }
     }
 
@@ -73,7 +77,7 @@ public class AuthService {
                     request.password()
                 )
             );
-        } catch (AuthenticationException e) {
+        } catch (BadCredentialsException e) {
             throw new UnauthorizedException();
         }
 
@@ -83,14 +87,6 @@ public class AuthService {
     }
 
     private void validateRegisterRequest(RegisterRequest request) {
-        if (request.password()
-            .getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Password is too long"
-            );
-        }
-
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyExistsException(request.username());
         }

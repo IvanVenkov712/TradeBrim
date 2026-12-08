@@ -5,6 +5,7 @@ import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import ivan.tradebrim.auth.exception.notfound.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -37,6 +38,15 @@ public class GlobalExceptionHandler {
     ) {
         return ResponseEntity
             .status(HttpStatus.UNAUTHORIZED)
+            .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationServiceException.class)
+    public ResponseEntity<String> handleAuthenticationServiceException(
+        AuthenticationServiceException ex
+    ) {
+        return ResponseEntity
+            .status(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(ex.getMessage());
     }
 }
