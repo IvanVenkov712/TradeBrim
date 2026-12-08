@@ -99,7 +99,6 @@ public class AuthService {
             );
         }
 
-
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyExistsException(request.username());
         }
