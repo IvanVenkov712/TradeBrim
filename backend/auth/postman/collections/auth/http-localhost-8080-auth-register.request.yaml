@@ -1,0 +1,19 @@
+$kind: http-request
+name: http://localhost:8080/auth/register
+description: ""
+url: http://localhost:8080/auth/register
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"ivan\",\r
+
+    \    \"password\": \"MyStrongPassword123\",\r
+
+    \    \"email\": \"myemail@gmail.com\",\r
+
+    \    \"fullName\": \"Ivan Venkov\"\r
+
+    }"
+order: 1000
