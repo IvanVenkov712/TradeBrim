@@ -10,6 +10,7 @@ import ivan.tradebrim.auth.exception.alreadyexists.UsernameAlreadyExistsExceptio
 import ivan.tradebrim.auth.repository.UserRepository;
 import ivan.tradebrim.auth.utils.ConstraintValidationUtils;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,6 +18,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class AuthService {
@@ -87,6 +91,15 @@ public class AuthService {
     }
 
     private void validateRegisterRequest(RegisterRequest request) {
+        if (request.password()
+            .getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Password is too long"
+            );
+        }
+
+
         if (userRepository.existsByUsername(request.username())) {
             throw new UsernameAlreadyExistsException(request.username());
         }

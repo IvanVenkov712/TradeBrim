@@ -24,7 +24,7 @@ public record RegisterRequest(
     String email,
 
     @NotBlank
-    @Size(min = 12, max = 128)
+    @Size(min = 12, max = 72)
     // @Pattern(regexp = "sth to contain specials, ect, ...")
     String password
 ) {
