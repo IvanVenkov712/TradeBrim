@@ -1,5 +1,6 @@
 package ivan.tradebrim.auth.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -66,6 +67,7 @@ public class SecurityConfig {
                     "/auth/register",
                     "/auth/login"
                 ).permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .anyRequest().authenticated()
             )
 
