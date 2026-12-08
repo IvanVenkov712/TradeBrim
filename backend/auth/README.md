@@ -19,6 +19,10 @@ The authentication service of the trading platform, responsible for user authent
 - Liquibase
 - Maven
 
+## Tests
+
+See [Testing](docs/TESTING.md) for what the test suites cover and how to run them.
+
 ## Project Status
 
 This service is currently under development as part of an educational trading platform based on microservices architecture.
