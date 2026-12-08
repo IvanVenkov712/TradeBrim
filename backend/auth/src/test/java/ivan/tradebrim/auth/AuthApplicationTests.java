@@ -192,6 +192,21 @@ class AuthApplicationTests {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/auth/register", "/auth/login"})
+    void rejectsMalformedJson(String path) throws Exception {
+        var response = HTTP.send(jsonPostRequest(path, "{"), HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void rejectsUnauthenticatedDirectRequestToError() throws Exception {
+        var response = HTTP.send(request("/error").GET().build(), HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+
     @Test
     void rejectsWrongPasswordAndUnknownUsernameWithSameError() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
@@ -213,10 +228,21 @@ class AuthApplicationTests {
 
         assertThat(profile(null).statusCode()).as("missing token").isEqualTo(401);
         assertThat(profile("not-a-jwt").statusCode()).as("malformed token").isEqualTo(401);
-        assertThat(profile(tokenFrom(jwtEncoder, Instant.parse("2000-01-01T00:00:00Z"))).statusCode())
-            .as("expired token").isEqualTo(401);
-        assertThat(profile(tokenFrom(otherEncoder, Instant.now().plusSeconds(1200))).statusCode())
-            .as("token signed by another key").isEqualTo(401);
+        String expired = tokenFrom(jwtEncoder, "trade_brim", Instant.parse("2000-01-01T00:00:00Z"));
+        String wrongSignature = tokenFrom(otherEncoder, "trade_brim", Instant.now().plusSeconds(1200));
+        assertThat(profile(expired).statusCode()).as("expired token").isEqualTo(401);
+        assertThat(profile(wrongSignature).statusCode()).as("token signed by another key").isEqualTo(401);
+    }
+
+    @Test
+    void rejectsTokenFromWrongIssuer() throws Exception {
+        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        Instant expiresAt = Instant.now().plusSeconds(1200);
+        String trusted = tokenFrom(jwtEncoder, "trade_brim", expiresAt);
+        String untrusted = tokenFrom(jwtEncoder, "other_issuer", expiresAt);
+
+        assertThat(profile(trusted).statusCode()).isEqualTo(200);
+        assertThat(profile(untrusted).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -236,6 +262,15 @@ class AuthApplicationTests {
         deactivateAccount();
 
         assertThat(profile(token.accessToken()).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void returnsNotFoundWhenAccountIsDeletedAfterLogin() throws Exception {
+        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        TokenResponse token = loginSuccessfully(ACCOUNT);
+        users.delete(users.findByUsername(ACCOUNT.username()).orElseThrow());
+
+        assertThat(profile(token.accessToken()).statusCode()).isEqualTo(404);
     }
 
     @ParameterizedTest
@@ -273,9 +308,9 @@ class AuthApplicationTests {
         return token;
     }
 
-    private String tokenFrom(JwtEncoder encoder, Instant expiresAt) {
+    private String tokenFrom(JwtEncoder encoder, String issuer, Instant expiresAt) {
         var claims = JwtClaimsSet.builder()
-            .issuer("trade_brim")
+            .issuer(issuer)
             .subject(ACCOUNT.username())
             .issuedAt(expiresAt.minusSeconds(1200))
             .expiresAt(expiresAt)
@@ -297,9 +332,13 @@ class AuthApplicationTests {
     }
 
     private HttpRequest postRequest(String path, Object body) {
+        return jsonPostRequest(path, json.writeValueAsString(body));
+    }
+
+    private HttpRequest jsonPostRequest(String path, String body) {
         return request(path)
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+            .POST(HttpRequest.BodyPublishers.ofString(body))
             .build();
     }
 
