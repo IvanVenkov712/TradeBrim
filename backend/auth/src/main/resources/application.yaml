@@ -1,21 +1,12 @@
 spring:
   application:
     name: auth
-
-  datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-
   jpa:
     hibernate:
       ddl-auto: validate
-
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
-
 app:
   jwt:
-    secret: ${JWT_SECRET}
     expiration-seconds: 1200
