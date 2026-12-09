@@ -1,6 +1,8 @@
 # Testing
 
-Run `sh ./mvnw test` from the auth service directory, or `.\mvnw.cmd test` on Windows. The HTTP suite uses Docker to start PostgreSQL and Kafka through Testcontainers and applies the Liquibase schema to the test database.
+Run `sh ./mvnw test` from the auth service directory, or `.\mvnw.cmd test` on Windows. The HTTP suite uses Docker to start PostgreSQL and Kafka through Testcontainers and applies the Liquibase schema to the test database. The `test` profile loads its own RSA key pair from `test_keys/`. Use the separate `keys/` directory for local development.
+
+To run only the Mockito tests, use `sh ./mvnw -Dtest=AuthServiceTest,UserServiceTest test` or `.\mvnw.cmd '-Dtest=AuthServiceTest,UserServiceTest' test` on Windows. These tests run without Docker.
 
 ## HTTP integration tests
 
