@@ -4,12 +4,15 @@ import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 
 @Service
@@ -22,7 +25,7 @@ public class JwtService {
 
     public JwtService(
         @Value("${app.jwt.expiration-seconds:1200}") long expirationSeconds,
-        JwtEncoder jwtEncoder
+        JwtEncoder jwtEncoder, RSAPrivateKey privateKey, RSAPublicKey publicKey
     ) {
         this.jwtEncoder = jwtEncoder;
         this.expirationSeconds = expirationSeconds;
@@ -40,7 +43,7 @@ public class JwtService {
             .build();
 
         var header = JwsHeader
-            .with(MacAlgorithm.HS256)
+            .with(SignatureAlgorithm.RS256)
             .build();
 
         return jwtEncoder.encode(

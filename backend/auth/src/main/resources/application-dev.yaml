@@ -6,7 +6,8 @@ spring:
 
 app:
   jwt:
-    secret: ${JWT_SECRET}
+    private-key-path: file:${JWT_PRIVATE_KEY_PATH:./keys/private.pem}
+    public-key-path: file:${JWT_PUBLIC_KEY_PATH:./keys/public.pem}
 
 server:
   port: 8080

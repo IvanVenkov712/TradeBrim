@@ -1,23 +1,66 @@
 package ivan.tradebrim.auth.config;
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.core.io.Resource;
+import org.springframework.security.converter.RsaKeyConverters;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import java.util.Base64;
+import java.io.IOException;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
 
 @Configuration
 public class JwtConfig {
+    @Bean
+    public RSAPrivateKey privateKey(
+        @Value("${app.jwt.private-key-path}") Resource resource
+    ) throws IOException {
+        try (var stream = resource.getInputStream()) {
+            return RsaKeyConverters.pkcs8().convert(stream);
+        }
+    }
 
+    @Bean
+    public RSAPublicKey publicKey(
+        @Value("${app.jwt.public-key-path}") Resource resource
+    ) throws IOException {
+        try (var stream = resource.getInputStream()) {
+            return RsaKeyConverters.x509().convert(stream);
+        }
+    }
+
+    @Bean
+    public JwtEncoder jwtEncoder(
+        RSAPublicKey publicKey,
+        RSAPrivateKey privateKey) {
+
+        return NimbusJwtEncoder
+            .withKeyPair(publicKey, privateKey)
+            .build();
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder(RSAPublicKey publicKey) {
+        var decoder = NimbusJwtDecoder
+            .withPublicKey(publicKey)
+            .signatureAlgorithm(SignatureAlgorithm.RS256)
+            .build();
+
+        decoder.setJwtValidator(
+            JwtValidators.createDefaultWithIssuer("trade_brim")
+        );
+
+        return decoder;
+    }
+
+    /*
     @Bean
     public SecretKey jwtKey(
         @Value("${app.jwt.secret}") String secret
@@ -55,4 +98,5 @@ public class JwtConfig {
 
         return decoder;
     }
+     */
 }

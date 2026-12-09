@@ -1,0 +1,4 @@
+app:
+  jwt:
+    private-key-path: "file:./test_keys/private.pem"
+    public-key-path: "file:./test_keys/public.pem"

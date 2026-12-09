@@ -1,3 +1,0 @@
-app:
-  jwt:
-    secret: "dHJhZGVicmltLWF1dGgtdGVzdC1rZXktMDAwMDAwMDAw"
