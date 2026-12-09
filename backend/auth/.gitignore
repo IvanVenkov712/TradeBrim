@@ -36,3 +36,5 @@ postman/.dependencies/
 .env
 .env.*
 !.env.example
+
+*.pem
