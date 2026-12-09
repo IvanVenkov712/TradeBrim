@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
@@ -74,6 +75,9 @@ class AuthApplicationTests {
     @Autowired
     private JwtEncoder jwtEncoder;
 
+    @Autowired
+    private JwtDecoder jwtDecoder;
+
     @BeforeEach
     void clearUsers() {
         users.deleteAllInBatch();
@@ -89,6 +93,10 @@ class AuthApplicationTests {
         TokenResponse token = loginSuccessfully(ACCOUNT);
         assertThat(token.tokenType()).isEqualTo("Bearer");
         assertThat(token.expiresIn()).isEqualTo(expirationSeconds);
+
+        var claims = jwtDecoder.decode(token.accessToken());
+        assertThat(claims.getSubject()).isEqualTo(Long.toString(stored.getId()));
+        assertThat(claims.getClaimAsString("role")).isEqualTo(stored.getRole().name());
 
         var profile = profile(token.accessToken());
         assertThat(profile.statusCode()).isEqualTo(200);
@@ -225,6 +233,7 @@ class AuthApplicationTests {
     @Test
     void rejectsMissingMalformedExpiredAndWronglySignedTokens() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
         var keyPairGenerator = KeyPairGenerator.getInstance("RSA");
         keyPairGenerator.initialize(2048);
         var otherKeyPair = keyPairGenerator.generateKeyPair();
@@ -235,8 +244,8 @@ class AuthApplicationTests {
 
         assertThat(profile(null).statusCode()).as("missing token").isEqualTo(401);
         assertThat(profile("not-a-jwt").statusCode()).as("malformed token").isEqualTo(401);
-        String expired = tokenFrom(jwtEncoder, "trade_brim", Instant.parse("2000-01-01T00:00:00Z"));
-        String wrongSignature = tokenFrom(otherEncoder, "trade_brim", Instant.now().plusSeconds(1200));
+        String expired = tokenFrom(jwtEncoder, "trade_brim", userId, Instant.parse("2000-01-01T00:00:00Z"));
+        String wrongSignature = tokenFrom(otherEncoder, "trade_brim", userId, Instant.now().plusSeconds(1200));
         assertThat(profile(expired).statusCode()).as("expired token").isEqualTo(401);
         assertThat(profile(wrongSignature).statusCode()).as("token signed by another key").isEqualTo(401);
     }
@@ -244,9 +253,10 @@ class AuthApplicationTests {
     @Test
     void rejectsTokenFromWrongIssuer() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
         Instant expiresAt = Instant.now().plusSeconds(1200);
-        String trusted = tokenFrom(jwtEncoder, "trade_brim", expiresAt);
-        String untrusted = tokenFrom(jwtEncoder, "other_issuer", expiresAt);
+        String trusted = tokenFrom(jwtEncoder, "trade_brim", userId, expiresAt);
+        String untrusted = tokenFrom(jwtEncoder, "other_issuer", userId, expiresAt);
 
         assertThat(profile(trusted).statusCode()).isEqualTo(200);
         assertThat(profile(untrusted).statusCode()).isEqualTo(401);
@@ -315,10 +325,10 @@ class AuthApplicationTests {
         return token;
     }
 
-    private String tokenFrom(JwtEncoder encoder, String issuer, Instant expiresAt) {
+    private String tokenFrom(JwtEncoder encoder, String issuer, long userId, Instant expiresAt) {
         var claims = JwtClaimsSet.builder()
             .issuer(issuer)
-            .subject(ACCOUNT.username())
+            .subject(Long.toString(userId))
             .issuedAt(expiresAt.minusSeconds(1200))
             .expiresAt(expiresAt)
             .build();

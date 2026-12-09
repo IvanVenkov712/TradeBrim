@@ -74,15 +74,9 @@ The `dev` profile serves [Swagger UI](http://localhost:8080/swagger-ui.html) and
 
 ## HTTP API
 
-| Endpoint | Request | Success | Client errors |
-| --- | --- | --- | --- |
-| `POST /auth/register` | JSON with `username`, `email`, `fullName`, and `password` | `201 Created` with an empty body | `400` for invalid input or malformed JSON. `409` for a duplicate username or email. |
-| `POST /auth/login` | JSON with `username` and `password` | `200 OK` with `accessToken`, `tokenType` (`Bearer`), and `expiresIn` in seconds | `400` for invalid input or malformed JSON. `401` for invalid credentials or an inactive account. |
-| `GET /users/me` | `Authorization: Bearer <accessToken>` | `200 OK` with `username`, `email`, and `fullName` | `401` for a missing or invalid token or an inactive account. `404` if the account no longer exists. |
+Register with `POST /auth/register`, get an access token with `POST /auth/login`, and send it as a bearer token to `GET /users/me`.
 
-All registration fields are required. The username must be 3–30 characters, start with an ASCII letter, and contain only ASCII letters, digits, or underscores. The full name must be 3–64 characters. The email must be valid and at most 255 characters. The password must be at least 12 characters and at most 72 UTF-8 bytes. The service stores a BCrypt hash and creates the account as an active `TRADER`.
-
-Access tokens use `RS256`, with `trade_brim` as the issuer and the username as the subject. They expire after 1,200 seconds by default. Configure the lifetime with `app.jwt.expiration-seconds`. The API issues a new token when the client signs in again.
+Access tokens are signed with `RS256`. The payload contains the issuer (`iss`), username (`sub`), issuance time (`iat`), and expiration time (`exp`). The default lifetime is 20 minutes. See the [API reference](docs/API.md) for request and response examples, validation rules, error codes, and the decoded JWT payload.
 
 ## Tests and known issues
 

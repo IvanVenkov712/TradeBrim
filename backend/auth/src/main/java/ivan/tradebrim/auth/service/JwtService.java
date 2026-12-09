@@ -1,5 +1,7 @@
 package ivan.tradebrim.auth.service;
 
+import ivan.tradebrim.auth.domain.UserPrincipal;
+import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -33,11 +35,17 @@ public class JwtService {
 
     public String generateToken(Authentication authentication) {
 
+        var principal = (UserPrincipal) authentication.getPrincipal();
+        if (principal == null) {
+            throw new UnauthorizedException("Invalid username or password");
+        }
+
         Instant now = Instant.now();
 
         var claims = JwtClaimsSet.builder()
             .issuer("trade_brim")
-            .subject(authentication.getName())
+            .subject(Long.toString(principal.getId()))
+            .claim("role", principal.getRole().name())
             .issuedAt(now)
             .expiresAt(now.plusSeconds(expirationSeconds))
             .build();

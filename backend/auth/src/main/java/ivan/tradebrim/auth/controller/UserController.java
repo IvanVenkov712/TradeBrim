@@ -18,6 +18,6 @@ public class UserController {
 
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
-        return userService.getActiveUserByUsername(authentication.getName());
+        return userService.getActiveUserById(Long.parseLong(authentication.getName()));
     }
 }
