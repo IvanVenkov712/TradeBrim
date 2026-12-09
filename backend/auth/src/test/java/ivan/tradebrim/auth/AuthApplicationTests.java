@@ -18,7 +18,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -26,12 +26,14 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.ObjectMapper;
 
-import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -223,8 +225,13 @@ class AuthApplicationTests {
     @Test
     void rejectsMissingMalformedExpiredAndWronglySignedTokens() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
-        var otherKey = new SecretKeySpec(new byte[32], "HmacSHA256");
-        var otherEncoder = new JwtConfig().jwtEncoder(otherKey);
+        var keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+        keyPairGenerator.initialize(2048);
+        var otherKeyPair = keyPairGenerator.generateKeyPair();
+        var otherEncoder = new JwtConfig().jwtEncoder(
+            (RSAPublicKey) otherKeyPair.getPublic(),
+            (RSAPrivateKey) otherKeyPair.getPrivate()
+        );
 
         assertThat(profile(null).statusCode()).as("missing token").isEqualTo(401);
         assertThat(profile("not-a-jwt").statusCode()).as("malformed token").isEqualTo(401);
@@ -315,7 +322,7 @@ class AuthApplicationTests {
             .issuedAt(expiresAt.minusSeconds(1200))
             .expiresAt(expiresAt)
             .build();
-        var header = JwsHeader.with(MacAlgorithm.HS256).build();
+        var header = JwsHeader.with(SignatureAlgorithm.RS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
