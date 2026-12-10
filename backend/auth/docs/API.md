@@ -79,7 +79,7 @@ A successful request returns `200 OK` with the current profile.
 
 | Status | Response |
 | --- | --- |
-| `401 Unauthorized` | The bearer token is missing, malformed, expired, signed with a different key, or issued by a different issuer. This status also applies when the token is valid and the account is inactive. |
+| `401 Unauthorized` | The bearer token is missing, malformed, expired, signed with a different key, issued by a different issuer, or missing the required audience. This status also applies when the token is valid and the account is inactive. |
 | `404 Not Found` | The token is valid, but its subject no longer resolves to an account. The plain-text response identifies the missing username. |
 
 The security filter handles token failures and can return a `WWW-Authenticate` header. Account errors handled by the application return plain text. Clients should use the HTTP status to handle errors.
@@ -92,8 +92,10 @@ The complete decoded payload for an example login is shown below.
 
 ```json
 {
-  "iss": "trade_brim",
-  "sub": "demo_trader",
+  "iss": "tradebrim-auth-service",
+  "aud": "tradebrim-api",
+  "sub": "42",
+  "role": "TRADER",
   "iat": 1767225600,
   "exp": 1767226800
 }
@@ -101,8 +103,10 @@ The complete decoded payload for an example login is shown below.
 
 | Claim | Type | Meaning |
 | --- | --- | --- |
-| `iss` | String | Issuer. The service requires `trade_brim` when validating a token. |
-| `sub` | String | Subject. This is the authenticated username used by `/users/me` to find the account. |
+| `iss` | String | Issuer. The service requires `tradebrim-auth-service`. |
+| `aud` | String or array of strings | Intended recipients. The service requires the audience to include `tradebrim-api`. |
+| `sub` | String | Authenticated user's ID, used by `/users/me` to find the account. |
+| `role` | String | Authenticated user's role. |
 | `iat` | Number | Issuance time in Unix seconds. |
 | `exp` | Number | Expiration time in Unix seconds. The service sets it to `iat` plus the configured token lifetime. |
 

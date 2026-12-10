@@ -38,6 +38,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -49,6 +50,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @ActiveProfiles("test")
 class AuthApplicationTests {
 
+    private static final String EXPECTED_ISSUER = "tradebrim-auth-service";
+    private static final List<String> EXPECTED_AUDIENCE = List.of("tradebrim-api");
     private static final RegisterRequest ACCOUNT = new RegisterRequest(
         "trader_one", "Example Trader", "trader@example.test", "valid-password"
     );
@@ -95,6 +98,8 @@ class AuthApplicationTests {
         assertThat(token.expiresIn()).isEqualTo(expirationSeconds);
 
         var claims = jwtDecoder.decode(token.accessToken());
+        assertThat(claims.getClaimAsString("iss")).isEqualTo(EXPECTED_ISSUER);
+        assertThat(claims.getAudience()).isEqualTo(EXPECTED_AUDIENCE);
         assertThat(claims.getSubject()).isEqualTo(Long.toString(stored.getId()));
         assertThat(claims.getClaimAsString("role")).isEqualTo(stored.getRole().name());
 
@@ -244,8 +249,12 @@ class AuthApplicationTests {
 
         assertThat(profile(null).statusCode()).as("missing token").isEqualTo(401);
         assertThat(profile("not-a-jwt").statusCode()).as("malformed token").isEqualTo(401);
-        String expired = tokenFrom(jwtEncoder, "trade_brim", userId, Instant.parse("2000-01-01T00:00:00Z"));
-        String wrongSignature = tokenFrom(otherEncoder, "trade_brim", userId, Instant.now().plusSeconds(1200));
+        String expired = tokenFrom(
+            jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, Instant.parse("2000-01-01T00:00:00Z")
+        );
+        String wrongSignature = tokenFrom(
+            otherEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, Instant.now().plusSeconds(1200)
+        );
         assertThat(profile(expired).statusCode()).as("expired token").isEqualTo(401);
         assertThat(profile(wrongSignature).statusCode()).as("token signed by another key").isEqualTo(401);
     }
@@ -255,11 +264,25 @@ class AuthApplicationTests {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
         Instant expiresAt = Instant.now().plusSeconds(1200);
-        String trusted = tokenFrom(jwtEncoder, "trade_brim", userId, expiresAt);
-        String untrusted = tokenFrom(jwtEncoder, "other_issuer", userId, expiresAt);
+        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, expiresAt);
+        String untrusted = tokenFrom(jwtEncoder, "other_issuer", EXPECTED_AUDIENCE, userId, expiresAt);
 
         assertThat(profile(trusted).statusCode()).isEqualTo(200);
         assertThat(profile(untrusted).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void rejectsTokensWithWrongOrMissingAudience() throws Exception {
+        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
+        Instant expiresAt = Instant.now().plusSeconds(1200);
+        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, expiresAt);
+        String wrongAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of("other-api"), userId, expiresAt);
+        String missingAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of(), userId, expiresAt);
+
+        assertThat(profile(trusted).statusCode()).as("expected audience").isEqualTo(200);
+        assertThat(profile(wrongAudience).statusCode()).as("wrong audience").isEqualTo(401);
+        assertThat(profile(missingAudience).statusCode()).as("missing audience").isEqualTo(401);
     }
 
     @Test
@@ -325,15 +348,19 @@ class AuthApplicationTests {
         return token;
     }
 
-    private String tokenFrom(JwtEncoder encoder, String issuer, long userId, Instant expiresAt) {
+    private String tokenFrom(
+        JwtEncoder encoder, String issuer, List<String> audience, long userId, Instant expiresAt
+    ) {
         var claims = JwtClaimsSet.builder()
             .issuer(issuer)
             .subject(Long.toString(userId))
             .issuedAt(expiresAt.minusSeconds(1200))
-            .expiresAt(expiresAt)
-            .build();
+            .expiresAt(expiresAt);
+        if (!audience.isEmpty()) {
+            claims.audience(audience);
+        }
         var header = JwsHeader.with(SignatureAlgorithm.RS256).build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 
     private HttpResponse<String> profile(String token) throws IOException, InterruptedException {

@@ -8,7 +8,7 @@ To run only the Mockito tests, use `sh ./mvnw -Dtest=AuthServiceTest,UserService
 
 [AuthApplicationTests](../src/test/java/ivan/tradebrim/auth/AuthApplicationTests.java) sends requests to a running Spring Boot server with the real Spring Security filter chain.
 
-The suite runs 40 cases. The count includes one case per parameterized invocation. Registration tests for missing or invalid fields also check that no user was created.
+The suite runs 41 cases. The count includes one case per parameterized invocation. Registration tests for missing or invalid fields also check that no user was created.
 
 | What the tests cover | Cases | Why it matters |
 |---|---:|---|
@@ -27,7 +27,8 @@ The suite runs 40 cases. The count includes one case per parameterized invocatio
 | Request `GET /error` directly without credentials. | 1 | Checks that the internal error-dispatch rule still leaves direct requests subject to authentication and returns `401`. |
 | Log in with the wrong password for an existing user and with an unknown username. | 1 | Both return `401` with the same error body, so the response cannot distinguish between those cases. |
 | Request `/users/me` without a token, with a malformed token, with an expired token, or with a token signed by a different key. | 1 | Checks all four rejection paths in one test. Each returns `401`. |
-| Request `/users/me` with tokens that have the same valid signing key and expiry but different issuers. | 1 | The expected issuer returns `200` and the wrong issuer returns `401`, isolating issuer validation. |
+| Request `/users/me` with tokens that have the same valid signing key, expiry, and audience but different issuers. | 1 | The expected issuer returns `200` and the wrong issuer returns `401`, isolating issuer validation. |
+| Request `/users/me` with otherwise valid tokens that have the expected audience, a different audience, or no audience claim. | 1 | The expected audience returns `200`. A different or missing audience returns `401`. |
 | Log in with correct credentials for an inactive account. | 1 | Checks that login returns `401` without an access token. |
 | Reuse a token after deactivating the account. | 1 | Checks that `/users/me` returns `401` for an account that became inactive after login. |
 | Reuse a token after deleting the account. | 1 | Checks that `/users/me` returns `404 Not Found` for an account that no longer exists. |

@@ -76,7 +76,7 @@ The `dev` profile serves [Swagger UI](http://localhost:8080/swagger-ui.html) and
 
 Register with `POST /auth/register`, get an access token with `POST /auth/login`, and send it as a bearer token to `GET /users/me`.
 
-Access tokens are signed with `RS256`. The payload contains the issuer (`iss`), username (`sub`), issuance time (`iat`), and expiration time (`exp`). The default lifetime is 20 minutes. See the [API reference](docs/API.md) for request and response examples, validation rules, error codes, and the decoded JWT payload.
+Access tokens are signed with `RS256`. The Auth Service requires the issuer `tradebrim-auth-service` and the audience `tradebrim-api`. The payload also contains the user ID (`sub`), role (`role`), issuance time (`iat`), and expiration time (`exp`). The default lifetime is 20 minutes. See the [API reference](docs/API.md) for request and response examples, validation rules, error codes, and the decoded JWT payload.
 
 ## Tests and known issues
 

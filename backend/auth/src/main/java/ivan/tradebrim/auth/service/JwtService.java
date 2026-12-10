@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class JwtService {
@@ -43,7 +44,8 @@ public class JwtService {
         Instant now = Instant.now();
 
         var claims = JwtClaimsSet.builder()
-            .issuer("trade_brim")
+            .issuer("tradebrim-auth-service")
+            .audience(List.of("tradebrim-api"))
             .subject(Long.toString(principal.getId()))
             .claim("role", principal.getRole().name())
             .issuedAt(now)

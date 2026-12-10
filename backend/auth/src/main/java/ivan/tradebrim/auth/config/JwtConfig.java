@@ -6,8 +6,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -54,7 +56,10 @@ public class JwtConfig {
             .build();
 
         decoder.setJwtValidator(
-            JwtValidators.createDefaultWithIssuer("trade_brim")
+            JwtValidators.createDefaultWithValidators(
+                new JwtIssuerValidator("tradebrim-auth-service"),
+                new JwtAudienceValidator("tradebrim-api")
+            )
         );
 
         return decoder;
