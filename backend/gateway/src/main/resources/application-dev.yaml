@@ -1,0 +1,8 @@
+AUTH_SERVICE_URL: http://localhost:8081
+PORTFOLIO_SERVICE_URL: http://localhost:8082
+JWT_PUBLIC_KEY_LOCATION: file:./keys/dev-public.pem
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: DEBUG
