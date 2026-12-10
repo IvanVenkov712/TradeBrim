@@ -7,6 +7,9 @@ spring:
       resourceserver:
         jwt:
           public-key-location: ${JWT_PUBLIC_KEY_LOCATION}
+          issuer: tradebrim-auth-service
+          audiences:
+            - tradebrim-api
 
 
   application:
