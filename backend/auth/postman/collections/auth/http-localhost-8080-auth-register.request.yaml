@@ -1,7 +1,7 @@
 $kind: http-request
-name: http://localhost:8081/auth/register
+name: http://localhost:8080/auth/register
 description: ""
-url: http://localhost:8081/auth/register
+url: http://localhost:8080/auth/register
 method: POST
 body:
   type: json

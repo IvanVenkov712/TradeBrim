@@ -1,7 +1,7 @@
 $kind: http-request
-name: http://localhost:8081/users/me
+name: http://localhost:8080/users/me
 description: ""
-url: http://localhost:8081/users/me
+url: http://localhost:8080/users/me
 method: GET
 auth:
   type: bearer
