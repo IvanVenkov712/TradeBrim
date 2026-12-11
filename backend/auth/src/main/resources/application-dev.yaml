@@ -10,4 +10,4 @@ app:
     public-key-path: file:${JWT_PUBLIC_KEY_PATH:./keys/public.pem}
 
 server:
-  port: 8080
+  port: 8081
