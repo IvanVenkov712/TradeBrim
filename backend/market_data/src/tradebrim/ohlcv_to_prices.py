@@ -3,12 +3,18 @@ import pandas as pd
 import config.yaml_config as yc
 
 data = yf.download(
-    tickers=yc.config["csv"]["yfinance"]["assets"],
+    tickers=yc.config["csv"]["yfinance"]["tickers"],
     interval=yc.config["csv"]["yfinance"]["interval"],
     period=yc.config["csv"]["yfinance"]["period"],
+    group_by="ticker",
 )
 
-data.to_csv(
-    yc.config["csv"]["yfinance"]["tickers"], index=False
+for
+
+if data is None:
+    print("Error loading data")
+
+data["AAPL"].to_csv(
+    yc.config["csv"]["path"], index=True
 )
 

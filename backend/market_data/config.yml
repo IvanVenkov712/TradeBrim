@@ -1,12 +1,14 @@
 csv:
+  path: "data/prices.csv"
+
   replay-multiplier: 1
 
   yfinance:
-    assets:
+    tickers:
       - AAPL
       - MSFT
       - GOOG
       - AMZN
 
     interval: "1m"
-    period: "1mo"
+    period: "5d"
