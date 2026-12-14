@@ -1,20 +1,15 @@
 import yfinance as yf
-import pandas as pd
-import config.yaml_config as yc
 
+from config.yaml_config import config
+
+csv_config = config["csv"]
 data = yf.download(
-    tickers=yc.config["csv"]["yfinance"]["tickers"],
-    interval=yc.config["csv"]["yfinance"]["interval"],
-    period=yc.config["csv"]["yfinance"]["period"],
-    group_by="ticker",
+    **csv_config["yfinance"],
 )
 
-for
-
-if data is None:
-    print("Error loading data")
-
-data["AAPL"].to_csv(
-    yc.config["csv"]["path"], index=True
+prices = data["Close"].melt(
+    var_name="ticker",
+    value_name="price",
+    ignore_index=False,
 )
-
+prices.to_csv(csv_config["path"], index_label="timestamp")
