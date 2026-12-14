@@ -11,5 +11,5 @@ prices = data["Close"].melt(
     var_name="ticker",
     value_name="price",
     ignore_index=False,
-)
-prices.to_csv(csv_config["path"], index_label="timestamp")
+).rename_axis("timestamp").sort_values(by=["timestamp", "ticker"])
+prices.to_csv(csv_config["path"])
