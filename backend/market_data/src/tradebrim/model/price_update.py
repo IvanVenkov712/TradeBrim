@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
+from pydantic import BaseModel
 
-
-@dataclass(frozen=True)
-class PriceUpdated:
+class PriceUpdated(BaseModel):
     asset: str
     price: float
     timestamp: datetime

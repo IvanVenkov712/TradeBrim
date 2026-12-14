@@ -1,7 +1,7 @@
 csv:
   path: "data/prices.csv"
 
-  replay-multiplier: 1
+  replay-speed: 1
 
   yfinance:
     tickers:
@@ -12,3 +12,9 @@ csv:
 
     interval: "1m"
     period: "5d"
+
+kafka:
+  url: localhost:9092
+
+# csv or yf_websocket
+source: csv
