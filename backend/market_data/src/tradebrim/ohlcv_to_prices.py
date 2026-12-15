@@ -1,6 +1,6 @@
 import yfinance as yf
 
-from config.yaml_config import config
+from tradebrim.config import config
 
 csv_config = config["csv"]
 data = yf.download(
