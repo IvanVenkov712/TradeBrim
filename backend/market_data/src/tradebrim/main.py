@@ -21,7 +21,7 @@ async def publish_price_updated(event: PriceUpdatedEvent):
 
 async def csv_loop():
     csv_config = config["csv"]
-    replay_multiplier = csv_config["replay-multiplier"]
+    replay_multiplier = csv_config["replay-speed"]
     if replay_multiplier <= 0:
         raise ValueError("csv.replay-multiplier must be positive")
 
