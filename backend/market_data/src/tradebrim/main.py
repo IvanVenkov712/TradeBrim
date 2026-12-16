@@ -42,7 +42,7 @@ async def csv_loop():
             )
             previous_timestamp = timestamp
 
-def on_price_published(message):
+async def on_price_published(message):
     symbol = message["id"]
     price = message["price"]
     timestamp = int(message["time"])
@@ -52,7 +52,7 @@ def on_price_published(message):
         price=price,
         timestamp=dt,
     )
-    asyncio.run(publish_price_updated(event))
+    await publish_price_updated(event)
 
 async def yf_streaming_loop():
     async with yf.AsyncWebSocket() as ws:
