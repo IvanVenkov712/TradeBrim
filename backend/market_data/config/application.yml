@@ -1,5 +1,5 @@
 csv:
-  path: "../../data/prices.csv"
+  path: "data/prices.csv"
 
   replay-speed: 10
 

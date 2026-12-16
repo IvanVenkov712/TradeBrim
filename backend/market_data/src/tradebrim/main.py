@@ -8,7 +8,7 @@ from faststream.kafka import KafkaBroker
 import yfinance as yf
 
 from tradebrim.events.price_updated import PriceUpdatedEvent
-from tradebrim.config import config
+from tradebrim.config import ROOT_DIR, config
 
 broker = KafkaBroker(config["kafka"]["url"])
 app = FastStream(broker)
@@ -25,7 +25,8 @@ async def csv_loop():
         raise ValueError("csv.replay-multiplier must be positive")
 
     previous_timestamp = None
-    with open(csv_config["path"], encoding="utf-8", newline="") as file:
+    csv_path = ROOT_DIR / csv_config["path"]
+    with csv_path.open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             timestamp = datetime.fromisoformat(row["timestamp"])
             if previous_timestamp is not None:
