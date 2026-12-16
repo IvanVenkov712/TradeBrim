@@ -14,10 +14,9 @@ broker = KafkaBroker(config["kafka"]["url"])
 app = FastStream(broker)
 
 async def publish_price_updated(event: PriceUpdatedEvent):
-    async with broker:
-        await broker.publish(
-            event, topic="market-data"
-        )
+    await broker.publish(
+        event, topic="market-data"
+    )
 
 async def csv_loop():
     csv_config = config["csv"]
@@ -52,7 +51,7 @@ def on_price_published(message):
         price=price,
         timestamp=dt,
     )
-    publish_price_updated(event)
+    asyncio.run(publish_price_updated(event))
 
 async def yf_streaming_loop():
     async with yf.AsyncWebSocket() as ws:
@@ -61,10 +60,11 @@ async def yf_streaming_loop():
 
 async def main():
     source = config["source"]
-    if source == "csv":
-        await csv_loop()
-    elif source == "yf_websocket":
-        await yf_streaming_loop()
+    async with broker:
+        if source == "csv":
+            await csv_loop()
+        elif source == "yf_websocket":
+            await yf_streaming_loop()
 
 if __name__ == "__main__":
     asyncio.run(main())
