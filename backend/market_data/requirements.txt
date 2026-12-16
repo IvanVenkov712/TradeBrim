@@ -1,4 +1,5 @@
 
 yfinance
 pydantic
-faststream
+faststream[kafka]
+PyYAML
