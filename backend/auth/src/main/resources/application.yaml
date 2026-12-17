@@ -9,4 +9,6 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
 app:
   jwt:
+    issuer: tradebrim-auth-service
+    audience: tradebrim-api
     expiration-seconds: 1200

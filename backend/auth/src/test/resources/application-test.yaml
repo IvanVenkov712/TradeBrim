@@ -1,4 +1,6 @@
 app:
   jwt:
+    issuer: test-auth-service
+    audience: test-api
     private-key-path: "file:./test_keys/private.pem"
     public-key-path: "file:./test_keys/public.pem"

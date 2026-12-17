@@ -49,7 +49,11 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(RSAPublicKey publicKey) {
+    public JwtDecoder jwtDecoder(
+        RSAPublicKey publicKey,
+        @Value("${app.jwt.issuer}") String issuer,
+        @Value("${app.jwt.audience}") String audience
+    ) {
         var decoder = NimbusJwtDecoder
             .withPublicKey(publicKey)
             .signatureAlgorithm(SignatureAlgorithm.RS256)
@@ -57,8 +61,8 @@ public class JwtConfig {
 
         decoder.setJwtValidator(
             JwtValidators.createDefaultWithValidators(
-                new JwtIssuerValidator("tradebrim-auth-service"),
-                new JwtAudienceValidator("tradebrim-api")
+                new JwtIssuerValidator(issuer),
+                new JwtAudienceValidator(audience)
             )
         );
 

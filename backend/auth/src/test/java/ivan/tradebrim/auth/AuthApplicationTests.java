@@ -50,8 +50,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @ActiveProfiles("test")
 class AuthApplicationTests {
 
-    private static final String EXPECTED_ISSUER = "tradebrim-auth-service";
-    private static final List<String> EXPECTED_AUDIENCE = List.of("tradebrim-api");
+    private static final String EXPECTED_ISSUER = "test-auth-service";
+    private static final List<String> EXPECTED_AUDIENCE = List.of("test-api");
     private static final RegisterRequest ACCOUNT = new RegisterRequest(
         "trader_one", "Example Trader", "trader@example.test", "valid-password"
     );

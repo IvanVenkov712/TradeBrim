@@ -5,7 +5,6 @@ import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -13,8 +12,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.List;
 
@@ -22,15 +19,21 @@ import java.util.List;
 public class JwtService {
 
     private final JwtEncoder jwtEncoder;
+    private final String issuer;
+    private final String audience;
 
     @Getter
-    private final long  expirationSeconds;
+    private final long expirationSeconds;
 
     public JwtService(
+        @Value("${app.jwt.issuer}") String issuer,
+        @Value("${app.jwt.audience}") String audience,
         @Value("${app.jwt.expiration-seconds:1200}") long expirationSeconds,
-        JwtEncoder jwtEncoder, RSAPrivateKey privateKey, RSAPublicKey publicKey
+        JwtEncoder jwtEncoder
     ) {
         this.jwtEncoder = jwtEncoder;
+        this.issuer = issuer;
+        this.audience = audience;
         this.expirationSeconds = expirationSeconds;
     }
 
@@ -44,8 +47,8 @@ public class JwtService {
         Instant now = Instant.now();
 
         var claims = JwtClaimsSet.builder()
-            .issuer("tradebrim-auth-service")
-            .audience(List.of("tradebrim-api"))
+            .issuer(issuer)
+            .audience(List.of(audience))
             .subject(Long.toString(principal.getId()))
             .claim("role", principal.getRole().name())
             .issuedAt(now)
