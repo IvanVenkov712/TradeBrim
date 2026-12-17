@@ -42,7 +42,7 @@ public class Portfolio {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Getter
-    private int id;
+    private Long id;
 
     @Getter
     @Column(nullable = false)
