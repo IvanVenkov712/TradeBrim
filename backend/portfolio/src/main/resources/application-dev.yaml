@@ -1,0 +1,3 @@
+app:
+  jwt:
+    public-key: ${PUBLIC_KEY_PATH:classpath:keys/public.pem}

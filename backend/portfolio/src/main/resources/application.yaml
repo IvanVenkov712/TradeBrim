@@ -1,3 +1,13 @@
 spring:
   application:
     name: portfolio
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+jwt:
+  issuer: tradebrim-auth-service
+  audience: tradebrim-api
