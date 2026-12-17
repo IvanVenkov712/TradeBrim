@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,12 @@ import java.util.List;
                 reserved_cash <= cash
                 """
         )
+    },
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_name_user_id",
+            columnNames = {"name", "user_id"}
+        )
     }
 )
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -39,6 +46,10 @@ public class Portfolio {
 
     @Getter
     @Column(nullable = false)
+    private String name;
+
+    @Getter
+    @Column(nullable = false, name = "user_id")
     private int userId;
 
     @Getter
