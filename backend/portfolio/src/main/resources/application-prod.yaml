@@ -1,3 +1,7 @@
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
 app:
   jwt:
     public-key: ${PUBLIC_KEY_PATH}

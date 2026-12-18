@@ -1,3 +1,7 @@
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
 app:
   jwt:
     public-key: ${PUBLIC_KEY_PATH:classpath:keys/public.pem}
