@@ -1,6 +1,6 @@
 package ivan.tradebrim.portfolio.events.handlers;
 
-import ivan.tradebrim.portfolio.domain.PriceRecord;
+import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.events.PriceUpdatedEvent;
 import ivan.tradebrim.portfolio.service.PricesService;
 import lombok.RequiredArgsConstructor;
