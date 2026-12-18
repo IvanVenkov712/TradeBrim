@@ -1,6 +1,6 @@
 package ivan.tradebrim.portfolio.service;
 
-import ivan.tradebrim.portfolio.domain.PriceRecord;
+import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.exception.PriceNotFoundException;
 import ivan.tradebrim.portfolio.exception.PriceOlderException;
 import org.springframework.stereotype.Service;

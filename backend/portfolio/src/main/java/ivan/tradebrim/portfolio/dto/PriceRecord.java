@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.domain;
+package ivan.tradebrim.portfolio.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
