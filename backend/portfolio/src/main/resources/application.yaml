@@ -20,6 +20,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
-jwt:
-  issuer: tradebrim-auth-service
-  audience: tradebrim-api
+app:
+  jwt:
+    issuer: tradebrim-auth-service
+    audience: tradebrim-api
