@@ -1,9 +1,8 @@
 package ivan.tradebrim.portfolio.service;
 
 import ivan.tradebrim.portfolio.domain.PriceRecord;
-import ivan.tradebrim.portfolio.events.PriceUpdatedEvent;
 import ivan.tradebrim.portfolio.exception.PriceNotFoundException;
-import org.springframework.kafka.annotation.KafkaListener;
+import ivan.tradebrim.portfolio.exception.PriceOlderException;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -22,27 +21,21 @@ public class PricesService {
         this.prices = new ConcurrentHashMap<>();
     }
 
-    public PriceRecord getPrice(String symbol) {
-        return Optional.ofNullable(prices.get(symbol))
-            .orElseThrow(() -> new PriceNotFoundException(symbol));
+    public PriceRecord getPrice(String asset) {
+        return Optional.ofNullable(prices.get(asset))
+            .orElseThrow(() -> new PriceNotFoundException("No price price found for asset " + asset));
     }
 
-    @KafkaListener(
-        topics = "market-data",
-        groupId = "order-execution-service",
-        properties = {
-            "spring.json.use.type.headers=false",
-            "spring.json.value.default.type=ivan.tradebrim.portfolio.events.PriceUpdatedEvent"
-        }
-    )
-    public void handlePriceUpdate(PriceUpdatedEvent event) {
-        prices.put(
-            event.asset(),
-            new PriceRecord(
-                event.asset(),
-                event.price(),
-                event.timestamp()
-            )
+    public void updatePrice(PriceRecord priceRecord) {
+        prices.compute(
+            priceRecord.asset(),
+            (key, value) -> {
+                if (value != null && priceRecord.timestamp().isAfter(value.timestamp())) {
+                    throw new PriceOlderException(
+                        "Trying to update with older price for asset " + priceRecord.asset());
+                }
+                return priceRecord;
+            }
         );
     }
 }
