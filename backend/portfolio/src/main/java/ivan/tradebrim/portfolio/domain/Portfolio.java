@@ -53,11 +53,7 @@ public class Portfolio {
     private int userId;
 
     @Getter
-    @Column(nullable = false, check = @CheckConstraint(
-            name = "chk_cash",
-            constraint = "cash >= 0"
-        )
-    )
+    @Column(nullable = false)
     private BigDecimal cash;
 
     @Getter
