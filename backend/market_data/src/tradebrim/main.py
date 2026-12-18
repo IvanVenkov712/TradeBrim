@@ -15,7 +15,9 @@ app = FastStream(broker)
 
 async def publish_price_updated(event: PriceUpdatedEvent):
     await broker.publish(
-        event, topic="market-data"
+        event,
+        topic="market-data",
+        key=event.asset,
     )
 
 async def csv_loop():
