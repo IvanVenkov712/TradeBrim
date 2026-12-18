@@ -8,9 +8,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigInteger;
 import java.util.List;
+import java.util.UUID;
 
-public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
-    List<Portfolio> findByUserId(Long id);
+public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
+    List<Portfolio> findByUserId(UUID userId);
 
     @Modifying
     @Query("""
@@ -21,7 +22,7 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
         """
     )
     int reserveCash(
-        @Param("portfolioId")  Long portfolioId,
+        @Param("portfolioId")  UUID portfolioId,
         @Param("amount") BigInteger amount
     );
 }
