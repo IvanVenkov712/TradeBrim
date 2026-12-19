@@ -100,7 +100,7 @@ class AuthApplicationTests {
         var claims = jwtDecoder.decode(token.accessToken());
         assertThat(claims.getClaimAsString("iss")).isEqualTo(EXPECTED_ISSUER);
         assertThat(claims.getAudience()).isEqualTo(EXPECTED_AUDIENCE);
-        assertThat(claims.getSubject()).isEqualTo(Long.toString(stored.getId()));
+        assertThat(claims.getSubject()).isEqualTo(stored.getId().toString());
         assertThat(claims.getClaimAsString("role")).isEqualTo(stored.getRole().name());
 
         var profile = profile(token.accessToken());
@@ -238,7 +238,7 @@ class AuthApplicationTests {
     @Test
     void rejectsMissingMalformedExpiredAndWronglySignedTokens() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
-        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
+        String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         var keyPairGenerator = KeyPairGenerator.getInstance("RSA");
         keyPairGenerator.initialize(2048);
         var otherKeyPair = keyPairGenerator.generateKeyPair();
@@ -250,22 +250,26 @@ class AuthApplicationTests {
         assertThat(profile(null).statusCode()).as("missing token").isEqualTo(401);
         assertThat(profile("not-a-jwt").statusCode()).as("malformed token").isEqualTo(401);
         String expired = tokenFrom(
-            jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, Instant.parse("2000-01-01T00:00:00Z")
+            jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, Instant.parse("2000-01-01T00:00:00Z")
         );
         String wrongSignature = tokenFrom(
-            otherEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, Instant.now().plusSeconds(1200)
+            otherEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, Instant.now().plusSeconds(1200)
+        );
+        String legacySubject = tokenFrom(
+            jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, "42", Instant.now().plusSeconds(1200)
         );
         assertThat(profile(expired).statusCode()).as("expired token").isEqualTo(401);
         assertThat(profile(wrongSignature).statusCode()).as("token signed by another key").isEqualTo(401);
+        assertThat(profile(legacySubject).statusCode()).as("token with a numeric subject").isEqualTo(401);
     }
 
     @Test
     void rejectsTokenFromWrongIssuer() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
-        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
+        String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         Instant expiresAt = Instant.now().plusSeconds(1200);
-        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, expiresAt);
-        String untrusted = tokenFrom(jwtEncoder, "other_issuer", EXPECTED_AUDIENCE, userId, expiresAt);
+        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, expiresAt);
+        String untrusted = tokenFrom(jwtEncoder, "other_issuer", EXPECTED_AUDIENCE, subject, expiresAt);
 
         assertThat(profile(trusted).statusCode()).isEqualTo(200);
         assertThat(profile(untrusted).statusCode()).isEqualTo(401);
@@ -274,11 +278,11 @@ class AuthApplicationTests {
     @Test
     void rejectsTokensWithWrongOrMissingAudience() throws Exception {
         assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
-        long userId = users.findByUsername(ACCOUNT.username()).orElseThrow().getId();
+        String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         Instant expiresAt = Instant.now().plusSeconds(1200);
-        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, userId, expiresAt);
-        String wrongAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of("other-api"), userId, expiresAt);
-        String missingAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of(), userId, expiresAt);
+        String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, expiresAt);
+        String wrongAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of("other-api"), subject, expiresAt);
+        String missingAudience = tokenFrom(jwtEncoder, EXPECTED_ISSUER, List.of(), subject, expiresAt);
 
         assertThat(profile(trusted).statusCode()).as("expected audience").isEqualTo(200);
         assertThat(profile(wrongAudience).statusCode()).as("wrong audience").isEqualTo(401);
@@ -349,11 +353,11 @@ class AuthApplicationTests {
     }
 
     private String tokenFrom(
-        JwtEncoder encoder, String issuer, List<String> audience, long userId, Instant expiresAt
+        JwtEncoder encoder, String issuer, List<String> audience, String subject, Instant expiresAt
     ) {
         var claims = JwtClaimsSet.builder()
             .issuer(issuer)
-            .subject(Long.toString(userId))
+            .subject(subject)
             .issuedAt(expiresAt.minusSeconds(1200))
             .expiresAt(expiresAt);
         if (!audience.isEmpty()) {

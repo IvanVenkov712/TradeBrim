@@ -2,3 +2,6 @@ databaseChangeLog:
   - include:
       file: migrations/001-create-users.sql
       relativeToChangelogFile: true
+  - include:
+      file: migrations/002-convert-user-id-to-uuid.sql
+      relativeToChangelogFile: true

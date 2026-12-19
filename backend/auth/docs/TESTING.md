@@ -26,7 +26,7 @@ The suite runs 41 cases. The count includes one case per parameterized invocatio
 | Send malformed JSON to `POST /auth/register` or `POST /auth/login`. | 2 | Checks that request parsing errors return `400` through the HTTP error handling. |
 | Request `GET /error` directly without credentials. | 1 | Checks that the internal error-dispatch rule still leaves direct requests subject to authentication and returns `401`. |
 | Log in with the wrong password for an existing user and with an unknown username. | 1 | Both return `401` with the same error body, so the response cannot distinguish between those cases. |
-| Request `/users/me` without a token, with a malformed token, with an expired token, or with a token signed by a different key. | 1 | Checks all four rejection paths in one test. Each returns `401`. |
+| Request `/users/me` without a token or with a malformed, expired, wrongly signed, or numeric-subject token. | 1 | Each request returns `401`. |
 | Request `/users/me` with tokens that have the same valid signing key, expiry, and audience but different issuers. | 1 | The expected issuer returns `200` and the wrong issuer returns `401`, isolating issuer validation. |
 | Request `/users/me` with otherwise valid tokens that have the expected audience, a different audience, or no audience claim. | 1 | The expected audience returns `200`. A different or missing audience returns `401`. |
 | Log in with correct credentials for an inactive account. | 1 | Checks that login returns `401` without an access token. |

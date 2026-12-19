@@ -49,7 +49,7 @@ public class JwtService {
         var claims = JwtClaimsSet.builder()
             .issuer(issuer)
             .audience(List.of(audience))
-            .subject(Long.toString(principal.getId()))
+            .subject(principal.getId().toString())
             .claim("role", principal.getRole().name())
             .issuedAt(now)
             .expiresAt(now.plusSeconds(expirationSeconds))

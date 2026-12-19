@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 public class UserPrincipal implements UserDetails {
     private User user;
@@ -19,7 +20,7 @@ public class UserPrincipal implements UserDetails {
         return user;
     }
 
-    public long getId() {
+    public UUID getId() {
         return user.getId();
     }
 

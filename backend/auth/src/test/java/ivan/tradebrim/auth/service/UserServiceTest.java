@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
-    private static final long USER_ID = 42L;
+    private static final UUID USER_ID = UUID.fromString("8ca7b19c-adf2-4c7a-b158-a9f08f5b544a");
     private static final String USERNAME = "trader_one";
     private static final String EMAIL = "trader@example.test";
     private static final String FULL_NAME = "Example Trader";
@@ -99,7 +100,7 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.getActiveUserById(USER_ID))
             .isInstanceOf(UserIdNotFoundException.class)
-            .hasMessageContaining(Long.toString(USER_ID));
+            .hasMessageContaining(USER_ID.toString());
     }
 
     @Test

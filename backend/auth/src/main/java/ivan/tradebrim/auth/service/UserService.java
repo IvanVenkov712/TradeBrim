@@ -10,6 +10,8 @@ import ivan.tradebrim.auth.exception.notfound.UsernameNotFoundException;
 import ivan.tradebrim.auth.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class UserService {
     private final UserRepository userRepository;
@@ -34,7 +36,7 @@ public class UserService {
         return UserResponse.of(user);
     }
 
-    public UserResponse getActiveUserById(Long id) throws UserIdNotFoundException {
+    public UserResponse getActiveUserById(UUID id) throws UserIdNotFoundException {
         User user = userRepository.findById(id).orElseThrow(
             () -> new UserIdNotFoundException(id)
         );
