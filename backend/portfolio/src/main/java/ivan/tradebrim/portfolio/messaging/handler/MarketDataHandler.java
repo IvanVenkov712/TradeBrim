@@ -1,8 +1,8 @@
-package ivan.tradebrim.portfolio.messaging.handlers;
+package ivan.tradebrim.portfolio.messaging.handler;
 
 import ivan.tradebrim.portfolio.dto.PriceRecord;
-import ivan.tradebrim.portfolio.messaging.events.PriceUpdatedEvent;
-import ivan.tradebrim.portfolio.services.PricesService;
+import ivan.tradebrim.portfolio.messaging.event.PriceUpdatedEvent;
+import ivan.tradebrim.portfolio.service.PricesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;

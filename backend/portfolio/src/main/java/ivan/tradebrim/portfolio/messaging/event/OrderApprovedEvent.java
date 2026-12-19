@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.messaging.events;
+package ivan.tradebrim.portfolio.messaging.event;
 
 import java.math.BigDecimal;
 import java.util.UUID;

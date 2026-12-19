@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.services;
+package ivan.tradebrim.portfolio.service;
 
 import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.exception.PriceNotFoundException;

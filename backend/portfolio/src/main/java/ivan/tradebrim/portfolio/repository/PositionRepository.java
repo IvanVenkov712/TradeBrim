@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.repositories;
+package ivan.tradebrim.portfolio.repository;
 
 import ivan.tradebrim.portfolio.domain.Position;
 import org.springframework.data.jpa.repository.JpaRepository;
