@@ -14,8 +14,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,7 +54,7 @@ public class Portfolio {
 
     @Getter
     @Column(nullable = false, name = "user_id")
-    private int userId;
+    private UUID userId;
 
     @Getter
     @Column(nullable = false)
@@ -64,5 +67,20 @@ public class Portfolio {
     @OneToMany(mappedBy = "portfolio")
     @Getter
     private List<Position> positions;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    public Portfolio(UUID userId, String name, BigDecimal cash, BigDecimal reservedCash){
+        this.userId = userId;
+        this.name = name;
+        this.cash = cash;
+        this.reservedCash = reservedCash;
+    }
 }
 
