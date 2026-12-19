@@ -14,8 +14,11 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigInteger;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -64,4 +67,19 @@ public class Position {
     @Column(nullable = false, name = "reserved_quantity")
     @Getter
     private BigInteger reservedQuantity;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    public Position(Portfolio portfolio, String asset, BigInteger quantity, BigInteger reservedQuantity) {
+        this.portfolio = portfolio;
+        this.asset = asset;
+        this.quantity = quantity;
+        this.reservedQuantity = reservedQuantity;
+    }
 }
