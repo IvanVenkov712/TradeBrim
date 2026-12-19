@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.UUID;
@@ -17,12 +18,12 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     @Query("""
         UPDATE Portfolio p
         SET p.reservedCash = p.reservedCash + :amount
-        WHERE a.id = :portfolioId
-            AND p.cash - p.reserved_cash >= :amount
+        WHERE p.id = :portfolioId
+            AND p.cash - p.reservedCash >= :amount
         """
     )
     int reserveCash(
         @Param("portfolioId")  UUID portfolioId,
-        @Param("amount") BigInteger amount
+        @Param("amount") BigDecimal amount
     );
 }
