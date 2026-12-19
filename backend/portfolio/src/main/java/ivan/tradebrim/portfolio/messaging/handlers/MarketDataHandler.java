@@ -1,8 +1,8 @@
-package ivan.tradebrim.portfolio.events.handlers;
+package ivan.tradebrim.portfolio.messaging.handlers;
 
 import ivan.tradebrim.portfolio.dto.PriceRecord;
-import ivan.tradebrim.portfolio.events.PriceUpdatedEvent;
-import ivan.tradebrim.portfolio.service.PricesService;
+import ivan.tradebrim.portfolio.messaging.events.PriceUpdatedEvent;
+import ivan.tradebrim.portfolio.services.PricesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ public class MarketDataHandler {
         groupId = "order-execution-service",
         properties = {
             "spring.json.use.type.headers=false",
-            "spring.json.value.default.type=ivan.tradebrim.portfolio.events.PriceUpdatedEvent"
+            "spring.json.value.default.type=ivan.tradebrim.portfolio.messaging.events.PriceUpdatedEvent"
         }
     )
     public void handlePriceUpdate(PriceUpdatedEvent event) {

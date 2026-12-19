@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.events;
+package ivan.tradebrim.portfolio.messaging.events;
 
 import ivan.tradebrim.portfolio.enums.OrderSide;
 import ivan.tradebrim.portfolio.enums.OrderType;
@@ -17,5 +17,5 @@ public record OrderExecutedEvent (
     OrderType orderType,
     BigInteger executionQuantity,
     BigDecimal executionPrice
-){
+) implements Event {
 }

@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.events;
+package ivan.tradebrim.portfolio.messaging.events;
 
 import ivan.tradebrim.portfolio.enums.OrderSide;
 import ivan.tradebrim.portfolio.enums.OrderType;
@@ -15,5 +15,5 @@ public record OrderCreatedEvent(
     BigInteger quantity,
     OrderSide side,
     OrderType type
-) {
+) implements Event {
 }

@@ -1,4 +1,4 @@
-package ivan.tradebrim.portfolio.repository;
+package ivan.tradebrim.portfolio.repositories;
 
 import ivan.tradebrim.portfolio.domain.ProcessedEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
