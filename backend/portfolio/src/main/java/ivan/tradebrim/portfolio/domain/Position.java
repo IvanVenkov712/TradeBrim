@@ -76,10 +76,10 @@ public class Position {
     @Column(nullable = false)
     private Instant updatedAt;
 
-    public Position(Portfolio portfolio, String asset, BigInteger quantity, BigInteger reservedQuantity) {
+    public Position(Portfolio portfolio, String asset, BigInteger quantity) {
         this.portfolio = portfolio;
         this.asset = asset;
         this.quantity = quantity;
-        this.reservedQuantity = reservedQuantity;
+        this.reservedQuantity = new BigInteger("0");
     }
 }
