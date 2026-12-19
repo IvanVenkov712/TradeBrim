@@ -43,4 +43,6 @@ public interface PositionRepository extends JpaRepository<Position, UUID> {
         @Param("asset")  String asset,
         @Param("quantity") BigInteger quantity
     );
+
+    void deleteByPortfolioId(UUID portfolioId);
 }
