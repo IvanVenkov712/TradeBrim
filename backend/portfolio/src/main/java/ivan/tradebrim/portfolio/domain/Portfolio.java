@@ -18,6 +18,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -76,11 +77,11 @@ public class Portfolio {
     @Column(nullable = false)
     private Instant updatedAt;
 
-    public Portfolio(UUID userId, String name, BigDecimal cash, BigDecimal reservedCash){
+    public Portfolio(UUID userId, String name, BigDecimal cash){
         this.userId = userId;
         this.name = name;
         this.cash = cash;
-        this.reservedCash = reservedCash;
+        this.reservedCash = BigDecimal.ZERO;
     }
 }
 
