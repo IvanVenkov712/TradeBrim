@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -62,6 +63,7 @@ public class Portfolio {
     private BigDecimal cash;
 
     @Getter
+    @Setter
     @Column(nullable = false, name = "reserved_cash")
     private BigDecimal reservedCash;
 
