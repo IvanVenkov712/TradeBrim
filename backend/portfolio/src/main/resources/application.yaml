@@ -28,3 +28,6 @@ app:
   jwt:
     issuer: tradebrim-auth-service
     audience: tradebrim-api
+
+  order_rules:
+    buffer_percentage: 0.05
