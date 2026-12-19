@@ -1,6 +1,7 @@
 package ivan.tradebrim.portfolio.controller;
 
 import ivan.tradebrim.portfolio.dto.PortfolioCreateRequest;
+import ivan.tradebrim.portfolio.dto.PortfolioResponse;
 import ivan.tradebrim.portfolio.service.PortfolioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -25,7 +27,7 @@ public class PortfolioController {
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
 
-        return portfolioService.getPortfolios(userId);
+        return portfolioService.getPortfoliosForUser(userId);
     }
 
     @PostMapping("/create")
@@ -34,6 +36,7 @@ public class PortfolioController {
         @RequestBody PortfolioCreateRequest request
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
+
         return portfolioService.createPortfolio(
             userId, request
         );
