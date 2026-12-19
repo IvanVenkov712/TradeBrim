@@ -80,6 +80,6 @@ public class Position {
         this.portfolio = portfolio;
         this.asset = asset;
         this.quantity = quantity;
-        this.reservedQuantity = new BigInteger("0");
+        this.reservedQuantity = BigInteger.ZERO;
     }
 }
