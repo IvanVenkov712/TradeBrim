@@ -1,4 +1,4 @@
-package ivan.tradebrim.auth.utils;
+package ivan.tradebrim.auth.util;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;

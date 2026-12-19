@@ -8,7 +8,7 @@ import ivan.tradebrim.auth.exception.alreadyexists.EmailAlreadyExistsException;
 import ivan.tradebrim.auth.exception.authorization.UnauthorizedException;
 import ivan.tradebrim.auth.exception.alreadyexists.UsernameAlreadyExistsException;
 import ivan.tradebrim.auth.repository.UserRepository;
-import ivan.tradebrim.auth.utils.ConstraintValidationUtils;
+import ivan.tradebrim.auth.util.ConstraintValidationUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
