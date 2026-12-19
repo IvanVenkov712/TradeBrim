@@ -16,5 +16,4 @@ public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, 
         ON CONFLICT (id) DO NOTHING
         """, nativeQuery = true)
     int insertIfNotExists(@Param("id") UUID id);
-
 }

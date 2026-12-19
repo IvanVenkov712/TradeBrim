@@ -9,12 +9,13 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface PositionRepository extends JpaRepository<Position, Long> {
+public interface PositionRepository extends JpaRepository<Position, UUID> {
 
-    List<Position> findByPortfolioId(Long portfolioId);
+    List<Position> findByPortfolioId(UUID portfolioId);
 
-    Optional<Position> findByPortfolioAndAsset(Long portfolioId, String asset);
+    Optional<Position> findByPortfolioAndAsset(UUID portfolioId, String asset);
 
     @Modifying
     @Query("""
@@ -25,7 +26,7 @@ public interface PositionRepository extends JpaRepository<Position, Long> {
         """
     )
     int reserveQuantity(
-        @Param("positionId") Long positionId,
+        @Param("positionId") UUID positionId,
         @Param("quantity") BigInteger quantity
     );
 
@@ -34,11 +35,11 @@ public interface PositionRepository extends JpaRepository<Position, Long> {
         UPDATE positions
         SET reserved_quantity = reserved_quantity + :quantity
         WHERE portfolio_id = :portfolioId AND asset = :asset
-            AND p.quantity - p.reservedQuantity >= :quantity
+            AND quantity - reserved_quantity >= :quantity
         """, nativeQuery = true
     )
     int reserveQuantity(
-        @Param("portfolioId") Long portfolioId,
+        @Param("portfolioId") UUID portfolioId,
         @Param("asset")  String asset,
         @Param("quantity") BigInteger quantity
     );
