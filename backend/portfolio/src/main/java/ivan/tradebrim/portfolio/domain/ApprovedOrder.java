@@ -2,11 +2,10 @@ package ivan.tradebrim.portfolio.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -30,10 +29,16 @@ public class ApprovedOrder {
     @Getter
     private BigDecimal reservedQuantity;
 
+    @Column(nullable = false)
+    @Getter
+    @Setter
+    private boolean released;
+
     public ApprovedOrder(UUID id, String asset, BigDecimal reservedCash, BigDecimal reservedQuantity) {
         this.id = id;
         this.asset = asset;
         this.reservedCash = reservedCash;
         this.reservedQuantity = reservedQuantity;
+        this.released = false;
     }
 }
