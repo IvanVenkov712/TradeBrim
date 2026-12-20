@@ -1,25 +1,148 @@
 # Portfolio Service
 
-The Portfolio Service manages portfolio balances and order reservations. It checks whether a portfolio can cover a new order, reserves the required resources, and reflects executed orders in the portfolio. It also maintains a local cache of asset market prices.
+The Portfolio Service is a microservice in **TradeBrim** responsible for managing user portfolios, cash balances, asset positions, and order reservations. It determines whether portfolios have sufficient resources to cover new orders and applies executed trades to their balances and positions.
+
+The service communicates with the other trading services through Apache Kafka and maintains a local cache of market prices.
+
+## Responsibilities
+
+- Create and retrieve user portfolios.
+- Maintain cash balances and asset holdings.
+- Calculate available cash and asset quantities.
+- Approve or reject orders based on resource availability.
+- Reserve cash for buy orders and asset quantities for sell orders.
+- Apply executed trades and release the corresponding reservations.
+- Maintain the latest known market prices.
+- Prevent duplicate processing of events and trades.
+
+Order creation and lifecycle management belong to the Order Management Service. Trade execution and execution prices are determined by the Order Execution Service, not by the Portfolio Service.
+
+## Trading rules
+
+The initial version supports simulated trading with:
+
+- Market buy and sell orders.
+- Whole asset units and a single cash currency (USD).
+- Full order execution only; partial fills are not supported.
+- Long-only positions: position quantities must never become negative.
+- No short selling or margin-based order approval.
+
+A buy order must be covered by available cash at the time of approval. A sell order must be covered by available units of the requested asset.
+
+A market buy's final execution price may differ from its estimated price at approval. Under the intended cash policy, an already executed buy may result in a negative cash balance. A negative cash balance does not authorize further buys; sells of owned, unreserved assets remain possible. A cash shortfall should be reported for reconciliation.
 
 ## Balances and reservations
 
-Available resources are the portion of a portfolio's cash and asset holdings that are free to cover new orders. A reservation sets aside the resources needed for a specific order. For example, a buy order can reserve cash, while a sell order can reserve units of the asset being sold. Reserved resources are excluded from availability checks for other orders.
+A reservation earmarks resources for a specific order without immediately changing the total cash balance or position quantity.
 
-## Intended event handling
+```text
+availableCash     = cash - reservedCash
+availableQuantity = quantity - reservedQuantity
+```
 
-### `OrderCreated`
+The following invariants must be maintained:
 
-1. Determine the resources required by the order and compare them with the portfolio's available balances.
-2. If the portfolio can cover the order, reserve those resources for that order and publish `OrderApproved`.
-3. If the portfolio cannot cover the order, publish `OrderRejected` and leave the available balances and existing reservations as they were.
+- `reservedCash >= 0`
+- `quantity >= 0`
+- `0 <= reservedQuantity <= quantity`
+- Each portfolio has at most one position per asset.
+- Each order's reservation is created and released at most once.
 
-### `OrderExecuted`
+For example, if a portfolio owns 10 shares and 3 are reserved for a pending sell order, only 7 shares are available for other sell orders.
 
-Apply the executed trade to the portfolio and release the reservation associated with the order. A buy decreases the cash balance and increases the asset holding. A sell decreases the asset holding and increases the cash balance.
+## Domain model
 
-If the portfolio has insufficient resources to apply the execution, publish an event reporting the shortfall. The event name is still to be decided.
+| Entity | Purpose |
+| --- | --- |
+| `Portfolio` | User-owned portfolio containing its name, cash balance, and reserved cash. |
+| `Position` | Quantity and reserved quantity of a specific asset within a portfolio. |
+| `ApprovedOrder` | Tracks the resources reserved for an approved order and whether they have been released. |
+| `ProcessedEvent` | Records processed event identifiers for deduplication. |
 
-### `PricesUpdated`
+Portfolio names are unique per user. Asset positions are unique by the combination of portfolio and asset.
 
-Update the service's local market price cache with the newest prices for the assets reported in the event. Add an entry for an asset the first time its price is received and refresh its entry when a newer price arrives.
+Cash amounts and prices use `BigDecimal`; whole asset quantities use `BigInteger`.
+
+## Event-driven communication
+
+The following describes the intended order-processing behavior.
+
+### Incoming events
+
+| Event | Producer | Responsibility |
+| --- | --- | --- |
+| `OrderCreatedEvent` | Order Management Service | Check availability and approve or reject the order. |
+| `OrderExecutedEvent` | Order Execution Service | Reflect the executed trade in the portfolio and release its reservation. |
+| `PriceUpdatedEvent` | Market Data Service | Refresh the local market price cache. |
+
+### Outgoing events
+
+| Event | When it is published |
+| --- | --- |
+| `OrderApprovedEvent` | The required resources have been successfully reserved. |
+| `OrderRejectedEvent` | The order cannot be covered or fails portfolio validation. |
+| Cash shortfall event (name TBD) | An executed buy causes a cash deficit. |
+
+### Order approval
+
+When an `OrderCreatedEvent` is received:
+
+1. Validate the order, portfolio ownership and positive order quantity.
+2. For a BUY, estimate the required cash using the latest known asset price. If no valid price is available, the order cannot be approved.
+3. For a SELL, check the available quantity of the asset.
+4. Atomically reserve the required cash or quantity and record the reservation.
+5. Publish `OrderApprovedEvent` if successful; otherwise publish `OrderRejectedEvent` without modifying existing reservations.
+
+### Trade application
+
+When an `OrderExecutedEvent` is received, the service uses the trade's actual execution price and quantity rather than its cached market price.
+
+| Side | Cash | Position |
+| --- | --- | --- |
+| BUY | Decrease by execution price × quantity | Increase by executed quantity; create the position if absent. |
+| SELL | Increase by execution price × quantity | Decrease by executed quantity. |
+
+The trade application and reservation release must be atomic. If an execution would cause a negative position or conflict with another reservation, it must be flagged for reconciliation rather than silently applied or discarded.
+
+A cash deficit arising from an already executed buy is recorded and reported according to the cash policy above. It must not be treated as a rejection of a trade that has already executed.
+
+### Market data
+
+The service maintains an in-memory cache keyed by asset. Each price record includes an asset identifier, price, and timestamp. New assets are added to the cache, newer prices replace existing entries, and older updates must not overwrite newer data.
+
+The cache must be considered unavailable for an asset until a usable price has been received.
+
+## Consistency and reliability
+
+- Availability checks and reservations must be performed atomically to prevent concurrent orders from reserving the same resources.
+- Database constraints should enforce position uniqueness and non-negative quantities.
+- Events carry unique identifiers where deduplication is required. Event registration and the corresponding database changes must share a transaction.
+- An execution must also be identifiable by its trade ID (or order ID under the full-fill model) so a duplicate business operation cannot alter balances twice, even if it has a different event ID.
+- Database changes and outgoing Kafka events must be coordinated reliably. A transactional outbox is a candidate for preventing lost approval or rejection events after a database commit.
+- Transient processing failures must be retried safely. Permanent inconsistencies require reconciliation rather than repeated balance changes.
+
+## Technology stack
+
+- Java 21
+- Spring Boot
+- Spring Data JPA and Hibernate
+- PostgreSQL
+- Liquibase
+- Spring for Apache Kafka
+- Spring Security (OAuth2 Resource Server / JWT)
+- Spring Boot Actuator
+- Maven
+- JUnit and Testcontainers
+
+See [pom.xml](pom.xml) for the module's actual dependency versions.
+
+## Current development status
+
+The service is under active development. The domain entities, portfolio creation and retrieval, cash reservation operations, event models, and market data handler are present in the codebase. The complete order approval and executed-trade processing workflows are intended behavior and are not yet fully implemented.
+
+Short selling, fractional quantities, partial fills, and additional order types are outside the initial scope. Reservation release for canceled or failed orders and the final shortfall/reconciliation event contract still need to be defined.
+
+## Technical references
+
+- [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- [Spring for Apache Kafka transactions](https://docs.spring.io/spring-kafka/reference/kafka/transactions.html)
