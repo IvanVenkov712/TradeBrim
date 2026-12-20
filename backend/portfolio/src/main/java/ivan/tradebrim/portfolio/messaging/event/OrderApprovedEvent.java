@@ -7,5 +7,5 @@ import java.util.UUID;
 public record OrderApprovedEvent(
     UUID eventId,
     Order order
-) implements Event {
+) implements OrderEvent {
 }

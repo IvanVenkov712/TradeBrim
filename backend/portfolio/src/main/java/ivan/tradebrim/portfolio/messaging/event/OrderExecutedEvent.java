@@ -1,15 +1,11 @@
 package ivan.tradebrim.portfolio.messaging.event;
 
 import ivan.tradebrim.portfolio.dto.Trade;
-import ivan.tradebrim.portfolio.enums.OrderSide;
-import ivan.tradebrim.portfolio.enums.OrderType;
 
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.UUID;
 
 public record OrderExecutedEvent (
     UUID eventId,
     Trade trade
-) implements Event {
+) implements OrderEvent {
 }

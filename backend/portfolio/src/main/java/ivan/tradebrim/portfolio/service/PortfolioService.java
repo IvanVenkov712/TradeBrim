@@ -64,13 +64,13 @@ public class PortfolioService {
     }
 
     @Transactional
-    public boolean reserveCash(UUID portfolioId, BigDecimal amount) {
+    public boolean tryReserveCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.reserveCash(portfolioId, amount);
         return updatedRows > 0;
     }
 
     @Transactional
-    public boolean releaseCash(UUID portfolioId, BigDecimal amount) {
+    public boolean tryReleaseCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.releaseCash(portfolioId, amount);
         return updatedRows > 0;
     }
@@ -81,7 +81,7 @@ public class PortfolioService {
     }
 
     @Transactional
-    public boolean withdrawCash(UUID portfolioId, BigDecimal amount) {
+    public boolean tryWithdrawCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.withdrawCash(portfolioId, amount);
         return updatedRows > 0;
     }

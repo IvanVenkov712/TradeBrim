@@ -8,4 +8,5 @@ public record OrderRejectedEvent(
    UUID eventId,
    UUID orderId,
    OrderRejectionReason rejectionReason
-) implements Event {}
+) implements OrderEvent {
+}
