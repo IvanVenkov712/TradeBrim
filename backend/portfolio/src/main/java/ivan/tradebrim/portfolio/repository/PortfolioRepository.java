@@ -23,7 +23,45 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
         """
     )
     int reserveCash(
-        @Param("portfolioId")  UUID portfolioId,
+        @Param("portfolioId") UUID portfolioId,
+        @Param("amount") BigDecimal amount
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE Portfolio p
+            SET p.reservedCash = p.reservedCash - :amount
+            WHERE p.id = :portfolioId
+                AND p.reservedCash >= :amount
+        """
+    )
+    int releaseCash(
+        @Param("portfolioId") UUID portfolioId,
+        @Param("amount") BigDecimal amount
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE Portfolio p
+            SET p.cash = p.cash + :amount
+            WHERE p.id = :portfolioId
+        """
+    )
+    int addCash(
+        @Param("portfolioId") UUID portfolioId,
+        @Param("amount") BigDecimal amount
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE Portfolio p
+            SET p.cash = p.cash - :amount
+            WHERE p.id = :portfolioId
+                AND p.cash >= :amount
+        """
+    )
+    int withdrawCash(
+        @Param("portfolioId") UUID portfolioId,
         @Param("amount") BigDecimal amount
     );
 }
