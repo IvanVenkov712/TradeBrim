@@ -1,12 +1,10 @@
 package ivan.tradebrim.portfolio.service;
 
 import ivan.tradebrim.portfolio.dto.PriceRecord;
-import ivan.tradebrim.portfolio.exception.PriceNotFoundException;
 import ivan.tradebrim.portfolio.exception.PriceOlderException;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -21,9 +19,8 @@ public class PricesService {
         this.prices = new ConcurrentHashMap<>();
     }
 
-    public PriceRecord getPrice(String asset) {
-        return Optional.ofNullable(prices.get(asset))
-            .orElseThrow(() -> new PriceNotFoundException("No price price found for asset " + asset));
+    public PriceRecord getPriceRecord(String asset) {
+        return prices.get(asset);
     }
 
     public void updatePrice(PriceRecord priceRecord) {

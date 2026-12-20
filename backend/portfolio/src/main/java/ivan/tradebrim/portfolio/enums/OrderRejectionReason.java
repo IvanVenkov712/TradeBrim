@@ -2,6 +2,6 @@ package ivan.tradebrim.portfolio.enums;
 
 public enum OrderRejectionReason {
     INSUFFICIENT_CASH,
-    INSUFFICIENT_POSITIONS,
+    INSUFFICIENT_POSITION,
     UNKNOWN_MARKET_PRICE,
 }

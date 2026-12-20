@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.UUID;
 
 @Entity
@@ -27,14 +28,14 @@ public class ApprovedOrder {
 
     @Column(nullable = false)
     @Getter
-    private BigDecimal reservedQuantity;
+    private BigInteger reservedQuantity;
 
     @Column(nullable = false)
     @Getter
     @Setter
     private boolean released;
 
-    public ApprovedOrder(UUID id, String asset, BigDecimal reservedCash, BigDecimal reservedQuantity) {
+    public ApprovedOrder(UUID id, String asset, BigDecimal reservedCash, BigInteger reservedQuantity) {
         this.id = id;
         this.asset = asset;
         this.reservedCash = reservedCash;
