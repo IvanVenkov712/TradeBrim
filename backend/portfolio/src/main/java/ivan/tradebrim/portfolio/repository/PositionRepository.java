@@ -40,9 +40,42 @@ public interface PositionRepository extends JpaRepository<Position, UUID> {
     )
     int reserveQuantity(
         @Param("portfolioId") UUID portfolioId,
-        @Param("asset")  String asset,
+        @Param("asset") String asset,
         @Param("quantity") BigInteger quantity
     );
+
+    @Modifying
+    @Query(value = """  
+        UPDATE positions
+        SET reserved_quantity = reserved_quantity - :quantity
+        WHERE portfolio_id = :portfolioId AND asset = :asset
+            AND reserved_quantity >= :quantity
+        """, nativeQuery = true
+    )
+    int releaseReservedQuantity(
+        @Param("portfolioId") UUID portfolioId,
+        @Param("asset") String asset,
+        @Param("quantity") BigInteger quantity
+    );
+
+    @Modifying
+    @Query(value = """
+        INSERT INTO positions (portfolio_id, asset, quantity)
+        VALUES (:portfolioId, :asset, :quantity)
+        ON CONFLICT (portfolio_id, asset)
+        DO UPDATE SET quantity = positions.quantity + EXCLUDED.quantity
+        """, nativeQuery = true
+    )
+    int addQuantity(UUID portfolioId, String asset, BigInteger quantity);
+
+    @Modifying
+    @Query(value = """
+        UPDATE positions
+        SET quantity = quantity - :quantity
+        WHERE portfolio_id = :portfolioId AND asset = :asset AND quantity >= :quantity
+        """, nativeQuery = true
+    )
+    int withdrawQuantity(UUID portfolioId, String asset, BigInteger quantity);
 
     void deleteByPortfolioId(UUID portfolioId);
 }

@@ -6,6 +6,7 @@ import ivan.tradebrim.portfolio.dto.PositionResponse;
 import ivan.tradebrim.portfolio.exception.PortfolioAlreadyExistsException;
 import ivan.tradebrim.portfolio.exception.PortfolioNotFoundException;
 import ivan.tradebrim.portfolio.exception.PositionAlreadyExistsException;
+import ivan.tradebrim.portfolio.exception.PositionNotFoundException;
 import ivan.tradebrim.portfolio.repository.PortfolioRepository;
 import ivan.tradebrim.portfolio.repository.PositionRepository;
 import ivan.tradebrim.portfolio.util.ConstraintValidationUtil;
@@ -13,6 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigInteger;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -42,5 +46,51 @@ public class PositionService {
         }
         return PositionResponse.of(position);
 
+    }
+
+    @Transactional
+    public PositionResponse getPositionByPortfolioAndAsset(UUID portfolioId, String asset) {
+        return positionRepository.findByPortfolioAndAsset(portfolioId, asset)
+            .map(PositionResponse::of)
+            .orElseThrow(() -> new PositionNotFoundException(
+                "Position not found for the given portfolio and asset"
+            ));
+    }
+
+    @Transactional
+    public PositionResponse getPositionById(UUID positionId) {
+        return positionRepository.findById(positionId)
+            .map(PositionResponse::of)
+            .orElseThrow(() -> new PositionNotFoundException(
+                "Position not found for the given ID"
+            ));
+    }
+
+    @Transactional
+    public boolean tryReserveQuantity(UUID portfolioId, String asset, BigInteger quantity) {
+        int updatedRows = positionRepository.reserveQuantity(portfolioId, asset, quantity);
+        return updatedRows > 0;
+    }
+
+    @Transactional
+    public boolean tryReleaseReservedQuantity(UUID portfolioId, String asset, BigInteger quantity) {
+        int updatedRows = positionRepository.releaseReservedQuantity(portfolioId, asset, quantity);
+        return updatedRows > 0;
+    }
+
+    @Transactional
+    public void addQuantity(UUID portfolioId, String asset, BigInteger quantity) {
+        int updatedRows = positionRepository.addQuantity(portfolioId, asset, quantity);
+        if (updatedRows == 0) {
+            throw new PositionNotFoundException(
+                "Position could not be created or updated for the given portfolio and asset"
+            );
+        }
+    }
+
+    @Transactional
+    public boolean tryWithdrawQuantity(UUID portfolioId, String asset, BigInteger quantity) {
+        int updatedRows = positionRepository.withdrawQuantity(portfolioId, asset, quantity);
+        return updatedRows > 0;
     }
 }
