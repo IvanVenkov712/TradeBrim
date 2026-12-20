@@ -3,6 +3,7 @@ package ivan.tradebrim.portfolio.service;
 import ivan.tradebrim.portfolio.domain.Portfolio;
 import ivan.tradebrim.portfolio.dto.PortfolioCreateRequest;
 import ivan.tradebrim.portfolio.dto.PortfolioResponse;
+import ivan.tradebrim.portfolio.exception.InsufficientCashException;
 import ivan.tradebrim.portfolio.exception.PortfolioAlreadyExistsException;
 import ivan.tradebrim.portfolio.exception.PortfolioNotFoundException;
 import ivan.tradebrim.portfolio.repository.PortfolioRepository;
@@ -63,24 +64,25 @@ public class PortfolioService {
     }
 
     @Transactional
-    public void deletePortfolio(UUID portfolioId) {
-        portfolioRepository.deleteById(portfolioId);
-    }
-
-    @Transactional
     public boolean reserveCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.reserveCash(portfolioId, amount);
         return updatedRows > 0;
     }
 
     @Transactional
-    public void releaseCash(UUID portfolioId, BigDecimal amount) {
-        Portfolio portfolio = portfolioRepository.findById(portfolioId)
-            .orElseThrow(() -> new PortfolioNotFoundException("Portfolio not found"));
-        if (portfolio.getReservedCash().compareTo(amount) < 0) {
-            throw new IllegalArgumentException("Cannot release more cash than reserved");
-        }
-        portfolio.setReservedCash(portfolio.getReservedCash().subtract(amount));
-        portfolioRepository.save(portfolio);
+    public boolean releaseCash(UUID portfolioId, BigDecimal amount) {
+        int updatedRows = portfolioRepository.releaseCash(portfolioId, amount);
+        return updatedRows > 0;
+    }
+
+    @Transactional
+    public void addCash(UUID portfolioId, BigDecimal amount) {
+        portfolioRepository.addCash(portfolioId, amount);
+    }
+
+    @Transactional
+    public boolean withdrawCash(UUID portfolioId, BigDecimal amount) {
+        int updatedRows = portfolioRepository.withdrawCash(portfolioId, amount);
+        return updatedRows > 0;
     }
 }
