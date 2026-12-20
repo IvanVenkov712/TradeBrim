@@ -57,7 +57,6 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
             UPDATE Portfolio p
             SET p.cash = p.cash - :amount
             WHERE p.id = :portfolioId
-                AND p.cash >= :amount
         """
     )
     int withdrawCash(
