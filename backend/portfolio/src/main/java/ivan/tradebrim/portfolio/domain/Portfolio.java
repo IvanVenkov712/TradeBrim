@@ -29,11 +29,7 @@ import java.util.UUID;
     check = {
         @CheckConstraint(
             name = "chk_reserved_cash",
-            constraint = """
-                reserved_cash >= 0
-                AND
-                reserved_cash <= cash
-                """
+            constraint = "reserved_cash >= 0"
         )
     },
     uniqueConstraints = {
@@ -59,6 +55,7 @@ public class Portfolio {
     private UUID userId;
 
     @Getter
+    @Setter
     @Column(nullable = false)
     private BigDecimal cash;
 
