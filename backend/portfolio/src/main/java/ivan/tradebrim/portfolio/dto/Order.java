@@ -12,6 +12,7 @@ public record Order(
     UUID userId,
     UUID portfolioId,
     BigInteger quantity,
+    String asset,
     OrderSide side,
     OrderType type,
     OrderState state
