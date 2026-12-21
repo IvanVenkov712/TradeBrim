@@ -11,8 +11,7 @@ public record PortfolioResponse(
     UUID userId,
     String name,
     BigDecimal cash,
-    BigDecimal reservedCash,
-    List<PositionResponse> positions
+    BigDecimal reservedCash
 ) {
     public static PortfolioResponse of(Portfolio portfolio) {
         return new PortfolioResponse(
@@ -20,10 +19,7 @@ public record PortfolioResponse(
             portfolio.getUserId(),
             portfolio.getName(),
             portfolio.getCash(),
-            portfolio.getReservedCash(),
-            portfolio.getPositions().stream()
-                .map(PositionResponse::of)
-                .toList()
+            portfolio.getReservedCash()
         );
     }
 }

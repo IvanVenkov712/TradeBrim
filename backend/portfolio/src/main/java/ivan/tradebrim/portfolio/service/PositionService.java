@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigInteger;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -48,7 +49,15 @@ public class PositionService {
 
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
+    public List<PositionResponse> getByPortfolioId(UUID portfolioId) {
+        return positionRepository.findByPortfolioId(portfolioId)
+            .stream()
+            .map(PositionResponse::of)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
     public PositionResponse getPositionByPortfolioAndAsset(UUID portfolioId, String asset) {
         return positionRepository.findByPortfolioAndAsset(portfolioId, asset)
             .map(PositionResponse::of)
@@ -57,7 +66,7 @@ public class PositionService {
             ));
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PositionResponse getPositionById(UUID positionId) {
         return positionRepository.findById(positionId)
             .map(PositionResponse::of)

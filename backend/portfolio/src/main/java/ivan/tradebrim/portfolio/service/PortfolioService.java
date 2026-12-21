@@ -48,8 +48,6 @@ public class PortfolioService {
 
     @Transactional(readOnly = true)
     public List<PortfolioResponse> getPortfoliosForUser(UUID userId) {
-        // POTENTIAL ISSUE: N + 1 query problem when fetching portfolios and their positions.
-        // Consider using a fetch join or batch fetching to optimize performance.
         List<Portfolio> portfolios = portfolioRepository.findByUserId(userId);
         return portfolios.stream()
             .map(PortfolioResponse::of)
@@ -57,9 +55,19 @@ public class PortfolioService {
     }
 
     @Transactional(readOnly = true)
-    public PortfolioResponse getPortfolio(UUID portfolioId) {
+    public PortfolioResponse getPortfolio(UUID userId, UUID portfolioId) {
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
-            .orElseThrow(() -> new IllegalArgumentException("Portfolio not found"));
+            .orElseThrow(() -> new PortfolioNotFoundException("Portfolio not found"));
+        if (!portfolio.getUserId().equals(userId)) {
+            throw new PortfolioNotFoundException("Portfolio not found");
+        }
+        return PortfolioResponse.of(portfolio);
+    }
+
+    @Transactional(readOnly = true)
+    public PortfolioResponse getPortfolioByName(UUID userId, String portfolioName) {
+        Portfolio portfolio = portfolioRepository.findByUserIdAndName(userId, portfolioName)
+            .orElseThrow(() -> new PortfolioNotFoundException("Portfolio not found"));
         return PortfolioResponse.of(portfolio);
     }
 

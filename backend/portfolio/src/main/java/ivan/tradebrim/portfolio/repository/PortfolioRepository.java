@@ -9,10 +9,13 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     List<Portfolio> findByUserId(UUID userId);
+
+    Optional<Portfolio> findByUserIdAndName(UUID userId, String name);
 
     @Modifying
     @Query("""
