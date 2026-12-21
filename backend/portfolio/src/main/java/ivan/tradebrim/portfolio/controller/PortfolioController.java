@@ -5,6 +5,7 @@ import ivan.tradebrim.portfolio.dto.PortfolioResponse;
 import ivan.tradebrim.portfolio.dto.PositionResponse;
 import ivan.tradebrim.portfolio.service.PortfolioService;
 import ivan.tradebrim.portfolio.service.PositionService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -71,7 +72,7 @@ public class PortfolioController {
     @PreAuthorize("hasRole('TRADER')")
     public PortfolioResponse createPortfolio(
         @AuthenticationPrincipal Jwt jwt,
-        @RequestBody PortfolioCreateRequest request
+        @Valid @RequestBody PortfolioCreateRequest request
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
 
