@@ -49,7 +49,6 @@ public class OrderProcessingService {
         );
     }
 
-    @Transactional
     void saveApprovedOrder(Order order, BigDecimal reservedCash, BigInteger reservedQuantity) {
         approvedOrderRepository.save(new ApprovedOrder(
             order.id(), order.asset(), reservedCash, reservedQuantity
