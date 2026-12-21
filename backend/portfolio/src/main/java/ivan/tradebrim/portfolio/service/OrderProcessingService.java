@@ -3,15 +3,16 @@ package ivan.tradebrim.portfolio.service;
 import ivan.tradebrim.portfolio.domain.ApprovedOrder;
 import ivan.tradebrim.portfolio.dto.Order;
 import ivan.tradebrim.portfolio.dto.PriceRecord;
+import ivan.tradebrim.portfolio.dto.Trade;
 import ivan.tradebrim.portfolio.enums.OrderRejectionReason;
 import ivan.tradebrim.portfolio.enums.OrderSide;
 import ivan.tradebrim.portfolio.enums.OrderType;
 import ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
-import ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import ivan.tradebrim.portfolio.messaging.publisher.EventPublisher;
 import ivan.tradebrim.portfolio.repository.ApprovedOrderRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,18 @@ public class OrderProcessingService {
     private final PositionService positionService;
     private final PricesService pricesService;
     private final ApprovedOrderRepository approvedOrderRepository;
+
+    @Transactional
+    public void processCreatedOrder(Order order) {
+        if(order.type() != OrderType.MARKET) {
+            throw new NotImplementedException();
+        }
+        if (order.side() == OrderSide.BUY) {
+            processBuyOrder(order);
+        } else if (order.side() == OrderSide.SELL) {
+            processSellOrder(order);
+        }
+    }
 
     @Transactional
     void processBuyOrder(Order order) {
@@ -78,12 +91,36 @@ public class OrderProcessingService {
     }
 
     @Transactional
-    public void processOrder(OrderCreatedEvent event) {
-        Order order = event.order();
-        if (order.side() == OrderSide.BUY) {
-            processBuyOrder(order);
-        } else if (order.side() == OrderSide.SELL) {
-            processSellOrder(order);
+    public void applyTrade(Trade trade) {
+        ApprovedOrder approvedOrder = approvedOrderRepository.findById(trade.orderId()).orElseThrow();
+        if (trade.side() == OrderSide.BUY) {
+            applyBuyTrade(trade, approvedOrder);
+        } else if (trade.side() == OrderSide.SELL) {
+            applySellTrade(trade, approvedOrder);
         }
+        approvedOrder.setExecuted(true);
+        approvedOrderRepository.save(approvedOrder);
+    }
+
+    @Transactional
+    void applyBuyTrade(Trade trade, ApprovedOrder approvedOrder) {
+        BigDecimal totalCost = trade.executionPrice().multiply(new BigDecimal(trade.executionQuantity()));
+        portfolioService.tryWithdrawCash(trade.portfolioId(), totalCost);
+        portfolioService.tryReleaseCash(trade.portfolioId(), approvedOrder.getReservedCash());
+        positionService.addQuantity(
+            trade.portfolioId(), trade.asset(), trade.executionQuantity()
+        );
+    }
+
+    @Transactional
+    void applySellTrade(Trade trade, ApprovedOrder approvedOrder) {
+        BigDecimal totalCost = trade.executionPrice().multiply(new BigDecimal(trade.executionQuantity()));
+        portfolioService.addCash(trade.portfolioId(), totalCost);
+        positionService.tryWithdrawQuantity(
+            trade.portfolioId(), trade.asset(), trade.executionQuantity()
+        );
+        positionService.tryReleaseReservedQuantity(
+            trade.portfolioId(), trade.asset(), approvedOrder.getReservedQuantity()
+        );
     }
 }

@@ -76,6 +76,12 @@ public class PortfolioService {
     }
 
     @Transactional
+    public boolean tryApplyCashChange(UUID portfolioId, BigDecimal amount) {
+        int updatedRows = portfolioRepository.applyCashChange(portfolioId, amount);
+        return updatedRows > 0;
+    }
+
+    @Transactional
     public void addCash(UUID portfolioId, BigDecimal amount) {
         portfolioRepository.addCash(portfolioId, amount);
     }
