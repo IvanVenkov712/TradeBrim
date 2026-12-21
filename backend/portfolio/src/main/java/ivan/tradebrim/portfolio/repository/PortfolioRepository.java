@@ -17,6 +17,8 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
 
     Optional<Portfolio> findByUserIdAndName(UUID userId, String name);
 
+    boolean existsByIdAndUserId(UUID id, UUID userId);
+
     @Modifying
     @Query("""
         UPDATE Portfolio p
