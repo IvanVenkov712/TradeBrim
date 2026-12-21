@@ -29,6 +29,14 @@ public class OrderProcessingService {
     private final PricesService pricesService;
     private final ApprovedOrderRepository approvedOrderRepository;
 
+    BigDecimal getPriceForAsset(String asset) {
+        PriceRecord priceRecord = pricesService.getPriceRecord(asset);
+        if (priceRecord == null) {
+            return null;
+        }
+        return priceRecord.price();
+    }
+
     @Transactional
     public void processCreatedOrder(Order order) {
         if(order.type() != OrderType.MARKET) {
@@ -43,8 +51,8 @@ public class OrderProcessingService {
 
     @Transactional
     void processBuyOrder(Order order) {
-        PriceRecord priceRecord = pricesService.getPriceRecord(order.asset());
-        if (priceRecord == null) {
+        BigDecimal price = getPriceForAsset(order.asset());
+        if (price == null) {
             eventPublisher.publish(
                 new OrderRejectedEvent(
                     UUID.randomUUID(), order.id(), OrderRejectionReason.UNKNOWN_MARKET_PRICE
@@ -52,7 +60,6 @@ public class OrderProcessingService {
             );
             return;
         }
-        BigDecimal price = priceRecord.price();
         BigDecimal totalCost = price.multiply(new BigDecimal(order.quantity()));
 
         boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), totalCost);
