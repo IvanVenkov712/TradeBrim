@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class MarketDataHandler {
+public class MarketDataEventHandler {
     private final PricesService pricesService;
 
     @KafkaListener(
