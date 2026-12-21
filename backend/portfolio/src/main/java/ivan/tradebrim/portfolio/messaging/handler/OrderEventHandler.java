@@ -1,7 +1,10 @@
 package ivan.tradebrim.portfolio.messaging.handler;
 
+import ivan.tradebrim.portfolio.dto.Order;
 import ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent;
+import ivan.tradebrim.portfolio.messaging.event.OrderExecutedEvent;
 import ivan.tradebrim.portfolio.service.IdempotencyService;
+import ivan.tradebrim.portfolio.service.OrderEventProcessingService;
 import ivan.tradebrim.portfolio.service.OrderProcessingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaHandler;
@@ -16,20 +19,15 @@ import org.springframework.stereotype.Component;
     groupId = "portfolio-service"
 )
 public class OrderEventHandler {
-    private final OrderProcessingService orderProcessingService;
-    private final IdempotencyService idempotencyService;
+    private final OrderEventProcessingService orderEventProcessingService;
 
     @KafkaHandler
     public void handleOrderCreatedEvent(OrderCreatedEvent event) {
-        if (idempotencyService.registerEvent(event)) {
-            orderProcessingService.processCreatedOrder(event.order());
-        }
+        orderEventProcessingService.processOrderCreatedEvent(event);
     }
 
     @KafkaHandler
-    public void handleOrderExecutedEvent(OrderCreatedEvent event) {
-        if (idempotencyService.registerEvent(event)) {
-            orderProcessingService.processCreatedOrder(event.order());
-        }
+    public void handleOrderExecutedEvent(OrderExecutedEvent event) {
+        orderEventProcessingService.processOrderExecutedEvent(event);
     }
 }
