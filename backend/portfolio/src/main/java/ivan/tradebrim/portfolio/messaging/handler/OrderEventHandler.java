@@ -1,15 +1,11 @@
 package ivan.tradebrim.portfolio.messaging.handler;
 
-import ivan.tradebrim.portfolio.dto.Order;
 import ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderExecutedEvent;
-import ivan.tradebrim.portfolio.service.IdempotencyService;
 import ivan.tradebrim.portfolio.service.OrderEventProcessingService;
-import ivan.tradebrim.portfolio.service.OrderProcessingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.annotation.KafkaListeners;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -29,5 +25,10 @@ public class OrderEventHandler {
     @KafkaHandler
     public void handleOrderExecutedEvent(OrderExecutedEvent event) {
         orderEventProcessingService.processOrderExecutedEvent(event);
+    }
+
+    // The shared topic also delivers decisions that Portfolio has already made.
+    @KafkaHandler(isDefault = true)
+    public void ignoreOtherEvents(Object event) {
     }
 }
