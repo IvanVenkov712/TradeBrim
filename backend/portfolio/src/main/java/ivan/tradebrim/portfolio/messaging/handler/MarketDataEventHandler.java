@@ -17,7 +17,7 @@ public class MarketDataEventHandler {
         groupId = "order-execution-service",
         properties = {
             "spring.json.use.type.headers=false",
-            "spring.json.value.default.type=ivan.tradebrim.portfolio.messaging.events.PriceUpdatedEvent"
+            "spring.json.value.default.type=ivan.tradebrim.portfolio.messaging.event.PriceUpdatedEvent"
         }
     )
     public void handlePriceUpdate(PriceUpdatedEvent event) {
