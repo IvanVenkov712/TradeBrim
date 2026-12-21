@@ -9,6 +9,12 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
 
   kafka:
+    properties:
+      "[spring.json.type.mapping]": >-
+        order-created:ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent,
+        order-executed:ivan.tradebrim.portfolio.messaging.event.OrderExecutedEvent,
+        order-approved:ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent,
+        order-rejected:ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
