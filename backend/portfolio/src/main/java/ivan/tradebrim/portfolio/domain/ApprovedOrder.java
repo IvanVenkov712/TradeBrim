@@ -33,13 +33,13 @@ public class ApprovedOrder {
     @Column(nullable = false)
     @Getter
     @Setter
-    private boolean released;
+    private boolean executed;
 
     public ApprovedOrder(UUID id, String asset, BigDecimal reservedCash, BigInteger reservedQuantity) {
         this.id = id;
         this.asset = asset;
         this.reservedCash = reservedCash;
         this.reservedQuantity = reservedQuantity;
-        this.released = false;
+        this.executed = false;
     }
 }
