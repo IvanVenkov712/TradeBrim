@@ -70,6 +70,7 @@ Use `pom.xml` and the existing configuration as the source of truth for dependen
 
 ## Testing and Verification
 
+- Do not add new tests unless explicitly requested. Avoid generating large amounts of boilerplate test code unnecessarily.
 - Add or update tests for changed behavior, especially resource reservations, duplicate events, concurrent orders, transaction rollback, and trade application.
 - Cover insufficient resources, negative-position prevention, execution-price differences, and the intended negative-cash policy.
 - Prefer Testcontainers with PostgreSQL for database-specific behavior and concurrency tests.
