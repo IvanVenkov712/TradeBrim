@@ -50,7 +50,10 @@ public class PositionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PositionResponse> getByPortfolioId(UUID portfolioId) {
+    public List<PositionResponse> getByPortfolioId(UUID userId, UUID portfolioId) {
+        if(!portfolioRepository.existsByIdAndUserId(portfolioId, userId)) {
+            throw new PortfolioNotFoundException("Portfolio not found");
+        }
         return positionRepository.findByPortfolioId(portfolioId)
             .stream()
             .map(PositionResponse::of)
@@ -58,7 +61,12 @@ public class PositionService {
     }
 
     @Transactional(readOnly = true)
-    public PositionResponse getPositionByPortfolioAndAsset(UUID portfolioId, String asset) {
+    public PositionResponse getPositionByPortfolioAndAsset(
+        UUID userId, UUID portfolioId, String asset
+    ) {
+        if(!portfolioRepository.existsByIdAndUserId(portfolioId, userId)) {
+            throw new PortfolioNotFoundException("Portfolio not found");
+        }
         return positionRepository.findByPortfolioAndAsset(portfolioId, asset)
             .map(PositionResponse::of)
             .orElseThrow(() -> new PositionNotFoundException(
