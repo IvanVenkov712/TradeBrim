@@ -37,6 +37,27 @@ public class OrderProcessingService {
         return priceRecord.price();
     }
 
+    void approveOrder(Order order) {
+        eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
+    }
+
+    void rejectOrder(Order order, OrderRejectionReason reason) {
+        eventPublisher.publish(
+            new OrderRejectedEvent(
+                UUID.randomUUID(), order.id(), reason
+            )
+        );
+    }
+
+    @Transactional
+    void saveApprovedOrder(Order order, BigDecimal reservedCash, BigInteger reservedQuantity) {
+        approvedOrderRepository.save(new ApprovedOrder(
+            order.id(), order.asset(), reservedCash, reservedQuantity
+        ));
+    }
+
+
+
     @Transactional
     public void processCreatedOrder(Order order) {
         if(order.type() != OrderType.MARKET) {
@@ -53,27 +74,17 @@ public class OrderProcessingService {
     void processBuyOrder(Order order) {
         BigDecimal price = getPriceForAsset(order.asset());
         if (price == null) {
-            eventPublisher.publish(
-                new OrderRejectedEvent(
-                    UUID.randomUUID(), order.id(), OrderRejectionReason.UNKNOWN_MARKET_PRICE
-                )
-            );
+            rejectOrder(order, OrderRejectionReason.UNKNOWN_MARKET_PRICE);
             return;
         }
         BigDecimal totalCost = price.multiply(new BigDecimal(order.quantity()));
 
         boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), totalCost);
         if (reserved) {
-            approvedOrderRepository.save(new ApprovedOrder(
-                order.id(), order.asset(), totalCost, BigInteger.ZERO
-            ));
-            eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
+            saveApprovedOrder(order, totalCost, BigInteger.ZERO);
+            approveOrder(order);
         } else {
-            eventPublisher.publish(
-                new OrderRejectedEvent(
-                    UUID.randomUUID(), order.id(), OrderRejectionReason.INSUFFICIENT_CASH
-                )
-            );
+            rejectOrder(order, OrderRejectionReason.INSUFFICIENT_CASH);
         }
     }
 
@@ -84,16 +95,10 @@ public class OrderProcessingService {
         );
 
         if (reserved) {
-            approvedOrderRepository.save(new ApprovedOrder(
-                order.id(), order.asset(), BigDecimal.ZERO, order.quantity()
-            ));
-            eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
+            saveApprovedOrder(order, BigDecimal.ZERO, order.quantity());
+            approveOrder(order);
         } else {
-            eventPublisher.publish(
-                new OrderRejectedEvent(
-                    UUID.randomUUID(), order.id(), OrderRejectionReason.INSUFFICIENT_POSITION
-                )
-            );
+            rejectOrder(order, OrderRejectionReason.INSUFFICIENT_POSITION);
         }
     }
 
