@@ -1,11 +1,13 @@
 package ivan.tradebrim.portfolio.messaging.event;
 
 import ivan.tradebrim.portfolio.dto.Trade;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
 
 public record OrderExecutedEvent (
-    UUID eventId,
-    Trade trade
+    @NotNull UUID eventId,
+    @Valid Trade trade
 ) implements OrderEvent {
 }
