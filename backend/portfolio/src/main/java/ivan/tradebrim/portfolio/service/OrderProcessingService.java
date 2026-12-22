@@ -1,7 +1,6 @@
 package ivan.tradebrim.portfolio.service;
 
 import ivan.tradebrim.portfolio.domain.AppliedTrade;
-import ivan.tradebrim.portfolio.domain.ApprovedOrder;
 import ivan.tradebrim.portfolio.domain.ProcessedOrder;
 import ivan.tradebrim.portfolio.dto.Order;
 import ivan.tradebrim.portfolio.dto.PriceRecord;
@@ -15,7 +14,6 @@ import ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import ivan.tradebrim.portfolio.messaging.publisher.EventPublisher;
 import ivan.tradebrim.portfolio.repository.AppliedTradeRepository;
-import ivan.tradebrim.portfolio.repository.ApprovedOrderRepository;
 import ivan.tradebrim.portfolio.repository.ProcessedOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.NotImplementedException;
