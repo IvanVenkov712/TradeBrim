@@ -52,7 +52,7 @@ public class ProcessedOrder {
     @Setter
     private OrderDecision decision;
 
-    @OneToMany(mappedBy = "portfolio")
+    @OneToMany(mappedBy = "order")
     @Getter
     private List<AppliedTrade> trades;
 

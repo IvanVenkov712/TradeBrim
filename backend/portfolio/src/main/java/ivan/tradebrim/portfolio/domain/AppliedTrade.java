@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 import java.util.UUID;
 
 @Entity
-@Table(name = "execution_trades")
+@Table(name = "applied_trades")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class AppliedTrade {
