@@ -27,7 +27,7 @@ public class PricesService {
         prices.compute(
             priceRecord.asset(),
             (key, value) -> {
-                if (value != null && priceRecord.timestamp().isAfter(value.timestamp())) {
+                if (!(value == null || priceRecord.timestamp().isAfter(value.timestamp()))) {
                     throw new PriceOlderException(
                         "Trying to update with older price for asset " + priceRecord.asset());
                 }
