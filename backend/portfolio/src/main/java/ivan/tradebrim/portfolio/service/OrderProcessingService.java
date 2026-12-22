@@ -129,6 +129,7 @@ public class OrderProcessingService {
         if (appliedTradeOptional.isEmpty()) {
             return;
         }
+
         ProcessedOrder processedOrder = processedOrderRepository.findById(trade.orderId()).orElseThrow();
         if (processedOrderRepository.testAndSetExecuted(processedOrder.getId()) == 0) {
             throw new TradeForExecutedOrderException("The trade's order is already executed");
