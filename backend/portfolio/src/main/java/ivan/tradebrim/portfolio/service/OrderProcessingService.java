@@ -57,6 +57,10 @@ public class OrderProcessingService {
 
     @Transactional
     public void processCreatedOrder(Order order) {
+        if (!portfolioService.existsByIdAndUserId(order.portfolioId(), order.userId())) {
+            rejectOrder(order, OrderRejectionReason.PORTFOLIO_NOT_FOUND);
+            return;
+        }
         if(order.type() != OrderType.MARKET) {
             throw new NotImplementedException();
         }

@@ -71,6 +71,11 @@ public class PortfolioService {
         return PortfolioResponse.of(portfolio);
     }
 
+    @Transactional(readOnly = true)
+    public boolean existsByIdAndUserId(UUID portfolioId, UUID userId) {
+        return portfolioRepository.existsByIdAndUserId(portfolioId, userId);
+    }
+
     @Transactional
     public boolean tryReserveCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.reserveCash(portfolioId, amount);
