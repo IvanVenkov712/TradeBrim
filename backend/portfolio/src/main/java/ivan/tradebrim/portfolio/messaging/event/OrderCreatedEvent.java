@@ -8,6 +8,6 @@ import java.util.UUID;
 
 public record OrderCreatedEvent(
     @NotNull UUID eventId,
-    @Valid Order order
+    @Valid @NotNull Order order
 ) implements OrderEvent {
 }

@@ -8,6 +8,6 @@ import java.util.UUID;
 
 public record OrderExecutedEvent (
     @NotNull UUID eventId,
-    @Valid Trade trade
+    @Valid @NotNull Trade trade
 ) implements OrderEvent {
 }
