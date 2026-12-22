@@ -1,5 +1,6 @@
 package ivan.tradebrim.portfolio.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 
@@ -13,9 +14,11 @@ public record PortfolioCreateRequest(
             and can only contain letters, numbers,
             spaces, underscores, and hyphens."""
     )
+    @NotNull
     String name,
 
     @Positive(message = "Initial cash must be a positive value.")
+    @NotNull
     BigDecimal initialCash
 ) {
 }
