@@ -34,7 +34,7 @@ public class PortfolioService {
             request.initialCash()
         );
         try {
-            portfolioRepository.save(portfolio);
+            portfolioRepository.saveAndFlush(portfolio);
         } catch (DataIntegrityViolationException e) {
             String constraintName = ConstraintValidationUtil.getConstraintName(e);
             if ("uk_name_user_id".equals(constraintName)) {

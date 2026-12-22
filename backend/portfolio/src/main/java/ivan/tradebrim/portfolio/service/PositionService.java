@@ -35,7 +35,7 @@ public class PositionService {
             create.quantity()
         );
         try {
-            positionRepository.save(position);
+            positionRepository.saveAndFlush(position);
         } catch (DataIntegrityViolationException e) {
             String constraintName = ConstraintValidationUtil.getConstraintName(e);
             if ("uk_position_portfolio_asset".equals(constraintName)) {
