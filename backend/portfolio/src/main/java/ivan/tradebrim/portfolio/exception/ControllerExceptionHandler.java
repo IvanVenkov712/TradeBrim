@@ -37,5 +37,14 @@ public class ControllerExceptionHandler {
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(ex.getMessage());
     }
+
+    @ExceptionHandler(PositionNotFoundException.class)
+    public ResponseEntity<String> handlePositionNotFound(
+        PositionNotFoundException ex
+    ) {
+        return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(ex.getMessage());
+    }
 }
 
