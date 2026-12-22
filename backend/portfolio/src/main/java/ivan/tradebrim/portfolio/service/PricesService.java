@@ -4,6 +4,7 @@ import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.exception.PriceOlderException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,6 +25,9 @@ public class PricesService {
     }
 
     public void updatePrice(PriceRecord priceRecord) {
+        if (priceRecord.price().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
         prices.compute(
             priceRecord.asset(),
             (key, value) -> {

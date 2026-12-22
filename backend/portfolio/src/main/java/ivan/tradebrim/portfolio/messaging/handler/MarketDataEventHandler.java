@@ -3,6 +3,8 @@ package ivan.tradebrim.portfolio.messaging.handler;
 import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.messaging.event.PriceUpdatedEvent;
 import ivan.tradebrim.portfolio.service.PricesService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -20,7 +22,11 @@ public class MarketDataEventHandler {
             "spring.json.value.default.type=ivan.tradebrim.portfolio.messaging.event.PriceUpdatedEvent"
         }
     )
-    public void handlePriceUpdate(PriceUpdatedEvent event) {
+    public void handlePriceUpdate(
+        @NotNull
+        @Valid
+        PriceUpdatedEvent event
+    ) {
         pricesService.updatePrice(
             new PriceRecord(
                 event.asset(),
