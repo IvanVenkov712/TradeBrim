@@ -55,8 +55,6 @@ public class OrderProcessingService {
         ));
     }
 
-
-
     @Transactional
     public void processCreatedOrder(Order order) {
         if(order.type() != OrderType.MARKET) {
