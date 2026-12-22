@@ -3,7 +3,6 @@ package ivan.tradebrim.portfolio.service;
 import ivan.tradebrim.portfolio.domain.Position;
 import ivan.tradebrim.portfolio.dto.CreatePositionRequest;
 import ivan.tradebrim.portfolio.dto.PositionResponse;
-import ivan.tradebrim.portfolio.exception.PortfolioAlreadyExistsException;
 import ivan.tradebrim.portfolio.exception.PortfolioNotFoundException;
 import ivan.tradebrim.portfolio.exception.PositionAlreadyExistsException;
 import ivan.tradebrim.portfolio.exception.PositionNotFoundException;
@@ -67,7 +66,7 @@ public class PositionService {
         if(!portfolioRepository.existsByIdAndUserId(portfolioId, userId)) {
             throw new PortfolioNotFoundException("Portfolio not found");
         }
-        return positionRepository.findByPortfolioAndAsset(portfolioId, asset)
+        return positionRepository.findByPortfolio_IdAndAsset(portfolioId, asset)
             .map(PositionResponse::of)
             .orElseThrow(() -> new PositionNotFoundException(
                 "Position not found for the given portfolio and asset"
