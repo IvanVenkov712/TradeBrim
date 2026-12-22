@@ -130,15 +130,15 @@ public class OrderProcessingService {
             return;
         }
         ProcessedOrder processedOrder = processedOrderRepository.findById(trade.orderId()).orElseThrow();
-        if (processedOrder.isExecuted()) {
+        if (processedOrderRepository.testAndSetExecuted(processedOrder.getId()) == 0) {
             throw new TradeForExecutedOrderException("The trade's order is already executed");
         }
+
         if (trade.side() == OrderSide.BUY) {
             applyBuyTrade(trade, processedOrder);
         } else if (trade.side() == OrderSide.SELL) {
             applySellTrade(trade, processedOrder);
         }
-        processedOrder.setExecuted(true);
     }
 
     @Transactional
