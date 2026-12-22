@@ -56,7 +56,8 @@ For example, if a portfolio owns 10 shares and 3 are reserved for a pending sell
 | --- | --- |
 | `Portfolio` | User-owned portfolio containing its name, cash balance, and reserved cash. |
 | `Position` | Quantity and reserved quantity of a specific asset within a portfolio. |
-| `ApprovedOrder` | Tracks the resources reserved for an approved order and whether they have been released. |
+| `ProcessedOrder` | Tracks an order by ID, its reserved cash or quantity, and whether its trade has been applied. |
+| `AppliedTrade` | Records a trade ID and links it to the processed order. |
 | `ProcessedEvent` | Records processed event identifiers for deduplication. |
 
 Portfolio names are unique per user. Asset positions are unique by the combination of portfolio and asset.
@@ -104,7 +105,7 @@ When an `OrderExecutedEvent` is received, the service uses the trade's actual ex
 
 The trade application and reservation release must be atomic. If an execution would cause a negative position or conflict with another reservation, it must be flagged for reconciliation rather than silently applied or discarded.
 
-A cash deficit arising from an already executed buy is recorded and reported according to the cash policy above. It must not be treated as a rejection of a trade that has already executed.
+An executed buy may leave the portfolio with negative cash. Reporting those shortfalls for reconciliation is planned.
 
 ### Market data
 
@@ -116,9 +117,10 @@ The cache must be considered unavailable for an asset until a usable price has b
 
 - Availability checks and reservations must be performed atomically to prevent concurrent orders from reserving the same resources.
 - Database constraints should enforce position uniqueness and non-negative quantities.
-- Events carry unique identifiers where deduplication is required. Event registration and the corresponding database changes must share a transaction.
-- An execution must also be identifiable by its trade ID (or order ID under the full-fill model) so a duplicate business operation cannot alter balances twice, even if it has a different event ID.
-- Database changes and outgoing Kafka events must be coordinated reliably. A transactional outbox is a candidate for preventing lost approval or rejection events after a database commit.
+- Event registration and its database changes share a transaction. Repeating an event ID has no effect.
+- Order creation is deduplicated by order ID. A repeated order does not reserve resources again or publish another decision, even if the event ID is different.
+- Trade application is deduplicated by trade ID. An atomic update also allows at most one applied trade per order. A different trade ID for an already executed order is treated as an inconsistent execution.
+- Database commits and Kafka publication can succeed or fail independently. The transactional outbox is deferred.
 - Transient processing failures must be retried safely. Permanent inconsistencies require reconciliation rather than repeated balance changes.
 
 ## Technology stack
@@ -138,7 +140,7 @@ See [pom.xml](pom.xml) for the module's actual dependency versions.
 
 ## Current development status
 
-The service is under active development. The domain entities, portfolio creation and retrieval, cash reservation operations, event models, and market data handler are present in the codebase. The complete order approval and executed-trade processing workflows are intended behavior and are not yet fully implemented.
+The service implements portfolio creation and retrieval, market price caching, order reservation, and trade application. Settlement validation and reconciliation are still in development.
 
 Short selling, fractional quantities, partial fills, and additional order types are outside the initial scope. Reservation release for canceled or failed orders and the final shortfall/reconciliation event contract still need to be defined.
 
