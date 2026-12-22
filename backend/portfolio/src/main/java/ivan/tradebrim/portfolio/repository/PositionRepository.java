@@ -15,7 +15,7 @@ public interface PositionRepository extends JpaRepository<Position, UUID> {
 
     List<Position> findByPortfolioId(UUID portfolioId);
 
-    Optional<Position> findByPortfolioAndAsset(UUID portfolioId, String asset);
+    Optional<Position> findByPortfolio_IdAndAsset(UUID portfolioId, String asset);
 
     @Modifying
     @Query("""
