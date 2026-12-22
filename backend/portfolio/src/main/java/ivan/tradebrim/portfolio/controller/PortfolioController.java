@@ -44,7 +44,7 @@ public class PortfolioController {
         @PathVariable UUID portfolioId
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        return portfolioService.getPortfolio(portfolioId, userId);
+        return portfolioService.getPortfolio(userId, portfolioId);
     }
 
     @GetMapping("/{portfolioId}/positions")
