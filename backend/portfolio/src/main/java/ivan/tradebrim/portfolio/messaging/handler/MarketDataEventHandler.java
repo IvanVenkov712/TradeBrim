@@ -16,7 +16,6 @@ public class MarketDataEventHandler {
 
     @KafkaListener(
         topics = "market-data",
-        groupId = "order-execution-service",
         properties = {
             "spring.json.use.type.headers=false",
             "spring.json.value.default.type=ivan.tradebrim.portfolio.messaging.event.PriceUpdatedEvent"
