@@ -83,3 +83,4 @@ Use `pom.xml` and the existing configuration as the source of truth for dependen
 - Prioritize understanding and targeted guidance over generating large amounts of code unnecessarily.
 - Inspect the relevant existing code and README before proposing changes. Distinguish current implementation from intended behavior; do not assume unfinished workflows already exist.
 - Keep changes within the requested scope. Do not implement deferred features such as short selling, partial fills, or transactional outbox without explicit approval.
+- When asked for a review, focus on more important and immediate issues. Do not spend time on some theoretical risks unless explicitly requested.
