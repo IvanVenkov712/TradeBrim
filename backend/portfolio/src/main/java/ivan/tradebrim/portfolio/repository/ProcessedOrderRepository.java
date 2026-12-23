@@ -1,7 +1,6 @@
 package ivan.tradebrim.portfolio.repository;
 
 import ivan.tradebrim.portfolio.domain.ProcessedOrder;
-import ivan.tradebrim.portfolio.enums.OrderSide;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -28,7 +27,7 @@ public interface ProcessedOrderRepository extends JpaRepository<ProcessedOrder, 
         @Param("portfolioId") UUID portfolioId,
         @Param("quantity") BigInteger quantity,
         @Param("asset") String asset,
-        @Param("side") OrderSide side
+        @Param("side") String side
     );
 
     @Modifying
