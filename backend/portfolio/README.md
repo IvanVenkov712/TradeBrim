@@ -2,7 +2,7 @@
 
 The Portfolio Service is a microservice in **TradeBrim** responsible for managing user portfolios, cash balances, asset positions, and order reservations. It determines whether portfolios have sufficient resources to cover new orders and applies executed trades to their balances and positions.
 
-The service communicates with the other trading services through Apache Kafka and maintains a local cache of market prices.
+The service communicates with the other trading services through Apache Kafka and stores the latest market prices in PostgreSQL.
 
 ## Responsibilities
 
@@ -73,7 +73,7 @@ The following describes the intended order-processing behavior.
 | --- | --- | --- |
 | `OrderCreatedEvent` | Order Management Service | Check availability and approve or reject the order. |
 | `OrderExecutedEvent` | Order Execution Service | Reflect the executed trade in the portfolio and release its reservation. |
-| `PriceUpdatedEvent` | Market Data Service | Refresh the local market price cache. |
+| `PriceUpdatedEvent` | Market Data Service | Update the latest stored price for an asset. |
 
 ### Outgoing events
 
@@ -95,7 +95,7 @@ When an `OrderCreatedEvent` is received:
 
 ### Trade application
 
-When an `OrderExecutedEvent` is received, the service uses the trade's actual execution price and quantity rather than its cached market price.
+When an `OrderExecutedEvent` is received, the service uses the trade's actual execution price and quantity.
 
 | Side | Cash | Position |
 | --- | --- | --- |
@@ -108,9 +108,9 @@ An executed buy may leave the portfolio with negative cash. Reporting those shor
 
 ### Market data
 
-The service maintains an in-memory cache keyed by asset. Each price record includes an asset identifier, price, and timestamp. New assets are added to the cache, newer prices replace existing entries, and older updates must not overwrite newer data.
+Portfolio replicas share the `portfolio-service-market-data` consumer group and store one price per asset in PostgreSQL. An update replaces the stored price only when its event timestamp is strictly newer. The first deployment reads the available `market-data` history when the new group has no committed offsets.
 
-The cache must be considered unavailable for an asset until a usable price has been received.
+BUY approval reads the stored price from PostgreSQL. An asset needs a positive stored price before a BUY can be approved.
 
 ## Consistency and reliability
 
@@ -139,7 +139,7 @@ See [pom.xml](pom.xml) for the module's actual dependency versions.
 
 ## Current development status
 
-The service implements portfolio creation and retrieval, market price caching, order reservation, and trade application. Settlement validation and reconciliation are still in development.
+The service implements portfolio creation and retrieval, market price storage, order reservation, and trade application. Settlement validation and reconciliation are still in development.
 
 Until full partial-fill support is implemented, settlement accepts a single execution for less than the ordered quantity. Applying that execution releases the full reservation and marks the order as executed.
 

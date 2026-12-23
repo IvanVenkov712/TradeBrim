@@ -1,42 +1,34 @@
 package ivan.tradebrim.portfolio.service;
 
 import ivan.tradebrim.portfolio.dto.PriceRecord;
-import ivan.tradebrim.portfolio.exception.PriceOlderException;
+import ivan.tradebrim.portfolio.repository.MarketPriceRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class PricesService {
-    Map<String, PriceRecord> prices;
+    private final MarketPriceRepository marketPriceRepository;
 
-    protected PricesService(Map<String, PriceRecord> prices) {
-        this.prices = prices;
+    public Optional<BigDecimal> findUsablePrice(String asset) {
+        return marketPriceRepository.findPrice(asset).filter(price -> price.signum() > 0);
     }
 
-    public PricesService() {
-        this.prices = new ConcurrentHashMap<>();
-    }
-
-    public PriceRecord getPriceRecord(String asset) {
-        return prices.get(asset);
-    }
-
+    @Transactional
     public void updatePrice(PriceRecord priceRecord) {
-        if (priceRecord.price().compareTo(BigDecimal.ZERO) < 0) {
+        if (priceRecord.price().signum() < 0) {
             throw new IllegalArgumentException("Price cannot be negative");
         }
-        prices.compute(
-            priceRecord.asset(),
-            (key, value) -> {
-                if (!(value == null || priceRecord.timestamp().isAfter(value.timestamp()))) {
-                    throw new PriceOlderException(
-                        "Trying to update with older price for asset " + priceRecord.asset());
-                }
-                return priceRecord;
-            }
-        );
+        LocalDateTime timestamp = priceRecord.timestamp();
+        // Encode the event's local timestamp with a fixed offset to preserve its nanosecond order.
+        BigDecimal eventTime = BigDecimal.valueOf(timestamp.toEpochSecond(ZoneOffset.UTC))
+            .add(BigDecimal.valueOf(timestamp.getNano(), 9));
+        marketPriceRepository.upsertIfNewer(priceRecord.asset(), priceRecord.price(), eventTime);
     }
 }

@@ -3,7 +3,6 @@ package ivan.tradebrim.portfolio.service;
 import ivan.tradebrim.portfolio.domain.AppliedTrade;
 import ivan.tradebrim.portfolio.domain.ProcessedOrder;
 import ivan.tradebrim.portfolio.dto.Order;
-import ivan.tradebrim.portfolio.dto.PriceRecord;
 import ivan.tradebrim.portfolio.dto.Trade;
 import ivan.tradebrim.portfolio.enums.OrderDecision;
 import ivan.tradebrim.portfolio.enums.OrderRejectionReason;
@@ -36,18 +35,6 @@ public class OrderProcessingService {
     private final ProcessedOrderRepository processedOrderRepository;
     private final AppliedTradeRepository appliedTradeRepository;
 
-    BigDecimal getPriceForAsset(String asset) {
-        PriceRecord priceRecord = pricesService.getPriceRecord(asset);
-        if (priceRecord == null) {
-            return null;
-        }
-        BigDecimal price = priceRecord.price();
-        if (price.compareTo(BigDecimal.ZERO) <= 0) {
-            return null;
-        }
-        return priceRecord.price();
-    }
-
     void approveBuyOrder(ProcessedOrder processedOrder, Order order, BigDecimal reservedCash) {
         eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
         processedOrder.setReservedCash(reservedCash);
@@ -74,7 +61,7 @@ public class OrderProcessingService {
     public void processCreatedOrder(Order order) {
         Optional<ProcessedOrder> processedOrderOpt = processedOrderRepository.insertIfNotExists(
             order.id(), order.userId(), order.portfolioId(), order.quantity(), order.asset(),
-            order.side()
+            order.side().name()
         );
         if (processedOrderOpt.isEmpty()) {
             return;
@@ -96,12 +83,12 @@ public class OrderProcessingService {
 
     @Transactional
     void processBuyOrder(ProcessedOrder processedOrder, Order order) {
-        BigDecimal price = getPriceForAsset(order.asset());
-        if (price == null) {
+        Optional<BigDecimal> price = pricesService.findUsablePrice(order.asset());
+        if (price.isEmpty()) {
             rejectOrder(processedOrder, OrderRejectionReason.UNKNOWN_MARKET_PRICE);
             return;
         }
-        BigDecimal totalCost = price.multiply(new BigDecimal(order.quantity()));
+        BigDecimal totalCost = price.get().multiply(new BigDecimal(order.quantity()));
 
         boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), totalCost);
         if (reserved) {
