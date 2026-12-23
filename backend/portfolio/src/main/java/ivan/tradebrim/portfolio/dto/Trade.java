@@ -24,11 +24,11 @@ public record Trade(
     BigInteger orderQuantity,
 
     @NotNull
-    @PositiveOrZero
+    @Positive
     BigInteger executionQuantity,
 
     @NotNull
-    @PositiveOrZero
+    @Positive
     BigDecimal executionPrice
 ) {
 }

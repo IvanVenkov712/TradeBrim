@@ -135,6 +135,9 @@ public class OrderProcessingService {
         if (!trade.orderQuantity().equals(processedOrder.getQuantity())) {
             throw new InvalidTradeException("Trade quantity does not match processed order quantity");
         }
+        if (trade.executionQuantity().compareTo(processedOrder.getQuantity()) > 0) {
+            throw new InvalidTradeException("Trade execution quantity must not exceed processed order quantity");
+        }
         if (!trade.asset().equals(processedOrder.getAsset())) {
             throw new InvalidTradeException("Trade asset does not match processed order asset");
         }
@@ -167,8 +170,13 @@ public class OrderProcessingService {
     @Transactional
     void applyBuyTrade(Trade trade, ProcessedOrder processedOrder) {
         BigDecimal totalCost = trade.executionPrice().multiply(new BigDecimal(trade.executionQuantity()));
-        portfolioService.tryWithdrawCash(trade.portfolioId(), totalCost);
-        portfolioService.tryReleaseCash(trade.portfolioId(), processedOrder.getReservedCash());
+        if (!portfolioService.tryReleaseCash(trade.portfolioId(), processedOrder.getReservedCash())) {
+            throw new InvalidTradeException("Failed to release reserved cash for the buy trade");
+        }
+
+        if (!portfolioService.tryWithdrawCash(trade.portfolioId(), totalCost)) {
+            throw new InvalidTradeException("Failed to withdraw cash for the buy trade");
+        }
         positionService.addQuantity(
             trade.portfolioId(), trade.asset(), trade.executionQuantity()
         );
@@ -177,12 +185,18 @@ public class OrderProcessingService {
     @Transactional
     void applySellTrade(Trade trade, ProcessedOrder processedOrder) {
         BigDecimal totalCost = trade.executionPrice().multiply(new BigDecimal(trade.executionQuantity()));
-        portfolioService.addCash(trade.portfolioId(), totalCost);
-        positionService.tryWithdrawQuantity(
+        if(!portfolioService.tryAddCash(trade.portfolioId(), totalCost)) {
+            throw new InvalidTradeException("Failed to add cash for the sell trade");
+        }
+        if (!positionService.tryWithdrawQuantity(
             trade.portfolioId(), trade.asset(), trade.executionQuantity()
-        );
-        positionService.tryReleaseReservedQuantity(
+        )) {
+            throw new InvalidTradeException("Failed to withdraw quantity for the sell trade");
+        }
+        if (!positionService.tryReleaseReservedQuantity(
             trade.portfolioId(), trade.asset(), processedOrder.getReservedQuantity()
-        );
+        )) {
+            throw new InvalidTradeException("Failed to release reserved quantity for the sell trade");
+        }
     }
 }

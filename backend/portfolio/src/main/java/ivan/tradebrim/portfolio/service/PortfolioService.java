@@ -3,11 +3,9 @@ package ivan.tradebrim.portfolio.service;
 import ivan.tradebrim.portfolio.domain.Portfolio;
 import ivan.tradebrim.portfolio.dto.PortfolioCreateRequest;
 import ivan.tradebrim.portfolio.dto.PortfolioResponse;
-import ivan.tradebrim.portfolio.exception.InsufficientCashException;
 import ivan.tradebrim.portfolio.exception.PortfolioAlreadyExistsException;
 import ivan.tradebrim.portfolio.exception.PortfolioNotFoundException;
 import ivan.tradebrim.portfolio.repository.PortfolioRepository;
-import ivan.tradebrim.portfolio.repository.PositionRepository;
 import ivan.tradebrim.portfolio.util.ConstraintValidationUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -95,8 +93,8 @@ public class PortfolioService {
     }
 
     @Transactional
-    public void addCash(UUID portfolioId, BigDecimal amount) {
-        portfolioRepository.addCash(portfolioId, amount);
+    public boolean tryAddCash(UUID portfolioId, BigDecimal amount) {
+        return portfolioRepository.addCash(portfolioId, amount) > 0;
     }
 
     @Transactional
