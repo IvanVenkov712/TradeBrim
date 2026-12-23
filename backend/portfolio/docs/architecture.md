@@ -43,6 +43,8 @@ The order listener uses group `portfolio-service` and dispatches incoming JSON b
 
 PostgreSQL constraints enforce unique portfolio names per user, unique positions per portfolio and asset, non-negative reserved cash, and `0 <= reservedQuantity <= quantity`. The market price upsert updates an asset only when the incoming event timestamp is strictly newer, so older and equal-timestamp updates leave the stored row intact. See the [Liquibase changelog](../src/main/resources/db/changelog/db.changelog-master.yaml).
 
+[Migration 007](../src/main/resources/db/changelog/migrations/007-add-processed-order-details.sql) truncates `applied_trades` and `processed_orders` while keeping reserved balances in `portfolios` and `positions`. Applying it to a database with active reservations can leave those balances reserved after the corresponding order records are gone.
+
 ## Transactions and idempotency
 
 - **Approval.** Register the event ID, claim the order ID, conditionally reserve cash or units, and record the decision in one database transaction. Conditional updates put the availability check and reservation in the same SQL statement, so competing orders cannot reserve the same available resources.
@@ -50,4 +52,4 @@ PostgreSQL constraints enforce unique portfolio names per user, unique positions
 - **Redelivery.** Conflict-safe inserts suppress repeated event, order, and trade IDs. A duplicate order ID under a fresh event ID produces no additional reservation or decision. A separate trade ID for an already executed order fails the conditional update of that order's executed flag.
 - **Publication.** The Kafka publisher submits decision events asynchronously during approval processing. A decision can reach Kafka before the database transaction commits, and a send failure can leave a committed decision absent from Kafka. Redelivery of an already committed order will skip publication. The transactional outbox is deferred.
 
-See the [trading and settlement policies](trading-policies.md) for business rules and reconciliation behavior.
+See the [trading and settlement policies](trading-policies.md) for approval rules, settlement validation, and processing failures.

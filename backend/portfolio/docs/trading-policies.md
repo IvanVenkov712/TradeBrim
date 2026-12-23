@@ -19,28 +19,34 @@ Validate order data, confirm portfolio ownership, and check available resources 
 
 | Side | Selected policy |
 | --- | --- |
-| BUY | Require a positive stored market price and enough available cash to cover estimated cost, calculated as latest price × order quantity. |
+| BUY | Require a positive stored market price and enough available cash to cover the estimated cost plus the reservation buffer. Reserve that amount. |
 | SELL | Require enough available units of the requested asset to cover the full order quantity. |
 
-An ownership mismatch or missing portfolio, unavailable BUY price, or insufficient resources produces an order rejection. Expected rejections leave existing reservations intact. The implementation uses the latest stored price by event timestamp and checks positivity at approval. It currently has no price-age cutoff.
+The BUY estimate is the latest stored price multiplied by the order quantity. The reservation is `estimatedCost × (1 + app.order-rules.reservation-buffer)`. The default buffer is `0.05`, so a $100 estimate requires and reserves $105. The service uses the latest price by event timestamp and checks positivity at approval. It currently has no price-age cutoff.
 
-**Current BUY discrepancy.** The code multiplies the full estimate by `app.order-rules.reservation-buffer` and uses the result as the entire reservation and availability threshold. At the default factor of `0.05`, a $100 estimate requires and reserves $5. This allows approvals below the selected full-estimate requirement.
+The following rejections leave existing reservations intact.
+
+| Reason | Condition |
+| --- | --- |
+| `PORTFOLIO_NOT_FOUND` | The portfolio is missing or belongs to a different user. |
+| `UNSUPPORTED_ORDER_TYPE` | The order type is outside the supported market order scope. |
+| `UNKNOWN_MARKET_PRICE` | The BUY has no positive stored price. |
+| `INSUFFICIENT_CASH` | Available cash is below the required BUY reservation. |
+| `INSUFFICIENT_POSITION` | Available units are below the requested SELL quantity. |
 
 ## Settlement
 
-Use the actual execution price and quantity for settlement. Validate the execution against the approved order, including its user, portfolio, asset, side, and original quantity. Settle the trade and release its reservation in one database transaction.
+Use the actual execution price and quantity for settlement. Validate the execution against the approved order, including its user, portfolio, asset, side, and original quantity. The execution quantity must equal the approved order quantity. A smaller or larger quantity fails validation. Settle the trade and release its reservation in one database transaction.
 
 | Side | Cash change | Position change |
 | --- | --- | --- |
 | BUY | Debit execution price × executed quantity. | Add the executed quantity, creating the position if needed. |
 | SELL | Credit execution price × executed quantity. | Subtract the executed quantity while preserving units reserved for other orders. |
 
-An executed BUY may overdraw cash if the execution costs more than the portfolio has available. Apply the valid execution and report the shortfall for reconciliation. Block new BUY approvals while cash is negative. SELL orders may still reserve and sell available owned units.
+An executed BUY may leave a negative cash balance if its actual cost exceeds the portfolio's total cash. Portfolio settles the valid execution and blocks new BUY approvals while cash is negative. SELL orders may still reserve and sell available owned units.
 
-**Current fill behavior.** The service accepts a single positive execution quantity smaller than the ordered quantity. It releases the entire reservation and marks the order executed, which prevents applying a later fill. The selected policy calls for a full fill.
+## Processing failures and deferred work
 
-## Reconciliation and unfinished behavior
-
-Inconsistent executions should be flagged for reconciliation. Current validation and database failures surface as processing errors and roll back settlement. A dedicated reconciliation flow and the cash shortfall event contract are pending. Reservation release for canceled or failed orders is also pending.
+Invalid executions and database failures surface as processing errors and roll back settlement. Reconciliation and the cash shortfall event contract are deferred. Reservation release for canceled or failed orders is pending.
 
 See [transactions and idempotency](architecture.md#transactions-and-idempotency) for duplicate handling and the database/Kafka publication boundary.
