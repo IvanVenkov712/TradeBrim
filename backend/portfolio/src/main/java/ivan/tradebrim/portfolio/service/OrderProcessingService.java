@@ -76,7 +76,8 @@ public class OrderProcessingService {
             return;
         }
         if (order.type() != OrderType.MARKET) {
-            throw new NotImplementedException();
+            rejectOrder(processedOrder, OrderRejectionReason.UNSUPPORTED_ORDER_TYPE);
+            return;
         }
         if (order.side() == OrderSide.BUY) {
             processBuyOrder(processedOrder, order);
@@ -94,7 +95,7 @@ public class OrderProcessingService {
         }
         BigDecimal totalCost = price.get().multiply(new BigDecimal(order.quantity()));
 
-        BigDecimal reservedAmount = totalCost.multiply(reservationBuffer);
+        BigDecimal reservedAmount = totalCost.multiply(reservationBuffer.add(BigDecimal.ONE));
         boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), reservedAmount);
         if (reserved) {
             approveBuyOrder(processedOrder, order, reservedAmount);
@@ -133,7 +134,7 @@ public class OrderProcessingService {
             throw new InvalidTradeException("Trade quantity does not match processed order quantity");
         }
         // Temporarily allow a smaller execution quantity until full partial-fill support is implemented.
-        if (trade.executionQuantity().compareTo(processedOrder.getQuantity()) > 0) {
+        if (trade.executionQuantity().compareTo(processedOrder.getQuantity()) == 0) {
             throw new InvalidTradeException("Trade execution quantity must not exceed processed order quantity");
         }
         if (!trade.asset().equals(processedOrder.getAsset())) {
