@@ -41,7 +41,7 @@ public class OrderProcessingService {
             return null;
         }
         BigDecimal price = priceRecord.price();
-        if (price.compareTo(BigDecimal.ZERO) < 0) {
+        if (price.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
         }
         return priceRecord.price();
