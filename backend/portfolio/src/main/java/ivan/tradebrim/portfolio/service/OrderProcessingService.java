@@ -125,6 +125,9 @@ public class OrderProcessingService {
     }
 
     void validateTrade(Trade trade, ProcessedOrder processedOrder) {
+        if (processedOrder.getDecision() != OrderDecision.APPROVED) {
+            throw new InvalidTradeException("Trade's order is not approved");
+        }
         if (!trade.orderId().equals(processedOrder.getId())) {
             throw new InvalidTradeException("Trade order ID does not match processed order ID");
         }
