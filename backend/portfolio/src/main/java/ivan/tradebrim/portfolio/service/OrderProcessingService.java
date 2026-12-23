@@ -9,6 +9,7 @@ import ivan.tradebrim.portfolio.enums.OrderDecision;
 import ivan.tradebrim.portfolio.enums.OrderRejectionReason;
 import ivan.tradebrim.portfolio.enums.OrderSide;
 import ivan.tradebrim.portfolio.enums.OrderType;
+import ivan.tradebrim.portfolio.exception.InvalidTradeException;
 import ivan.tradebrim.portfolio.exception.TradeForExecutedOrderException;
 import ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
@@ -121,6 +122,27 @@ public class OrderProcessingService {
         }
     }
 
+    void validateTrade(Trade trade, ProcessedOrder processedOrder) {
+        if (!trade.orderId().equals(processedOrder.getId())) {
+            throw new InvalidTradeException("Trade order ID does not match processed order ID");
+        }
+        if (!trade.userId().equals(processedOrder.getUserId())) {
+            throw new InvalidTradeException("Trade user ID does not match processed order user ID");
+        }
+        if (!trade.portfolioId().equals(processedOrder.getPortfolio().getId())) {
+            throw new InvalidTradeException("Trade portfolio ID does not match processed order portfolio ID");
+        }
+        if (!trade.orderQuantity().equals(processedOrder.getQuantity())) {
+            throw new InvalidTradeException("Trade quantity does not match processed order quantity");
+        }
+        if (!trade.asset().equals(processedOrder.getAsset())) {
+            throw new InvalidTradeException("Trade asset does not match processed order asset");
+        }
+        if (!trade.side().equals(processedOrder.getSide())) {
+            throw new InvalidTradeException("Trade side does not match processed order side");
+        }
+    }
+
     @Transactional
     public void applyTrade(Trade trade) {
         Optional<AppliedTrade> appliedTradeOptional = appliedTradeRepository.insertIfNotExists(
@@ -130,6 +152,7 @@ public class OrderProcessingService {
         }
 
         ProcessedOrder processedOrder = processedOrderRepository.findById(trade.orderId()).orElseThrow();
+        validateTrade(trade, processedOrder);
         if (processedOrderRepository.testAndSetExecuted(processedOrder.getId()) == 0) {
             throw new TradeForExecutedOrderException("The trade's order is already executed");
         }
