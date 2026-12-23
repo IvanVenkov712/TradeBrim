@@ -140,6 +140,7 @@ public class OrderProcessingService {
         if (!trade.orderQuantity().equals(processedOrder.getQuantity())) {
             throw new InvalidTradeException("Trade quantity does not match processed order quantity");
         }
+        // Temporarily allow a smaller execution quantity until full partial-fill support is implemented.
         if (trade.executionQuantity().compareTo(processedOrder.getQuantity()) > 0) {
             throw new InvalidTradeException("Trade execution quantity must not exceed processed order quantity");
         }

@@ -23,7 +23,7 @@ The initial version supports simulated trading with:
 
 - Market buy and sell orders.
 - Whole asset units and a single cash currency (USD).
-- Full order execution only; partial fills are not supported.
+- At most one trade can be applied per approved order.
 - Long-only positions: position quantities must never become negative.
 - No short selling or margin-based order approval.
 
@@ -141,7 +141,9 @@ See [pom.xml](pom.xml) for the module's actual dependency versions.
 
 The service implements portfolio creation and retrieval, market price caching, order reservation, and trade application. Settlement validation and reconciliation are still in development.
 
-Short selling, fractional quantities, partial fills, and additional order types are outside the initial scope. Reservation release for canceled or failed orders and the final shortfall/reconciliation event contract still need to be defined.
+Until full partial-fill support is implemented, settlement accepts a single execution for less than the ordered quantity. Applying that execution releases the full reservation and marks the order as executed.
+
+Short selling, fractional quantities, and additional order types are outside the initial scope. Reservation release for canceled or failed orders and the final shortfall/reconciliation event contract still need to be defined.
 
 ## Technical references
 
