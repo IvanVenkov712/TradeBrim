@@ -1,11 +1,16 @@
 package ivan.tradebrim.portfolio.domain;
 
 import ivan.tradebrim.portfolio.enums.OrderDecision;
+import ivan.tradebrim.portfolio.enums.OrderSide;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -33,7 +38,21 @@ public class ProcessedOrder {
     private UUID id;
 
     @Column(nullable = false)
+    private UUID userId;
+
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "portfolio_id", nullable = false)
+    private Portfolio portfolio;
+
+    @Column(nullable = false)
+    private BigInteger quantity;
+
+    @Column(nullable = false)
     private String asset;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private OrderSide side;
 
     @Column(nullable = false)
     @Setter

@@ -70,7 +70,8 @@ public class OrderProcessingService {
     @Transactional
     public void processCreatedOrder(Order order) {
         Optional<ProcessedOrder> processedOrderOpt = processedOrderRepository.insertIfNotExists(
-            order.id(), order.asset()
+            order.id(), order.userId(), order.portfolioId(), order.quantity(), order.asset(),
+            order.side()
         );
         if (processedOrderOpt.isEmpty()) {
             return;
@@ -80,7 +81,7 @@ public class OrderProcessingService {
             rejectOrder(processedOrder, OrderRejectionReason.PORTFOLIO_NOT_FOUND);
             return;
         }
-        if(order.type() != OrderType.MARKET) {
+        if (order.type() != OrderType.MARKET) {
             throw new NotImplementedException();
         }
         if (order.side() == OrderSide.BUY) {
