@@ -51,11 +51,13 @@ public class OrderProcessingService {
     void approveBuyOrder(ProcessedOrder processedOrder, Order order, BigDecimal reservedCash) {
         eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
         processedOrder.setReservedCash(reservedCash);
+        processedOrder.setDecision(OrderDecision.APPROVED);
     }
 
     void approveSellOrder(ProcessedOrder processedOrder, Order order, BigInteger reservedQuantity) {
         eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
         processedOrder.setReservedQuantity(reservedQuantity);
+        processedOrder.setDecision(OrderDecision.APPROVED);
     }
 
     @Transactional
