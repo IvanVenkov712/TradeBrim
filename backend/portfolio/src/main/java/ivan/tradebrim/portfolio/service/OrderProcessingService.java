@@ -17,6 +17,7 @@ import ivan.tradebrim.portfolio.repository.AppliedTradeRepository;
 import ivan.tradebrim.portfolio.repository.ProcessedOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.NotImplementedException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,9 @@ public class OrderProcessingService {
     private final PricesService pricesService;
     private final ProcessedOrderRepository processedOrderRepository;
     private final AppliedTradeRepository appliedTradeRepository;
+
+    @Value("${app.order-rules.reservation-buffer:0.05}")
+    private BigDecimal reservationBuffer;
 
     void approveBuyOrder(ProcessedOrder processedOrder, Order order, BigDecimal reservedCash) {
         eventPublisher.publish(new OrderApprovedEvent(UUID.randomUUID(), order));
@@ -90,9 +94,10 @@ public class OrderProcessingService {
         }
         BigDecimal totalCost = price.get().multiply(new BigDecimal(order.quantity()));
 
-        boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), totalCost);
+        BigDecimal reservedAmount = totalCost.multiply(reservationBuffer);
+        boolean reserved = portfolioService.tryReserveCash(order.portfolioId(), reservedAmount);
         if (reserved) {
-            approveBuyOrder(processedOrder, order, totalCost);
+            approveBuyOrder(processedOrder, order, reservedAmount);
         } else {
             rejectOrder(processedOrder, OrderRejectionReason.INSUFFICIENT_CASH);
         }

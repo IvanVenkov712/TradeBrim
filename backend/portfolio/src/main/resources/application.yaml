@@ -35,5 +35,5 @@ app:
     issuer: tradebrim-auth-service
     audience: tradebrim-api
 
-  order_rules:
-    buffer_percentage: 0.05
+  order-rules:
+    reservation-buffer: 0.05
