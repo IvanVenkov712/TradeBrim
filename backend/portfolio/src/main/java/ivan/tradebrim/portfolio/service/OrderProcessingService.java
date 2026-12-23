@@ -188,15 +188,15 @@ public class OrderProcessingService {
         if(!portfolioService.tryAddCash(trade.portfolioId(), totalCost)) {
             throw new InvalidTradeException("Failed to add cash for the sell trade");
         }
-        if (!positionService.tryWithdrawQuantity(
-            trade.portfolioId(), trade.asset(), trade.executionQuantity()
-        )) {
-            throw new InvalidTradeException("Failed to withdraw quantity for the sell trade");
-        }
         if (!positionService.tryReleaseReservedQuantity(
             trade.portfolioId(), trade.asset(), processedOrder.getReservedQuantity()
         )) {
             throw new InvalidTradeException("Failed to release reserved quantity for the sell trade");
+        }
+        if (!positionService.tryWithdrawQuantity(
+            trade.portfolioId(), trade.asset(), trade.executionQuantity()
+        )) {
+            throw new InvalidTradeException("Failed to withdraw quantity for the sell trade");
         }
     }
 }
