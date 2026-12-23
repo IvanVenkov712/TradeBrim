@@ -29,8 +29,7 @@ The initial version supports simulated trading with:
 
 A buy order must be covered by available cash at the time of approval. A sell order must be covered by available units of the requested asset.
 
-A market buy's final execution price may differ from its estimated price at approval. Under the intended cash policy, an already executed buy may result in a negative cash balance. A negative cash balance does not authorize further buys; sells of owned, unreserved assets remain possible. A cash shortfall should be reported for reconciliation.
-
+A market buy's final execution price may differ from its estimated price at approval. Under the intended cash policy, an already executed buy may result in a negative cash balance. A negative cash balance does not authorize further buys; sells of owned, unreserved assets remain possible.
 ## Balances and reservations
 
 A reservation earmarks resources for a specific order without immediately changing the total cash balance or position quantity.
