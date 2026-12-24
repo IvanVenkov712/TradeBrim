@@ -56,3 +56,20 @@ Use Failsafe's `it.test` filter to run just this scenario suite.
 ```
 
 The focused suite provisions its own PostgreSQL container and uses a mocked publisher.
+
+## OrderProcessingService unit tests
+
+`OrderProcessingServiceTest` calls the public approval and settlement methods with Mockito collaborators and real `ProcessedOrder` instances. The regular Maven suite runs it without a Spring context, PostgreSQL, or Kafka.
+
+| Area | Behavior under test |
+| --- | --- |
+| Approval | BUY requests the estimated cost plus the configured 5% buffer. SELL requests the ordered units without a price lookup. The service records the reserved resource and sends the approval decision. |
+| Rejection | Unavailable portfolios, unsupported order types, missing usable prices, and insufficient resources produce the documented rejection reasons and record no reservation for the rejected order. A duplicate order ID produces no additional reservation or decision. |
+| Settlement | BUY releases the recorded cash reservation, debits the actual execution cost, and adds units. SELL credits the actual proceeds, releases reserved units, and withdraws the executed quantity. A BUY that leaves the balance negative still settles and emits an internal shortfall signal. Zero and positive balances do not emit that signal. |
+| Invalid execution | Both smaller and larger fills are rejected under the full-fill policy. A rejected order cannot settle, and a different trade ID cannot settle an already executed order. |
+
+These tests check service decisions and their calls to collaborators. Database atomicity, rollback, and Kafka delivery require infrastructure tests. The shortfall assertion checks the internal signal and leaves the Kafka event schema outside its scope.
+
+### Deferred reconciliation check
+
+The agreed behavior for a repeat with the same trade ID and order ID but a different execution price is to flag it for reconciliation without applying another settlement. The current `applied_trades` record contains the trade and order IDs, so it cannot compare execution prices. Tracking the price and testing the mismatch are a separate change.
