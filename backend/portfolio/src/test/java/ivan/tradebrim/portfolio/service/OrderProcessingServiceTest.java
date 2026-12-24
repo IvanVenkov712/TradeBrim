@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -216,6 +217,7 @@ class OrderProcessingServiceTest {
         var signal = ArgumentCaptor.forClass(PortfolioCashShortfallDetectedEvent.class);
         verify(applicationEvents).publishEvent(signal.capture());
         assertThat(signal.getValue().tradeId()).isEqualTo(trade.tradeId());
+        assertThat(signal.getValue().cashBalance()).isEqualByComparingTo("-1.75");
         assertThat(signal.getValue().shortfallAmount()).isEqualByComparingTo("1.75");
     }
 
@@ -237,9 +239,9 @@ class OrderProcessingServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {1, 3})
-    void rejectsExecutionQuantityDifferentFromApprovedQuantity(long quantity) {
-        var trade = trade(OrderSide.BUY, BigInteger.valueOf(quantity));
+    @CsvSource({"BUY, 1", "BUY, 3", "SELL, 1", "SELL, 3"})
+    void rejectsExecutionQuantityDifferentFromApprovedQuantity(OrderSide side, long quantity) {
+        var trade = trade(side, BigInteger.valueOf(quantity));
         registerTradeWithApprovedOrder(trade);
 
         assertThatThrownBy(() -> service.applyTrade(trade)).isInstanceOf(InvalidTradeException.class);
