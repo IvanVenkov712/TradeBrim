@@ -152,12 +152,17 @@ public class OrderProcessingService {
     public void applyTrade(Trade trade) {
         Optional<AppliedTrade> appliedTradeOptional = appliedTradeRepository.insertIfNotExists(
             trade.tradeId(), trade.orderId());
+        ProcessedOrder processedOrder = processedOrderRepository.findById(trade.orderId()).orElseThrow();
+        validateTrade(trade, processedOrder);
+
         if (appliedTradeOptional.isEmpty()) {
+            AppliedTrade oldAppliedTrade = appliedTradeRepository.findById(trade.tradeId()).orElseThrow();
+            if (!trade.orderId().equals(oldAppliedTrade.getOrder().getId())) {
+                throw new InvalidTradeException("The trade's order contradicts with the processed trade's order");
+            }
             return;
         }
 
-        ProcessedOrder processedOrder = processedOrderRepository.findById(trade.orderId()).orElseThrow();
-        validateTrade(trade, processedOrder);
         if (processedOrderRepository.testAndSetExecuted(processedOrder.getId()) == 0) {
             throw new TradeForExecutedOrderException("The trade's order is already executed");
         }
