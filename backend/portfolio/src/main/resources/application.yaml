@@ -11,15 +11,15 @@ spring:
   kafka:
     properties:
       "[spring.json.type.mapping]": >-
-        order-created:ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent,
-        order-executed:ivan.tradebrim.portfolio.messaging.event.OrderExecutedEvent,
-        order-approved:ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent,
-        order-rejected:ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent,
-        portfolio-cash-shortfall-detected:ivan.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent
+        order-created:com.tradebrim.portfolio.messaging.event.OrderCreatedEvent,
+        order-executed:com.tradebrim.portfolio.messaging.event.OrderExecutedEvent,
+        order-approved:com.tradebrim.portfolio.messaging.event.OrderApprovedEvent,
+        order-rejected:com.tradebrim.portfolio.messaging.event.OrderRejectedEvent,
+        portfolio-cash-shortfall-detected:com.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: ivan.tradebrim.portfolio.messaging.publisher.KafkaValueSerializer
+      value-serializer: com.tradebrim.portfolio.messaging.publisher.KafkaValueSerializer
       properties:
         "[spring.json.add.type.headers]": true
 
@@ -29,8 +29,8 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        "[spring.deserializer.value.delegate.class]": ivan.tradebrim.portfolio.messaging.KafkaValueDeserializer
-        "[spring.json.trusted.packages]": "ivan.tradebrim.portfolio.messaging.event"
+        "[spring.deserializer.value.delegate.class]": com.tradebrim.portfolio.messaging.KafkaValueDeserializer
+        "[spring.json.trusted.packages]": "com.tradebrim.portfolio.messaging.event"
 
 app:
   jwt:
