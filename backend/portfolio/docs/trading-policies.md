@@ -49,6 +49,8 @@ After a BUY settlement commits with a negative cash balance, Portfolio logs the 
 
 ## Processing failures and deferred work
 
-Invalid executions and database failures surface as processing errors and roll back settlement. Reconciliation and reservation release for canceled or failed orders are pending.
+Under the current order lifecycle, every created and approved order is expected to execute successfully as a single full fill. Its reservation stays in place until settlement succeeds.
+
+Invalid executions and database failures surface as processing errors and roll back settlement. Reconciliation is pending. A future `OrderCancelledEvent` could let Portfolio release the reservation for a canceled order.
 
 See [transactions and idempotency](architecture.md#transactions-and-idempotency) for duplicate handling and the database/Kafka publication boundary.
