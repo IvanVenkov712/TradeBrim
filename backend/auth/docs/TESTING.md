@@ -6,7 +6,7 @@ To run only the Mockito tests, use `sh ./mvnw -Dtest=AuthServiceTest,UserService
 
 ## HTTP integration tests
 
-[AuthApplicationTests](../src/test/java/ivan/tradebrim/auth/AuthApplicationTests.java) sends requests to a running Spring Boot server with the real Spring Security filter chain.
+[AuthApplicationTests](../src/test/java/com/tradebrim/auth/AuthApplicationTests.java) sends requests to a running Spring Boot server with the real Spring Security filter chain.
 
 The suite runs 41 cases. The count includes one case per parameterized invocation. Registration tests for missing or invalid fields also check that no user was created.
 
@@ -36,7 +36,7 @@ The suite runs 41 cases. The count includes one case per parameterized invocatio
 
 ## Mockito unit tests
 
-[AuthServiceTest](../src/test/java/ivan/tradebrim/auth/service/AuthServiceTest.java) runs five cases with mocks for the repository, password encoder, authentication manager, and token service.
+[AuthServiceTest](../src/test/java/com/tradebrim/auth/service/AuthServiceTest.java) runs five cases with mocks for the repository, password encoder, authentication manager, and token service.
 
 | What the tests cover | Cases | Why it matters |
 |---|---:|---|
@@ -45,7 +45,7 @@ The suite runs 41 cases. The count includes one case per parameterized invocatio
 | Find an existing email during the registration pre-check. | 1 | Checks for `EmailAlreadyExistsException` and verifies that hashing and saving are skipped. |
 | Authentication throws `BadCredentialsException`. | 1 | Checks that the service raises `UnauthorizedException` and never calls the token service. |
 
-[UserServiceTest](../src/test/java/ivan/tradebrim/auth/service/UserServiceTest.java) runs nine cases with a mocked user repository. Each outcome is tested for email, username, and ID lookups.
+[UserServiceTest](../src/test/java/com/tradebrim/auth/service/UserServiceTest.java) runs nine cases with a mocked user repository. Each outcome is tested for email, username, and ID lookups.
 
 | What the tests cover | Cases | Why it matters |
 |---|---:|---|
