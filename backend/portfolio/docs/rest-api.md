@@ -4,7 +4,7 @@ Send an `Authorization: Bearer <token>` header to the portfolio endpoints. The s
 
 | Method and path | Result |
 | --- | --- |
-| `POST /portfolios/create` | Creates a portfolio with the supplied name and starting USD balance. |
+| `POST /portfolios/create` | Creates a portfolio with the supplied name and starting USD balance and returns `200 OK` with the portfolio. |
 | `GET /portfolios/all` | Lists the authenticated user's portfolios. |
 | `GET /portfolios/{portfolioId}` | Returns a portfolio owned by the authenticated user. |
 | `GET /portfolios/{portfolioId}/positions` | Lists positions in an owned portfolio. |
@@ -17,6 +17,12 @@ The create endpoint accepts JSON such as `{"name":"Practice Portfolio","initialC
 | Portfolio | `id`, `userId`, `name`, `cash`, `reservedCash` |
 | Position | `id`, `portfolioId`, `asset`, `quantity` |
 
-An unknown portfolio ID or a portfolio owned by another user returns `404 Not Found`. A missing position in an owned portfolio also returns `404 Not Found`. A portfolio name already in use by the authenticated user returns `409 Conflict`.
+| Status | When it is returned |
+| --- | --- |
+| `400 Bad Request` | The create request has a missing or invalid `name` or `initialCash`. |
+| `401 Unauthorized` | The request has no bearer token. |
+| `403 Forbidden` | The caller is authenticated but lacks the `TRADER` role. |
+| `404 Not Found` | The portfolio ID is unknown, the portfolio belongs to another user, or the requested position is absent from an owned portfolio. |
+| `409 Conflict` | The authenticated user already has a portfolio with the requested name. Different users can use the same name. |
 
 See the [trading policies](trading-policies.md#balances-and-reservations) for how available cash and asset quantities are calculated.

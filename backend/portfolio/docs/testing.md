@@ -6,8 +6,8 @@ The test package root is `src/test/java/ivan/tradebrim/portfolio`. Follow the ex
 
 | Location | What belongs there |
 | --- | --- |
-| `controller`, `service`, `repository`, `messaging/handler` | Tests focused on a single component or layer. A repository test that needs PostgreSQL stays in `repository` and uses the `IT` suffix. |
-| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers approval and reservations, `TradeSettlementIT` covers trade application, `KafkaTradingIT` covers trading through Kafka, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
+| `controller`, `dto`, `service`, `repository`, `messaging/handler` | Tests focused on a single component or layer. A repository test that needs PostgreSQL stays in `repository` and uses the `IT` suffix. |
+| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers approval and reservations, `TradeSettlementIT` covers trade application, `KafkaTradingIT` covers trading through Kafka, `PortfolioHttpIT` checks portfolio creation against PostgreSQL, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
 | `support` | Test helpers, data factories, configuration classes, and the launcher used to start the application with test containers. |
 
 Use the `*Test.java` suffix for tests run regularly during development. Keep this suite independent of external infrastructure such as Docker, PostgreSQL, and Kafka. Use `*IT.java` for tests that need heavier infrastructure. The suffix selects the Maven runner, while the package reflects the scope of the test.
@@ -116,4 +116,27 @@ The approval and rejection tests check Kafka delivery and committed PostgreSQL s
 
 ```bash
 ./mvnw -Dit.test=KafkaTradingIT test-compile failsafe:integration-test failsafe:verify
+```
+
+## REST API and portfolio access
+
+| Test class | Scope | Verified behavior |
+| --- | --- | --- |
+| `PortfolioCreateRequestTest` | Bean Validation in the Surefire suite | Valid name length boundaries and positive cash are accepted. Missing or invalid names and missing, zero, or negative cash fail validation. |
+| `PortfolioControllerTest` | Controller unit tests in the Surefire suite | The controller passes the UUID from the JWT subject to the services for creation, portfolio reads, and position reads. |
+| `PortfolioHttpTest` | Spring MVC slice in the Surefire suite | MockMvc uses the real security filters, role mapping, controller, and services with a mock JWT decoder and mock repositories. Requests without a token return `401`, a token without the `TRADER` role returns `403`, a trader can read their own portfolio and positions, and requests for a foreign portfolio or its positions return `404`. Invalid create requests return `400` before repository access. |
+| `PortfolioHttpIT` | MockMvc and PostgreSQL via Testcontainers in the Failsafe suite | Creating a portfolio returns `200`. Reusing the name for the same JWT subject returns `409` and preserves the original balance. The same name can be created for a different JWT subject. |
+
+`PortfolioHttpIT` applies the production Liquibase migrations and checks PostgreSQL after the HTTP requests complete. It uses a test JWT, disables Kafka listeners, and requires only the PostgreSQL container. See the [REST API reference](rest-api.md) for endpoint behavior.
+
+### Run the REST scenarios
+
+```powershell
+.\mvnw.cmd "-Dtest=PortfolioCreateRequestTest,PortfolioControllerTest,PortfolioHttpTest" test
+.\mvnw.cmd "-Dit.test=PortfolioHttpIT" test-compile failsafe:integration-test failsafe:verify
+```
+
+```bash
+./mvnw -Dtest=PortfolioCreateRequestTest,PortfolioControllerTest,PortfolioHttpTest test
+./mvnw -Dit.test=PortfolioHttpIT test-compile failsafe:integration-test failsafe:verify
 ```
