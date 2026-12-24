@@ -10,4 +10,9 @@ public record OrderApprovedEvent(
     @NotNull UUID eventId,
     @Valid Order order
 ) implements OrderEvent {
+
+    @Override
+    public String key() {
+        return order.id().toString();
+    }
 }

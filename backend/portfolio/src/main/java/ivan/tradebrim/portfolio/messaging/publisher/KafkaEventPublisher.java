@@ -16,7 +16,7 @@ public class KafkaEventPublisher implements EventPublisher {
 
     @Override
     public void publish(Event event) {
-        kafkaTemplate.send(event.topic(), event);
+        kafkaTemplate.send(event.topic(), event.key(), event);
     }
 
     @TransactionalEventListener

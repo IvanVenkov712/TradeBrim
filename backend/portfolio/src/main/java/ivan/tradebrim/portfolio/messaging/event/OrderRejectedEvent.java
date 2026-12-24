@@ -10,4 +10,8 @@ public record OrderRejectedEvent(
    @NotNull UUID orderId,
    @NotNull OrderRejectionReason rejectionReason
 ) implements OrderEvent {
+    @Override
+    public String key() {
+        return orderId.toString();
+    }
 }

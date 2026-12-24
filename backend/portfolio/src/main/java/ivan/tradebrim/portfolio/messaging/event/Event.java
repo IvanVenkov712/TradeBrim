@@ -6,4 +6,6 @@ public interface Event {
     UUID eventId();
 
     String topic();
+
+    String key();
 }
