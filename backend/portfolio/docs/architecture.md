@@ -53,3 +53,7 @@ PostgreSQL constraints enforce unique portfolio names per user, unique positions
 - **Publication.** The Kafka publisher submits decision events asynchronously during approval processing. A decision can reach Kafka before the database transaction commits, and a send failure can leave a committed decision absent from Kafka. Redelivery of an already committed order will skip publication. The transactional outbox is deferred.
 
 See the [trading and settlement policies](trading-policies.md) for approval rules, settlement validation, and processing failures.
+
+## Kafka publication logs
+
+The Kafka publisher logs the full `OrderApprovedEvent` at `INFO` on successful sends and at `ERROR` on failed sends. The event includes the user ID, portfolio ID, asset, side, and quantity, which help trace orders during testing and debugging. Broader access to these logs can expose user-linked order details, and longer log retention can preserve those details after the source records are removed. Revisit which fields are logged if access or retention expands.
