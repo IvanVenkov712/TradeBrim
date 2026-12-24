@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -271,6 +272,23 @@ class OrderProcessingServiceTest {
         assertThatThrownBy(() -> service.applyTrade(trade)).isInstanceOf(TradeForExecutedOrderException.class);
 
         verifyNoInteractions(portfolios, positions, applicationEvents);
+    }
+
+    @Test
+    void skipsAlreadyAppliedTradeWithoutSettlingAgain() {
+        var trade = trade(OrderSide.BUY, QUANTITY);
+        var order = processedOrder(trade.orderId(), trade.side());
+        order.setDecision(OrderDecision.APPROVED);
+        order.setExecuted(true);
+        when(processedOrders.findById(trade.orderId())).thenReturn(Optional.of(order));
+        when(appliedTrades.insertIfNotExists(trade.tradeId(), trade.orderId())).thenReturn(Optional.empty());
+        when(appliedTrades.findById(trade.tradeId())).thenReturn(Optional.of(appliedTrade));
+        when(appliedTrade.getOrder()).thenReturn(order);
+
+        service.applyTrade(trade);
+
+        verify(processedOrders, never()).testAndSetExecuted(trade.orderId());
+        verifyNoInteractions(portfolios, positions, prices, eventPublisher, applicationEvents);
     }
 
     private Trade prepareBuySettlement(String balance) {

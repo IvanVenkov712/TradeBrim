@@ -15,6 +15,7 @@ import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import ivan.tradebrim.portfolio.messaging.publisher.EventPublisher;
 import ivan.tradebrim.portfolio.repository.PortfolioRepository;
 import ivan.tradebrim.portfolio.repository.PositionRepository;
+import ivan.tradebrim.portfolio.repository.ProcessedEventRepository;
 import ivan.tradebrim.portfolio.repository.ProcessedOrderRepository;
 import ivan.tradebrim.portfolio.service.IdempotencyService;
 import ivan.tradebrim.portfolio.service.OrderEventProcessingService;
@@ -32,15 +33,24 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -62,6 +72,10 @@ class OrderApprovalIT {
     private PositionRepository positions;
     @Autowired
     private ProcessedOrderRepository processedOrders;
+    @Autowired
+    private ProcessedEventRepository processedEvents;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
     @Autowired
     private PricesService pricesService;
     @Autowired
@@ -156,6 +170,98 @@ class OrderApprovalIT {
 
         assertRejected(order, OrderRejectionReason.PORTFOLIO_NOT_FOUND);
         assertBalances(portfolio, "10.00", 3);
+    }
+
+    @Test
+    void concurrentBuysReserveTheAvailableCashOnlyOnce() throws Exception {
+        var portfolio = createPortfolio("36.25", "10.00");
+        createPosition(portfolio);
+        storePrice("12.50");
+        var first = marketOrder(portfolio, OrderSide.BUY, 2);
+        var second = marketOrder(portfolio, OrderSide.BUY, 2);
+
+        processConcurrently(first, second);
+
+        assertOneApproval(first, second, OrderRejectionReason.INSUFFICIENT_CASH, "26.25", 0);
+        assertBalances(portfolio, "36.25", 3);
+    }
+
+    @Test
+    void concurrentSellsReserveTheAvailableUnitsOnlyOnce() throws Exception {
+        var portfolio = createPortfolio("36.25", "10.00");
+        createPosition(portfolio);
+        var first = marketOrder(portfolio, OrderSide.SELL, 7);
+        var second = marketOrder(portfolio, OrderSide.SELL, 7);
+
+        processConcurrently(first, second);
+
+        assertOneApproval(first, second, OrderRejectionReason.INSUFFICIENT_POSITION, "0", 7);
+        assertBalances(portfolio, "10.00", 10);
+    }
+
+    @Test
+    void repeatedCreatedEventsReserveAndPublishOnlyOnce() {
+        var portfolio = createPortfolio("100.00", "10.00");
+        createPosition(portfolio);
+        storePrice("12.50");
+        var order = marketOrder(portfolio, OrderSide.BUY, 2);
+        var event = new OrderCreatedEvent(UUID.randomUUID(), order);
+        var newEvent = new OrderCreatedEvent(UUID.randomUUID(), order);
+
+        for (var delivery : List.of(event, event, newEvent)) {
+            orderEventProcessingService.processOrderCreatedEvent(delivery);
+
+            assertThat(processedEvents.existsById(delivery.eventId())).isTrue();
+            assertBalances(portfolio, "36.25", 3);
+        }
+        assertApproved(order, "26.25", 0);
+    }
+
+    private void processConcurrently(Order first, Order second) throws Exception {
+        var start = new CyclicBarrier(2);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var firstResult = workers.submit(() -> processInConcurrentTransaction(first, start));
+            var secondResult = workers.submit(() -> processInConcurrentTransaction(second, start));
+            firstResult.get(20, TimeUnit.SECONDS);
+            secondResult.get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    private void processInConcurrentTransaction(Order order, CyclicBarrier start) {
+        var transaction = new TransactionTemplate(transactionManager);
+        transaction.setTimeout(15);
+        transaction.executeWithoutResult(status -> {
+            jdbc.execute("SET LOCAL statement_timeout = '10s'");
+            try {
+                start.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError("Interrupted while starting concurrent orders", interrupted);
+            } catch (BrokenBarrierException | TimeoutException failure) {
+                throw new AssertionError("Both order transactions must reach the start barrier", failure);
+            }
+            process(order);
+        });
+    }
+
+    private void assertOneApproval(Order first, Order second, OrderRejectionReason reason,
+                                   String reservedCash, long reservedQuantity) {
+        var captor = ArgumentCaptor.forClass(Event.class);
+        verify(eventPublisher, times(2)).publish(captor.capture());
+        var decisions = assertThat(captor.getAllValues());
+        decisions.filteredOn(OrderApprovedEvent.class::isInstance)
+            .singleElement().isInstanceOfSatisfying(OrderApprovedEvent.class, approved -> {
+                var winner = approved.order();
+                assertThat(winner).isIn(first, second);
+                var loser = winner.equals(first) ? second : first;
+                assertProcessedOrder(winner, OrderDecision.APPROVED, reservedCash, reservedQuantity);
+                assertProcessedOrder(loser, OrderDecision.REJECTED, "0", 0);
+                assertThat(captor.getAllValues()).filteredOn(OrderRejectedEvent.class::isInstance)
+                    .singleElement().isInstanceOfSatisfying(OrderRejectedEvent.class, rejected -> {
+                        assertThat(rejected.orderId()).isEqualTo(loser.id());
+                        assertThat(rejected.rejectionReason()).isEqualTo(reason);
+                    });
+            });
     }
 
     private void assertBuyRejectedForUnusablePrice() {

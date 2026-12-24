@@ -10,13 +10,16 @@ import ivan.tradebrim.portfolio.enums.OrderSide;
 import ivan.tradebrim.portfolio.enums.OrderState;
 import ivan.tradebrim.portfolio.enums.OrderType;
 import ivan.tradebrim.portfolio.exception.InvalidTradeException;
+import ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderCreatedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderExecutedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import ivan.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent;
 import ivan.tradebrim.portfolio.messaging.publisher.EventPublisher;
+import ivan.tradebrim.portfolio.repository.AppliedTradeRepository;
 import ivan.tradebrim.portfolio.repository.PortfolioRepository;
 import ivan.tradebrim.portfolio.repository.PositionRepository;
+import ivan.tradebrim.portfolio.repository.ProcessedEventRepository;
 import ivan.tradebrim.portfolio.repository.ProcessedOrderRepository;
 import ivan.tradebrim.portfolio.service.IdempotencyService;
 import ivan.tradebrim.portfolio.service.OrderEventProcessingService;
@@ -30,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,12 +42,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @DataJpaTest(properties = "app.order-rules.reservation-buffer=0.05")
 @Import({
@@ -65,8 +72,12 @@ class TradeSettlementIT {
     @Autowired
     private ProcessedOrderRepository processedOrders;
     @Autowired
-    private PricesService prices;
+    private ProcessedEventRepository processedEvents;
     @Autowired
+    private AppliedTradeRepository appliedTrades;
+    @Autowired
+    private PricesService prices;
+    @MockitoSpyBean
     private PositionService positionService;
     @MockitoBean
     private EventPublisher eventPublisher;
@@ -154,6 +165,60 @@ class TradeSettlementIT {
         assertPosition(portfolio, 10, 5);
         assertPendingReservation(sell, "0", 2);
         assertPendingReservation(otherSell, "0", 3);
+    }
+
+    @Test
+    void repeatedExecutedEventsApplyTheTradeOnlyOnce() {
+        var portfolio = createPortfolio("100.00");
+        storeMarketPrice();
+        var buy = reserve(portfolio, OrderSide.BUY, 2);
+        var trade = trade(buy, 2, "14.00");
+        var event = new OrderExecutedEvent(UUID.randomUUID(), trade);
+        var newEvent = new OrderExecutedEvent(UUID.randomUUID(), trade);
+
+        for (var delivery : List.of(event, event, newEvent)) {
+            orderEvents.processOrderExecutedEvent(delivery);
+
+            assertCash(portfolio, "72.00", "0");
+            assertPosition(portfolio, 2, 0);
+            assertThat(processedEvents.existsById(delivery.eventId())).isTrue();
+            assertThat(appliedTrades.existsById(trade.tradeId())).isTrue();
+            assertThat(processedOrders.findById(buy.id()).orElseThrow().isExecuted()).isTrue();
+        }
+        verify(eventPublisher).publish(argThat(published -> published instanceof OrderApprovedEvent approved
+            && approved.order().equals(buy)));
+        verifyNoMoreInteractions(eventPublisher);
+    }
+
+    @Test
+    void rollsBackSettlementAfterPositionWriteAndRetriesSameEvent() {
+        var portfolio = createPortfolio("100.00");
+        positionService.addQuantity(portfolio.getId(), asset, BigInteger.valueOf(5));
+        storeMarketPrice();
+        var buy = reserve(portfolio, OrderSide.BUY, 2);
+        var trade = trade(buy, 2, "14.00");
+        var event = new OrderExecutedEvent(UUID.randomUUID(), trade);
+        var settlementFailure = new IllegalStateException("Injected failure after writing the position");
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw settlementFailure;
+        }).doCallRealMethod().when(positionService).addQuantity(portfolio.getId(), asset, BigInteger.TWO);
+
+        assertThatThrownBy(() -> orderEvents.processOrderExecutedEvent(event)).isSameAs(settlementFailure);
+
+        assertCash(portfolio, "100.00", "26.25");
+        assertPosition(portfolio, 5, 0);
+        assertPendingReservation(buy, "26.25", 0);
+        assertThat(processedEvents.existsById(event.eventId())).isFalse();
+        assertThat(appliedTrades.existsById(trade.tradeId())).isFalse();
+
+        orderEvents.processOrderExecutedEvent(event);
+
+        assertCash(portfolio, "72.00", "0");
+        assertPosition(portfolio, 7, 0);
+        assertThat(processedOrders.findById(buy.id()).orElseThrow().isExecuted()).isTrue();
+        assertThat(processedEvents.existsById(event.eventId())).isTrue();
+        assertThat(appliedTrades.existsById(trade.tradeId())).isTrue();
     }
 
     private Portfolio createPortfolio(String cash) {
