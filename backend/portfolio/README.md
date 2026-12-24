@@ -2,10 +2,11 @@
 
 The Portfolio Service owns TradeBrim portfolios, USD cash balances, asset positions, and order reservations. It approves market orders against available resources and settles trades reported by Order Execution. It exposes portfolio data over HTTP, exchanges trading events over Kafka, and stores its state in PostgreSQL.
 
-Local development requires Java 21, PostgreSQL, Kafka, and the Auth Service public key. See the [local development guide](docs/local-development.md) for configuration, startup, and tests.
+Local development requires Java 21, PostgreSQL, Kafka, and the Auth Service public key. See the [local development guide](docs/local-development.md) for configuration and startup.
 
 ## Documentation
 
 - [REST API](docs/rest-api.md) covers authentication, endpoints, and response fields.
 - [Architecture](docs/architecture.md) covers service boundaries, Kafka flows, storage, and transactions.
 - [Trading and settlement policies](docs/trading-policies.md) covers approval, reservations, execution, and current implementation gaps.
+- [Testing](docs/testing.md) covers the test layout and how to run each suite.

@@ -12,6 +12,6 @@ Use Java 21 and the Maven wrapper from this directory. Start PostgreSQL and Kafk
 
 Run `./mvnw spring-boot:run` on macOS or Linux, or `.\mvnw.cmd spring-boot:run` in PowerShell. Liquibase applies the database migrations at startup. The `prod` profile requires explicit values for `KAFKA_BOOTSTRAP_SERVERS` and `PUBLIC_KEY_PATH`. See [Spring Boot externalized configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html).
 
-Run `./mvnw test` or `.\mvnw.cmd test` with a Docker-compatible runtime and the `dev` profile and public key configured as above. The integration test supplies PostgreSQL and Kafka through Testcontainers. See [Testcontainers runtime requirements](https://java.testcontainers.org/supported_docker_environment/).
+Run `./mvnw test` or `.\mvnw.cmd test` for the regular development suite. For the integration suite, start a Docker-compatible runtime and configure the `dev` profile and public key as above for the application startup test. Testcontainers provides PostgreSQL and Kafka as needed. [Testing commands](testing.md#running-the-tests) · [Testcontainers runtime requirements](https://java.testcontainers.org/supported_docker_environment/)
 
 The main [application configuration](../src/main/resources/application.yaml) defines the Kafka contracts and order settings. See [pom.xml](../pom.xml) for the module's installed dependency versions.

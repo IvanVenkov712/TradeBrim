@@ -74,7 +74,10 @@ Use `pom.xml` and the existing configuration as the source of truth for dependen
 - Add or update tests for changed behavior, especially resource reservations, duplicate events, concurrent orders, transaction rollback, and trade application.
 - Cover insufficient resources, negative-position prevention, execution-price differences, and the intended negative-cash policy.
 - Prefer Testcontainers with PostgreSQL for database-specific behavior and concurrency tests.
-- Use the existing Maven test setup (`./mvnw test` when available, otherwise `mvn test`). Report tests not run or failures honestly.
+- Name tests for regular development `*Test.java` and run them with Maven Surefire through `./mvnw test`. Keep them independent of external infrastructure.
+- Name tests that need heavier infrastructure `*IT.java` and run them separately with Maven Failsafe through `./mvnw test-compile failsafe:integration-test failsafe:verify`. Run both suites with `./mvnw verify`. Use `.\mvnw.cmd` on Windows.
+- Follow the existing skeleton under `src/test/java/ivan/tradebrim/portfolio`. Keep component-focused tests in the corresponding packages and put scenarios that exercise interactions across components in `integration`.
+- Put test helpers, test data factories, and test configuration classes in `support`. See [Testing](docs/testing.md) for suite requirements and commands. Report unrun tests and failures.
 
 ## Working with the User
 
