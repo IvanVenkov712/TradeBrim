@@ -3,6 +3,18 @@ package ivan.tradebrim.portfolio.messaging.event;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/**
+ * Signals a negative cash balance after BUY settlement. Kafka publication is attempted
+ * after the settlement transaction commits.
+ *
+ * @param eventId the event ID
+ * @param portfolioId the portfolio with negative cash, used as the Kafka key
+ * @param orderId the settled order's ID
+ * @param tradeId the applied trade's ID
+ * @param cashBalance the resulting negative cash balance
+ * @param shortfallAmount the absolute value of the resulting cash balance
+ * @param currency the balance currency, currently USD
+ */
 public record PortfolioCashShortfallDetectedEvent(
     UUID eventId,
     UUID portfolioId,

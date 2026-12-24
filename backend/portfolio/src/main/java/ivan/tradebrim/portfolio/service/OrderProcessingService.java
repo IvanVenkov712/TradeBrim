@@ -28,6 +28,9 @@ import java.math.BigInteger;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Reserves portfolio resources for market orders and settles full fills reported by Order Execution.
+ */
 @Service
 @RequiredArgsConstructor
 public class OrderProcessingService {
@@ -64,6 +67,14 @@ public class OrderProcessingService {
         );
     }
 
+    /**
+     * Checks portfolio ownership and reserves either the estimated BUY cost plus the configured
+     * buffer or the requested SELL quantity. Records the decision in the reservation transaction
+     * and submits the corresponding Kafka event asynchronously during that transaction.
+     * An already recorded order ID skips both reservation and publication.
+     *
+     * @param order the order received from Order Management
+     */
     @Transactional
     public void processCreatedOrder(Order order) {
         Optional<ProcessedOrder> processedOrderOpt = processedOrderRepository.insertIfNotExists(
@@ -136,7 +147,6 @@ public class OrderProcessingService {
         if (!trade.orderQuantity().equals(processedOrder.getQuantity())) {
             throw new InvalidTradeException("Trade quantity does not match processed order quantity");
         }
-        // Temporarily allow a smaller execution quantity until full partial-fill support is implemented.
         if (trade.executionQuantity().compareTo(processedOrder.getQuantity()) != 0) {
             throw new InvalidTradeException("Trade execution quantity must not exceed processed order quantity");
         }
@@ -148,6 +158,19 @@ public class OrderProcessingService {
         }
     }
 
+    /**
+     * Settles a full fill at its reported execution price. Updates cash and positions, releases
+     * the reservation, and records the execution in one database transaction. A BUY can create
+     * a position and can leave cash negative, in which case it raises a cash shortfall event.
+     *
+     * <p>After validation against the approved order, a previously applied trade ID for that
+     * order skips settlement. This duplicate check does not compare execution prices.
+     *
+     * @param trade the execution reported by Order Execution
+     * @throws InvalidTradeException if the trade conflicts with its recorded order or the
+     *         required balance or reservation updates cannot be made
+     * @throws TradeForExecutedOrderException if a different trade ID already settled the order
+     */
     @Transactional
     public void applyTrade(Trade trade) {
         Optional<AppliedTrade> appliedTradeOptional = appliedTradeRepository.insertIfNotExists(

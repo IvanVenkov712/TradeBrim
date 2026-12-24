@@ -82,18 +82,42 @@ public class PositionService {
             ));
     }
 
+    /**
+     * Atomically reserves units from the difference between total and already reserved units.
+     *
+     * @param portfolioId the portfolio holding the position
+     * @param asset the asset identifier
+     * @param quantity the whole units to reserve
+     * @return whether a position with sufficient available units was updated
+     */
     @Transactional
     public boolean tryReserveQuantity(UUID portfolioId, String asset, BigInteger quantity) {
         int updatedRows = positionRepository.reserveQuantity(portfolioId, asset, quantity);
         return updatedRows > 0;
     }
 
+    /**
+     * Releases reserved units while preserving the total position quantity.
+     *
+     * @param portfolioId the portfolio holding the position
+     * @param asset the asset identifier
+     * @param quantity the recorded reservation to release
+     * @return whether a position with sufficient reserved units was updated
+     */
     @Transactional
     public boolean tryReleaseReservedQuantity(UUID portfolioId, String asset, BigInteger quantity) {
         int updatedRows = positionRepository.releaseReservedQuantity(portfolioId, asset, quantity);
         return updatedRows > 0;
     }
 
+    /**
+     * Adds units to a position or creates the position with that quantity.
+     *
+     * @param portfolioId the portfolio to update
+     * @param asset the asset identifier
+     * @param quantity the whole units to add
+     * @throws PositionNotFoundException if the operation updates no rows
+     */
     @Transactional
     public void addQuantity(UUID portfolioId, String asset, BigInteger quantity) {
         int updatedRows = positionRepository.addQuantity(portfolioId, asset, quantity);

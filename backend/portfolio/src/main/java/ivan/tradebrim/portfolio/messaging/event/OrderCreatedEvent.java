@@ -6,6 +6,12 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
 
+/**
+ * Requests a portfolio approval decision for an order created by Order Management.
+ *
+ * @param eventId the event ID
+ * @param order the order submitted for approval
+ */
 public record OrderCreatedEvent(
     @NotNull UUID eventId,
     @Valid @NotNull Order order

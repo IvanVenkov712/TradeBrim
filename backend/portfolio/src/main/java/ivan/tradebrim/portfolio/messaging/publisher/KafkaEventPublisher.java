@@ -14,6 +14,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class KafkaEventPublisher implements EventPublisher {
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
+    /**
+     * Submits an asynchronous Kafka send using the event's topic and key. Immediate failures
+     * propagate to the caller. Failures reported by the send future are logged.
+     *
+     * @param event the event to send
+     */
     @Override
     public void publish(Event event) {
         try {
@@ -32,6 +38,11 @@ public class KafkaEventPublisher implements EventPublisher {
         }
     }
 
+    /**
+     * Logs the cash shortfall and attempts Kafka delivery after the settlement commits.
+     *
+     * @param event the shortfall reported during BUY settlement
+     */
     @TransactionalEventListener
     public void publishCashShortfall(PortfolioCashShortfallDetectedEvent event) {
         log.atWarn()

@@ -75,12 +75,26 @@ public class PortfolioService {
         return portfolioRepository.existsByIdAndUserId(portfolioId, userId);
     }
 
+    /**
+     * Atomically reserves cash from the difference between total and already reserved cash.
+     *
+     * @param portfolioId the portfolio to reserve cash in
+     * @param amount the amount to reserve
+     * @return whether a portfolio with sufficient available cash was updated
+     */
     @Transactional
     public boolean tryReserveCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.reserveCash(portfolioId, amount);
         return updatedRows > 0;
     }
 
+    /**
+     * Releases part of the aggregate cash reservation while preserving total cash.
+     *
+     * @param portfolioId the portfolio holding the reservation
+     * @param amount the recorded cash reservation to release
+     * @return whether a portfolio with sufficient reserved cash was updated
+     */
     @Transactional
     public boolean tryReleaseCash(UUID portfolioId, BigDecimal amount) {
         int updatedRows = portfolioRepository.releaseCash(portfolioId, amount);
@@ -98,6 +112,13 @@ public class PortfolioService {
         return portfolioRepository.addCash(portfolioId, amount) > 0;
     }
 
+    /**
+     * Debits the actual cost of a settled BUY. The resulting total cash may be negative.
+     *
+     * @param portfolioId the portfolio to debit
+     * @param amount the execution cost
+     * @return the resulting cash balance, or an empty result if the portfolio is missing
+     */
     @Transactional
     public Optional<BigDecimal> withdrawCash(UUID portfolioId, BigDecimal amount) {
         return portfolioRepository.withdrawCash(portfolioId, amount);
