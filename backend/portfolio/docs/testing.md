@@ -2,7 +2,7 @@
 
 ## Test organization
 
-The test package root is `src/test/java/ivan/tradebrim/portfolio`. Follow the existing package skeleton when placing tests.
+The test package root is `../src/test/java/com/tradebrim/portfolio`. Follow the existing package skeleton when placing tests.
 
 | Location | What belongs there |
 | --- | --- |
