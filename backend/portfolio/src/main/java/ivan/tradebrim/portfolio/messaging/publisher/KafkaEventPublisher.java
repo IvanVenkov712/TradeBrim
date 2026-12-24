@@ -16,7 +16,20 @@ public class KafkaEventPublisher implements EventPublisher {
 
     @Override
     public void publish(Event event) {
-        kafkaTemplate.send(event.topic(), event.key(), event);
+        try {
+            kafkaTemplate.send(event.topic(), event.key(), event)
+                .whenComplete((result, failure) -> {
+                        if (failure == null) {
+                            logSuccessfulEventPublish(event);
+                        } else {
+                            logUnsuccessfulEventPublish(event, failure);
+                        }
+                    }
+                );
+        } catch (RuntimeException e) {
+            logUnsuccessfulEventPublish(event, e);
+            throw e;
+        }
     }
 
     @TransactionalEventListener
@@ -39,6 +52,18 @@ public class KafkaEventPublisher implements EventPublisher {
         } catch (RuntimeException failure) {
             logCashShortfallPublishFailure(event, failure);
         }
+    }
+
+    private void logUnsuccessfulEventPublish(Event event, Throwable failure) {
+        log.error(
+            "Failed to publish event {}.", event, failure
+        );
+    }
+
+    private void logSuccessfulEventPublish(Event event) {
+        log.info(
+            "Published event {}", event
+        );
     }
 
     private void logCashShortfallPublishFailure(PortfolioCashShortfallDetectedEvent event, Throwable failure) {
