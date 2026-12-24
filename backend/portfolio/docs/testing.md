@@ -7,7 +7,7 @@ The test package root is `src/test/java/ivan/tradebrim/portfolio`. Follow the ex
 | Location | What belongs there |
 | --- | --- |
 | `controller`, `service`, `repository`, `messaging/handler` | Tests focused on a single component or layer. A repository test that needs PostgreSQL stays in `repository` and uses the `IT` suffix. |
-| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers the approval workflow, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
+| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers approval and reservations, `TradeSettlementIT` covers trade application, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
 | `support` | Test helpers, data factories, configuration classes, and the launcher used to start the application with test containers. |
 
 Use the `*Test.java` suffix for tests run regularly during development. Keep this suite independent of external infrastructure such as Docker, PostgreSQL, and Kafka. Use `*IT.java` for tests that need heavier infrastructure. The suffix selects the Maven runner, while the package reflects the scope of the test.
@@ -39,36 +39,55 @@ The integration suite requires a running Docker-compatible container runtime. `P
 
 ### How the tests work
 
-The JPA test slice starts a disposable PostgreSQL instance through Testcontainers and applies the production Liquibase migrations. Each case seeds its own portfolio and asset and calls the service with an `OrderCreatedEvent`. The service commits its own transaction before the test reloads the portfolio, position, and processed order. These reads verify the total cash and quantity, aggregate reservations, per-order reservations, and persisted decision.
+The JPA test slice starts a disposable PostgreSQL instance through Testcontainers and applies the production Liquibase migrations. Each case seeds its own portfolio and asset and calls the service with an `OrderCreatedEvent`. The test reloads the portfolio, position, and processed order after commit to verify total cash and quantity, aggregate reservations, per-order reservations, and persisted decisions. A Mockito `EventPublisher` captures the outgoing decisions at the service boundary.
 
-A Mockito `EventPublisher` captures the single outgoing decision and lets the test verify the approved order or the rejected order ID and reason. This exercises the service up to the publisher boundary. Kafka delivery and database/Kafka atomicity are outside these tests.
+## Trade settlement
 
-### Run the order approval scenario
+`TradeSettlementIT` approves orders through `OrderCreatedEvent` and settles them through `OrderExecutedEvent` against PostgreSQL. It verifies the committed balance, position, and reservation state.
 
-Use Failsafe's `it.test` filter to run just this scenario suite.
+| Scenario | Expected result |
+| --- | --- |
+| First BUY at $14.00 per unit with a cached price of $12.50 | Two units debit $28.00 and create a position. Settlement releases the order's $26.25 reservation and preserves the other BUY reservation. |
+| SELL at $14.00 per unit with a cached price of $12.50 | Two units credit $28.00 and reduce the position by two. Settlement releases only the executed SELL's reserved units. |
+| Valid BUY that leaves negative cash | Settlement commits with a balance of −$1.75 and emits an internal Spring event with a $1.75 shortfall. A subsequent BUY is rejected with `INSUFFICIENT_CASH`, and a SELL can reserve the available units. |
+| SELL execution quantity differs from the approved quantity | The service rejects the execution and preserves the balance, position, and reservations. The order stays unexecuted. |
+
+## Concurrency, idempotency, and rollback
+
+| Suite | Scenario | Verified outcome |
+| --- | --- | --- |
+| `OrderApprovalIT` | Two concurrent BUY orders, then a separate case with two concurrent SELL orders | Each case starts two PostgreSQL transactions together with resources for only one order. One order is approved, one is rejected for insufficient resources, and only the approved order adds a reservation. The outgoing decisions match the saved decisions. |
+| `OrderApprovalIT` | Redeliver `OrderCreatedEvent` with the same `eventId`, then send a new `eventId` for the same order ID | The original reservation remains and the publisher receives one approval decision. |
+| `TradeSettlementIT` | Redeliver `OrderExecutedEvent` with the same `eventId`, then send a new `eventId` for the same trade ID | The trade settles once. The balance, position, and reservation remain at their post-settlement values after each redelivery. |
+| `TradeSettlementIT` | Inject a failure after the BUY position write, then retry the same `OrderExecutedEvent` | PostgreSQL rolls back the cash debit, position update, reservation release, execution flag, processed-event record, and applied-trade record. The retry commits with the same `eventId` and trade ID. |
+
+These PostgreSQL tests verify database behavior, calls to the mocked decision publisher, and the internal Spring shortfall signal. Kafka delivery and atomicity between PostgreSQL and Kafka are outside their scope.
+
+### Run the approval and settlement scenarios
+
+Use the Failsafe `it.test` filter to run the two PostgreSQL suites together. Set it to a single class name to run one suite.
 
 ```powershell
-.\mvnw.cmd "-Dit.test=OrderApprovalIT" test-compile failsafe:integration-test failsafe:verify
+.\mvnw.cmd "-Dit.test=OrderApprovalIT,TradeSettlementIT" test-compile failsafe:integration-test failsafe:verify
 ```
 
 ```bash
-./mvnw -Dit.test=OrderApprovalIT test-compile failsafe:integration-test failsafe:verify
+./mvnw -Dit.test=OrderApprovalIT,TradeSettlementIT test-compile failsafe:integration-test failsafe:verify
 ```
 
-The focused suite provisions its own PostgreSQL container and uses a mocked publisher.
-
-## OrderProcessingService unit tests
+## Service unit tests
 
 `OrderProcessingServiceTest` calls the public approval and settlement methods with Mockito collaborators and real `ProcessedOrder` instances. The regular Maven suite runs it without a Spring context, PostgreSQL, or Kafka.
 
 | Area | Behavior under test |
 | --- | --- |
 | Approval | BUY requests the estimated cost plus the configured 5% buffer. SELL requests the ordered units without a price lookup. The service records the reserved resource and sends the approval decision. |
-| Rejection | Unavailable portfolios, unsupported order types, missing usable prices, and insufficient resources produce the documented rejection reasons and record no reservation for the rejected order. A duplicate order ID produces no additional reservation or decision. |
+| Rejection | BUY and SELL for a portfolio unavailable to the user are rejected before reserving resources. Unsupported order types, missing usable prices, and insufficient resources produce the documented rejection reasons and record no reservation for the rejected order. |
 | Settlement | BUY releases the recorded cash reservation, debits the actual execution cost, and adds units. SELL credits the actual proceeds, releases reserved units, and withdraws the executed quantity. A BUY that leaves the balance negative still settles and emits an internal shortfall signal. Zero and positive balances do not emit that signal. |
-| Invalid execution | Both smaller and larger fills are rejected under the full-fill policy. A rejected order cannot settle, and a different trade ID cannot settle an already executed order. |
+| Invalid execution | BUY and SELL reject both smaller and larger fills before changing resources. A rejected order cannot settle, and a different trade ID cannot settle an already executed order. |
+| Business idempotency | A duplicate order ID produces no additional reservation or decision. An already applied trade ID does not settle again. |
 
-These tests check service decisions and their calls to collaborators. Database atomicity, rollback, and Kafka delivery require infrastructure tests. The shortfall assertion checks the internal signal and leaves the Kafka event schema outside its scope.
+`OrderEventProcessingServiceTest` verifies that redelivery with the same `eventId` stops before dispatching order approval or trade settlement again. `PricesServiceTest` verifies that missing, zero, and negative prices are unusable for BUY approval. Both classes run in the regular Surefire suite.
 
 ### Deferred reconciliation check
 
