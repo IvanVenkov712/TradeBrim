@@ -28,7 +28,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.deserializer.value.delegate.class]": ivan.tradebrim.portfolio.messaging.KafkaValueDeserializer
         "[spring.json.trusted.packages]": "ivan.tradebrim.portfolio.messaging.event"
 
 app:
