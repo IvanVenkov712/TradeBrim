@@ -75,6 +75,22 @@ Use the Failsafe `it.test` filter to run the two PostgreSQL suites together. Set
 ./mvnw -Dit.test=OrderApprovalIT,TradeSettlementIT test-compile failsafe:integration-test failsafe:verify
 ```
 
+## Repository integration tests
+
+The `*RepositoryIT` classes share a JPA test slice with PostgreSQL Testcontainers and the production Liquibase migrations. Each test runs in a transaction that rolls back after the assertions. Tests reload affected entities after bulk updates to verify the database state.
+
+- Portfolio and position tests cover reservation and release limits, the balance returned by a withdrawal, and the position insert-or-increment query.
+- Processed event, processed order, and applied trade tests exercise conflict-safe inserts. The order tests also verify that only the first update marks an order as executed.
+- The market price test verifies that a price one nanosecond newer replaces the stored price and that older and equal timestamps preserve it.
+
+```powershell
+.\mvnw.cmd "-Dit.test=*RepositoryIT" test-compile failsafe:integration-test failsafe:verify
+```
+
+```bash
+./mvnw '-Dit.test=*RepositoryIT' test-compile failsafe:integration-test failsafe:verify
+```
+
 ## Service unit tests
 
 `OrderProcessingServiceTest` calls the public approval and settlement methods with Mockito collaborators and real `ProcessedOrder` instances. The regular Maven suite runs it without a Spring context, PostgreSQL, or Kafka.
