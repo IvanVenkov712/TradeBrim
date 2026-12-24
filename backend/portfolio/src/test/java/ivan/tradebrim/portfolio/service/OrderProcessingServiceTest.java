@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -154,9 +155,10 @@ class OrderProcessingServiceTest {
         assertRejected(order, processed, OrderRejectionReason.INSUFFICIENT_POSITION);
     }
 
-    @Test
-    void rejectsOrderWhenPortfolioIsUnavailableToUser() {
-        var order = order(OrderSide.BUY, OrderType.MARKET);
+    @ParameterizedTest
+    @EnumSource(OrderSide.class)
+    void rejectsOrderWhenPortfolioIsUnavailableToUser(OrderSide side) {
+        var order = order(side, OrderType.MARKET);
         var processed = registerNewOrder(order);
         when(portfolios.existsByIdAndUserId(portfolioId, userId)).thenReturn(false);
 
