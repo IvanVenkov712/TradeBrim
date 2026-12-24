@@ -12,12 +12,14 @@ import ivan.tradebrim.portfolio.exception.InvalidTradeException;
 import ivan.tradebrim.portfolio.exception.TradeForExecutedOrderException;
 import ivan.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
 import ivan.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
+import ivan.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent;
 import ivan.tradebrim.portfolio.messaging.publisher.EventPublisher;
 import ivan.tradebrim.portfolio.repository.AppliedTradeRepository;
 import ivan.tradebrim.portfolio.repository.ProcessedOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderProcessingService {
     private final EventPublisher eventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final PortfolioService portfolioService;
     private final PositionService positionService;
     private final PricesService pricesService;
@@ -173,12 +176,17 @@ public class OrderProcessingService {
             throw new InvalidTradeException("Failed to release reserved cash for the buy trade");
         }
 
-        if (!portfolioService.tryWithdrawCash(trade.portfolioId(), totalCost)) {
-            throw new InvalidTradeException("Failed to withdraw cash for the buy trade");
-        }
+        BigDecimal cashBalance = portfolioService.withdrawCash(trade.portfolioId(), totalCost)
+            .orElseThrow(() -> new InvalidTradeException("Failed to withdraw cash for the buy trade"));
         positionService.addQuantity(
             trade.portfolioId(), trade.asset(), trade.executionQuantity()
         );
+        if (cashBalance.signum() < 0) {
+            applicationEventPublisher.publishEvent(new PortfolioCashShortfallDetectedEvent(
+                UUID.randomUUID(), trade.portfolioId(), trade.orderId(), trade.tradeId(),
+                cashBalance, cashBalance.abs(), "USD"
+            ));
+        }
     }
 
     @Transactional

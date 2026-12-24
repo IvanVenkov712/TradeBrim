@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -98,8 +99,7 @@ public class PortfolioService {
     }
 
     @Transactional
-    public boolean tryWithdrawCash(UUID portfolioId, BigDecimal amount) {
-        int updatedRows = portfolioRepository.withdrawCash(portfolioId, amount);
-        return updatedRows > 0;
+    public Optional<BigDecimal> withdrawCash(UUID portfolioId, BigDecimal amount) {
+        return portfolioRepository.withdrawCash(portfolioId, amount);
     }
 }

@@ -45,8 +45,10 @@ Use the actual execution price and quantity for settlement. Validate the executi
 
 An executed BUY may leave a negative cash balance if its actual cost exceeds the portfolio's total cash. Portfolio settles the valid execution and blocks new BUY approvals while cash is negative. SELL orders may still reserve and sell available owned units.
 
+After a BUY settlement commits with a negative cash balance, Portfolio logs the shortfall and publishes `PortfolioCashShortfallDetectedEvent` to `portfolio-events`, keyed by portfolio ID. The event includes `eventId`, `portfolioId`, `orderId`, `tradeId`, the resulting `cashBalance`, its absolute value as `shortfallAmount`, and `currency` (`USD`). A process crash or Kafka send failure after commit can leave a settled BUY without a corresponding event until an outbox is in place.
+
 ## Processing failures and deferred work
 
-Invalid executions and database failures surface as processing errors and roll back settlement. Reconciliation and the cash shortfall event contract are deferred. Reservation release for canceled or failed orders is pending.
+Invalid executions and database failures surface as processing errors and roll back settlement. Reconciliation and reservation release for canceled or failed orders are pending.
 
 See [transactions and idempotency](architecture.md#transactions-and-idempotency) for duplicate handling and the database/Kafka publication boundary.

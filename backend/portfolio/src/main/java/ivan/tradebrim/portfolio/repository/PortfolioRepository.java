@@ -57,14 +57,17 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
         @Param("amount") BigDecimal amount
     );
 
-    @Modifying
-    @Query("""
-            UPDATE Portfolio p
-            SET p.cash = p.cash - :amount
-            WHERE p.id = :portfolioId
-        """
+    @Query(value = """
+        WITH debited AS (
+            UPDATE portfolios
+            SET cash = cash - :amount
+            WHERE id = :portfolioId
+            RETURNING cash
+        )
+        SELECT cash FROM debited
+        """, nativeQuery = true
     )
-    int withdrawCash(
+    Optional<BigDecimal> withdrawCash(
         @Param("portfolioId") UUID portfolioId,
         @Param("amount") BigDecimal amount
     );
