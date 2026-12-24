@@ -37,3 +37,10 @@ app:
 
   order-rules:
     reservation-buffer: 0.05
+
+  kafka:
+    error-handling:
+      dlt-topic-postfix: .portfolio.DLT
+      backoff:
+        interval-ms: 2000
+        max-attempts: 3
