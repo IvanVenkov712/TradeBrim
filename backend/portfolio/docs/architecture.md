@@ -43,7 +43,7 @@ The order listener uses group `portfolio-service` and dispatches incoming JSON b
 
 PostgreSQL constraints enforce unique portfolio names per user, unique positions per portfolio and asset, non-negative reserved cash, and `0 <= reservedQuantity <= quantity`. The market price upsert updates an asset only when the incoming event timestamp is strictly newer, so older and equal-timestamp updates leave the stored row intact. See the [Liquibase changelog](../src/main/resources/db/changelog/db.changelog-master.yaml).
 
-[Migration 007](../src/main/resources/db/changelog/migrations/007-add-processed-order-details.sql) truncates `applied_trades` and `processed_orders` while keeping reserved balances in `portfolios` and `positions`. Applying it to a database with active reservations can leave those balances reserved after the corresponding order records are gone.
+[Migration 007](../src/main/resources/db/changelog/migrations/007-add-processed-order-details.sql) truncates `applied_trades` and `processed_orders` while keeping reserved balances in `portfolios` and `positions`. All existing Portfolio databases were initialized with a changelog that included migration 007. On a fresh database, Liquibase runs it before the service processes orders, so both tables are empty and there are no active reservations. Applying migration 007 to a database with pre-existing active reservations would leave those balances reserved after the corresponding order records are gone.
 
 ## Transactions and idempotency
 
