@@ -7,7 +7,7 @@ The test package root is `src/test/java/ivan/tradebrim/portfolio`. Follow the ex
 | Location | What belongs there |
 | --- | --- |
 | `controller`, `service`, `repository`, `messaging/handler` | Tests focused on a single component or layer. A repository test that needs PostgreSQL stays in `repository` and uses the `IT` suffix. |
-| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers approval and reservations, `TradeSettlementIT` covers trade application, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
+| `integration` | Scenario tests that check how multiple components work together. `OrderApprovalIT` covers approval and reservations, `TradeSettlementIT` covers trade application, `KafkaTradingIT` covers trading through Kafka, and `PortfolioApplicationIT` checks application startup with its infrastructure. |
 | `support` | Test helpers, data factories, configuration classes, and the launcher used to start the application with test containers. |
 
 Use the `*Test.java` suffix for tests run regularly during development. Keep this suite independent of external infrastructure such as Docker, PostgreSQL, and Kafka. Use `*IT.java` for tests that need heavier infrastructure. The suffix selects the Maven runner, while the package reflects the scope of the test.
@@ -87,8 +87,33 @@ Use the Failsafe `it.test` filter to run the two PostgreSQL suites together. Set
 | Invalid execution | BUY and SELL reject both smaller and larger fills before changing resources. A rejected order cannot settle, and a different trade ID cannot settle an already executed order. |
 | Business idempotency | A duplicate order ID produces no additional reservation or decision. An already applied trade ID does not settle again. |
 
-`OrderEventProcessingServiceTest` verifies that redelivery with the same `eventId` stops before dispatching order approval or trade settlement again. `PricesServiceTest` verifies that missing, zero, and negative prices are unusable for BUY approval. Both classes run in the regular Surefire suite.
+`OrderEventProcessingServiceTest` verifies that redelivery with the same `eventId` stops before dispatching order approval or trade settlement again. `PricesServiceTest` verifies that BUY approval uses only a positive stored price and that price updates pass the event timestamp to PostgreSQL as epoch seconds with nanosecond precision. Both classes run in the regular Surefire suite.
 
 ### Deferred reconciliation check
 
 The agreed behavior for a repeat with the same trade ID and order ID but a different execution price is to flag it for reconciliation without applying another settlement. The current `applied_trades` record contains the trade and order IDs, so it cannot compare execution prices. Tracking the price and testing the mismatch are a separate change.
+
+## Kafka and market prices
+
+`OrderEventHandlerTest` checks dispatch of `OrderCreatedEvent` and `OrderExecutedEvent` to `OrderEventProcessingService`, including the default handler for other events on the shared topic. `MarketDataEventHandlerTest` checks that the price listener passes the event's asset, price, and timestamp to `PricesService`.
+
+`KafkaTradingIT` starts Kafka and PostgreSQL with Testcontainers and uses the application listeners and publisher. A separate consumer group reads the published order decisions. The test context supplies mock JWT beans, so running this suite requires Docker and the container images but no local Auth Service key.
+
+| Kafka input | Verified outcome |
+| --- | --- |
+| `OrderCreatedEvent` with sufficient cash | `OrderApprovedEvent` carries the original order, and PostgreSQL records the approval and buffered cash reservation. |
+| `OrderCreatedEvent` with insufficient cash | `OrderRejectedEvent` carries the order ID and `INSUFFICIENT_CASH`, and PostgreSQL records the rejection with zero reserved cash. |
+| `OrderExecutedEvent` for an approved BUY | PostgreSQL records the applied trade and execution flag, debits the actual execution cost, releases the cash reservation, and creates the position. |
+| Newer `PriceUpdatedEvent` followed by an older event for the same asset | The test waits for PostgreSQL to store the newer price, sends the older update, and waits for the market data consumer group's committed offset to pass that record before checking that the newer price is still stored. The two event timestamps differ by one nanosecond. |
+
+The approval and rejection tests check Kafka delivery and committed PostgreSQL state independently. The current publisher and database transaction provide separate guarantees, so these assertions establish the result in each system during successful processing. [Transactions and idempotency](architecture.md#transactions-and-idempotency)
+
+### Run the Kafka scenarios
+
+```powershell
+.\mvnw.cmd "-Dit.test=KafkaTradingIT" test-compile failsafe:integration-test failsafe:verify
+```
+
+```bash
+./mvnw -Dit.test=KafkaTradingIT test-compile failsafe:integration-test failsafe:verify
+```
