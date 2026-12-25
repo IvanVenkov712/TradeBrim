@@ -59,6 +59,22 @@ public class Order {
     @Column(nullable = false)
     private Instant updatedAt;
 
-    public Order()
+    public Order(
+        UUID userId,
+        UUID portfolioId,
+        BigInteger quantity,
+        String asset,
+        OrderSide side,
+        OrderType type,
+        OrderState state
+    ) {
+        this.userId = userId;
+        this.portfolioId = portfolioId;
+        this.quantity = quantity;
+        this.asset = asset;
+        this.side = side;
+        this.type = type;
+        this.state = state;
+    }
 
 }
