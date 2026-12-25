@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigInteger;
 import java.util.UUID;
 
-public record Order(
+public record OrderDto(
     @NotNull
     UUID id,
 

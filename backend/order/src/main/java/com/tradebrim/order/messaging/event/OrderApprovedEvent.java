@@ -1,6 +1,6 @@
 package com.tradebrim.order.messaging.event;
 
-import com.tradebrim.order.dto.Order;
+import com.tradebrim.order.dto.OrderDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -15,7 +15,7 @@ import java.util.UUID;
  */
 public record OrderApprovedEvent(
     @NotNull UUID eventId,
-    @Valid Order order
+    @Valid OrderDto order
 ) implements OrderEvent {
 
     @Override
