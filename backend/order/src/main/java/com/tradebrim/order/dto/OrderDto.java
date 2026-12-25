@@ -1,5 +1,6 @@
 package com.tradebrim.order.dto;
 
+import com.tradebrim.order.domain.Order;
 import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.enums.OrderType;
@@ -35,4 +36,16 @@ public record OrderDto(
     @NotNull
     OrderState state
 ) {
+    public static OrderDto of(Order order) {
+        return new OrderDto(
+            order.getId(),
+            order.getUserId(),
+            order.getPortfolioId(),
+            order.getQuantity(),
+            order.getAsset(),
+            order.getSide(),
+            order.getType(),
+            order.getState()
+        );
+    }
 }
