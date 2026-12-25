@@ -1,10 +1,10 @@
 # Live Trading System
 
-A backend-focused trading platform for simulated order execution and portfolio management using replayed market data.
+A trading platform for simulated order execution and portfolio management using replayed market data.
 
 The project aims to model the lifecycle of a trade in a continuously running system, with a particular focus on service boundaries, asynchronous communication, concurrency, and data consistency.
 
-**Status:** In design and planning. The features described below represent the intended scope of the initial release.
+**Status:** Auth, Portfolio, Market Data services and the gateway are almost ready. The features described below represent the intended scope of the initial release.
 
 ## Overview
 
