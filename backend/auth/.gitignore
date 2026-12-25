@@ -33,6 +33,7 @@ build/
 .vscode/
 postman/.dependencies/
 
+### Secrets ###
 .env
 .env.*
 !.env.example

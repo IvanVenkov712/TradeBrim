@@ -34,4 +34,7 @@ build/
 
 ### Secrets ###
 .env
-*.pem
+.env.*
+!.env.example
+
+/keys/*.pem
