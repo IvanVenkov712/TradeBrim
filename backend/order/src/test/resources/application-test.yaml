@@ -1,0 +1,3 @@
+app:
+  jwt:
+    public-key-path: ${file:test_keys/public.pem}
