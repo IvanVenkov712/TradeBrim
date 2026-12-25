@@ -1,12 +1,10 @@
 package com.tradebrim.order.messaging.publisher;
 
 import com.tradebrim.order.messaging.event.Event;
-import com.tradebrim.order.messaging.event.PortfolioCashShortfallDetectedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 @RequiredArgsConstructor
@@ -38,32 +36,6 @@ public class KafkaEventPublisher implements EventPublisher {
         }
     }
 
-    /**
-     * Logs the cash shortfall and attempts Kafka delivery after the settlement commits.
-     *
-     * @param event the shortfall reported during BUY settlement
-     */
-    @TransactionalEventListener
-    public void publishCashShortfall(PortfolioCashShortfallDetectedEvent event) {
-        log.atWarn()
-            .addKeyValue("portfolioId", event.portfolioId())
-            .addKeyValue("orderId", event.orderId())
-            .addKeyValue("tradeId", event.tradeId())
-            .addKeyValue("cashBalance", event.cashBalance())
-            .addKeyValue("shortfallAmount", event.shortfallAmount())
-            .log("BUY settlement left a cash shortfall");
-
-        try {
-            kafkaTemplate.send(event.topic(), event.portfolioId().toString(), event)
-                .whenComplete((result, failure) -> {
-                    if (failure != null) {
-                        logCashShortfallPublishFailure(event, failure);
-                    }
-                });
-        } catch (RuntimeException failure) {
-            logCashShortfallPublishFailure(event, failure);
-        }
-    }
 
     private void logUnsuccessfulEventPublish(Event event, Throwable failure) {
         log.error(
@@ -75,9 +47,5 @@ public class KafkaEventPublisher implements EventPublisher {
         log.info(
             "Published event {}", event
         );
-    }
-
-    private void logCashShortfallPublishFailure(PortfolioCashShortfallDetectedEvent event, Throwable failure) {
-        log.error("Failed to publish cash shortfall event {} for trade {}", event.eventId(), event.tradeId(), failure);
     }
 }
