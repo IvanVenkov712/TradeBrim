@@ -1,13 +1,19 @@
 package com.tradebrim.order.repository;
 
 import com.tradebrim.order.domain.Order;
+import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
+import com.tradebrim.order.enums.OrderType;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigInteger;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
@@ -24,5 +30,22 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
         @Param("newState") OrderState newState
     );
 
+    Optional<Order> findByUserIdAndIdempotencyKey(UUID userId, UUID idempotencyKey);
 
+    @Modifying
+    @Query(value = """
+        INSERT INTO orders(user_id, portfolio_id, quantity, asset, side, type, state, idempotency_key)
+        VALUES (:userId, :portfolioId, :quantity, :asset, :side, :type, 'PENDING_APPROVAL', :idempotencyKey)
+        ON CONFLICT (user_id, idempotency_key) DO NOTHING
+        """, nativeQuery = true
+    )
+    int insertIfAbsent(
+        @Param("userId") UUID userId,
+        @Param("portfolioId") UUID portfolioId,
+        @Param("quantity") BigInteger quantity,
+        @Param("asset") String asset,
+        @Param("side") OrderSide side,
+        @Param("type") OrderType type,
+        @Param("idempotencyKey") UUID idempotencyKey
+    );
 }
