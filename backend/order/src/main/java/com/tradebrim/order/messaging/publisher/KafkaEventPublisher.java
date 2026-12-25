@@ -1,7 +1,7 @@
-package com.tradebrim.portfolio.messaging.publisher;
+package com.tradebrim.order.messaging.publisher;
 
-import com.tradebrim.portfolio.messaging.event.Event;
-import com.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent;
+import com.tradebrim.order.messaging.event.Event;
+import com.tradebrim.order.messaging.event.PortfolioCashShortfallDetectedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;

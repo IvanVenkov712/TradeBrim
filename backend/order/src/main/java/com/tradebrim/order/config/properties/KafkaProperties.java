@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.config.properties;
+package com.tradebrim.order.config.properties;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

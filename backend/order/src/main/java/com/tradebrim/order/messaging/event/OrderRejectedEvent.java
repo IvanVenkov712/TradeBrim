@@ -1,6 +1,6 @@
-package com.tradebrim.portfolio.messaging.event;
+package com.tradebrim.order.messaging.event;
 
-import com.tradebrim.portfolio.enums.OrderRejectionReason;
+import com.tradebrim.order.enums.OrderRejectionReason;
 import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;

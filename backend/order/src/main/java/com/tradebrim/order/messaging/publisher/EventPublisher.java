@@ -1,6 +1,6 @@
-package com.tradebrim.portfolio.messaging.publisher;
+package com.tradebrim.order.messaging.publisher;
 
-import com.tradebrim.portfolio.messaging.event.Event;
+import com.tradebrim.order.messaging.event.Event;
 
 public interface EventPublisher {
     void publish(Event event);

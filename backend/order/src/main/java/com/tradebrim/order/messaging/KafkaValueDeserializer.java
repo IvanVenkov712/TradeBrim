@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.messaging;
+package com.tradebrim.order.messaging;
 
 import org.springframework.kafka.support.JacksonMapperUtils;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;

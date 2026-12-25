@@ -1,6 +1,6 @@
-package com.tradebrim.portfolio.messaging.event;
+package com.tradebrim.order.messaging.event;
 
-import com.tradebrim.portfolio.dto.Trade;
+import com.tradebrim.order.dto.Trade;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 

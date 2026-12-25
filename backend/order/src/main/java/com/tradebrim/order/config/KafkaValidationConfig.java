@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.config;
+package com.tradebrim.order.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;

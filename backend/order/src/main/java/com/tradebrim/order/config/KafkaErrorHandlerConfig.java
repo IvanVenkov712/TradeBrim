@@ -1,6 +1,6 @@
-package com.tradebrim.portfolio.config;
+package com.tradebrim.order.config;
 
-import com.tradebrim.portfolio.config.properties.KafkaProperties;
+import com.tradebrim.order.config.properties.KafkaProperties;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

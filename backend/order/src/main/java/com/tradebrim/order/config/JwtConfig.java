@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.config;
+package com.tradebrim.order.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.messaging.event;
+package com.tradebrim.order.messaging.event;
 
 import java.util.UUID;
 

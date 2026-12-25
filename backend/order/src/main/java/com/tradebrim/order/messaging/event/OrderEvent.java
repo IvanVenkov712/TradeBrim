@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.messaging.event;
+package com.tradebrim.order.messaging.event;
 
 /**
  * An event on the shared {@code orders} topic, keyed by order ID.

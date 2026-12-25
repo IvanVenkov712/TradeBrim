@@ -1,4 +1,4 @@
-package com.tradebrim.portfolio.messaging.publisher;
+package com.tradebrim.order.messaging.publisher;
 
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
