@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -59,6 +60,11 @@ public class Order {
     @Column(nullable = false)
     private Instant updatedAt;
 
+
+    // @Version
+    // @Column(nullable = false)
+    // private Long version;
+
     public Order(
         UUID userId,
         UUID portfolioId,
@@ -76,5 +82,4 @@ public class Order {
         this.type = type;
         this.state = state;
     }
-
 }
