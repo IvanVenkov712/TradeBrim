@@ -4,8 +4,11 @@ import com.tradebrim.order.domain.Order;
 import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.enums.OrderType;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigInteger;
 import java.util.UUID;
@@ -19,6 +22,7 @@ public record CreateOrderRequest(
     BigInteger quantity,
 
     @NotNull
+    @Size(min = 1, max = 64)
     String asset,
 
     @NotNull
