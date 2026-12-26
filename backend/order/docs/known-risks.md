@@ -1,5 +1,11 @@
 # Known risks
 
+## Lost order creation event after a Kafka send failure
+
+Order creation submits `OrderCreatedEvent` to Kafka asynchronously while the PostgreSQL transaction is open. If the send fails asynchronously, the publisher logs the error and the order can still commit. A retry with the same `Idempotency-Key` returns the existing order without publishing another event. Portfolio can miss the order entirely, leaving it in `PENDING_APPROVAL`.
+
+The [Transactional Outbox](../README.md#outbox-events-planned) is planned for a later phase. It will save the order and its outbox event in the same PostgreSQL transaction. A relay will publish the stored event to Kafka and retry failed deliveries independently of HTTP retries. If delivery is repeated, consumers can deduplicate it using the same `eventId`.
+
 ## Stale order state after acquiring a write lock
 
 The risk arises when a caller loads an order into its JPA persistence context before calling a state transition method in the same context. `findByIdForUpdate` acquires a `PESSIMISTIC_WRITE` lock on the database row, but an already managed `Order` can retain its earlier state. If it still holds `PENDING_APPROVAL` after another transaction commits approval, `rejectOrder` can overwrite `PENDING_EXECUTION` with `REJECTED`.
