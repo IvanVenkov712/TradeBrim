@@ -108,17 +108,17 @@ public class OrderService {
     }
 
     @Transactional
-    public void setOrderApproved(UUID orderId) {
+    void setOrderApproved(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_APPROVAL, OrderState.PENDING_EXECUTION);
     }
 
     @Transactional
-    public void setOrderRejected(UUID orderId) {
+    void setOrderRejected(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_APPROVAL, OrderState.REJECTED);
     }
 
     @Transactional
-    public void setOrderExecuted(UUID orderId) {
+    void setOrderExecuted(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_EXECUTION, OrderState.EXECUTED);
     }
 
