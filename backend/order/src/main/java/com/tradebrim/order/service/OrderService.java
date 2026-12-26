@@ -78,9 +78,13 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<OrderResponse> search(OrderFilter filter, Pageable pageable) {
-
-        return orderRepository.findAll(OrderSpecifications.filter(filter), pageable)
+    public Page<OrderResponse> search(
+        UUID userId,
+        OrderFilter filter,
+        Pageable pageable
+    ) {
+        return orderRepository.findAll(
+            OrderSpecifications.filter(userId, filter), pageable)
             .map(OrderResponse::of);
     }
 
@@ -122,6 +126,12 @@ public class OrderService {
         transitionState(orderId, OrderState.PENDING_EXECUTION, OrderState.EXECUTED);
     }
 
+    /**
+     * Applies approval to the matching order. The order must enter the persistence context
+     * through the locking query or already be refreshed under the write lock.
+     *
+     * @see OrderRepository#findByIdForUpdate(UUID)
+     */
     @Transactional
     public void approveOrder(OrderDto orderDto) {
         Order order = orderRepository.findByIdForUpdate(orderDto.id()).orElseThrow(
@@ -133,6 +143,12 @@ public class OrderService {
         order.approve();
     }
 
+    /**
+     * Applies rejection to the order. The order must enter the persistence context through
+     * the locking query or already be refreshed under the write lock.
+     *
+     * @see OrderRepository#findByIdForUpdate(UUID)
+     */
     @Transactional
     public void rejectOrder(UUID orderId, OrderRejectionReason rejectionReason) {
         Order order = orderRepository.findByIdForUpdate(orderId).orElseThrow(
@@ -141,6 +157,12 @@ public class OrderService {
         order.reject(rejectionReason);
     }
 
+    /**
+     * Records or verifies a full execution. The order must enter the persistence context
+     * through the locking query or already be refreshed under the write lock.
+     *
+     * @see OrderRepository#findByIdForUpdate(UUID)
+     */
     @Transactional
     public void executeOrder(Trade trade) {
         Order order = orderRepository.findByIdForUpdate(trade.orderId()).orElseThrow(

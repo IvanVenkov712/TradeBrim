@@ -17,6 +17,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
+    /**
+     * Acquires a pessimistic write lock on the order row. An order already managed by the
+     * current persistence context can retain stale state. Use this query for the first load
+     * in a transaction, or refresh the managed order under the write lock before using its state.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Order o WHERE o.id = :orderId")
     Optional<Order> findByIdForUpdate(@Param("orderId") UUID orderId);
