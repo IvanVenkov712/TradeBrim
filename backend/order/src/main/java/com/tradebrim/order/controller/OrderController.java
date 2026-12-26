@@ -32,7 +32,7 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("create")
-    @PreAuthorize("hasRole(TRADER)")
+    @PreAuthorize("hasRole('TRADER')")
     public ResponseEntity<OrderResponse> createOrder(
         @AuthenticationPrincipal Jwt jwt,
         @RequestHeader("Idempotency-Key") UUID idempotencyKey,
@@ -45,7 +45,9 @@ public class OrderController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('TRADER')")
     public Page<OrderResponse> search(
+        @AuthenticationPrincipal Jwt jwt,
         @Valid @ModelAttribute OrderFilter filter,
         @PageableDefault(
             size = 20,
@@ -53,6 +55,7 @@ public class OrderController {
             direction = Sort.Direction.DESC
         ) Pageable pageable
     ) {
-        return orderService.search(filter, pageable);
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return orderService.search(userId, filter, pageable);
     }
 }
