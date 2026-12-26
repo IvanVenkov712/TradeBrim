@@ -11,7 +11,6 @@ import java.util.UUID;
 
 public record OrderFilter(
     UUID orderId,
-    UUID userId,
     BigInteger minQuantity,
     BigInteger maxQuantity,
     String asset,

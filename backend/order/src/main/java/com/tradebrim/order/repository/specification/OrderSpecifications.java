@@ -8,16 +8,17 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 public class OrderSpecifications {
-    public static Specification<Order> filter(OrderFilter filter) {
+    public static Specification<Order> filter(UUID userId, OrderFilter filter) {
         return ((root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (filter.orderId() != null) {
                 predicates.add(cb.equal(root.get("id"), filter.orderId()));
             }
-            if (filter.userId() != null) {
-                predicates.add(cb.equal(root.get("userId"), filter.userId()));
+            if (userId != null) {
+                predicates.add(cb.equal(root.get("userId"), userId));
             }
             if (filter.minQuantity() != null) {
                 predicates.add(cb.ge(root.get("quantity"), filter.minQuantity()));
