@@ -12,6 +12,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,12 +32,15 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("create")
+    @PreAuthorize("hasRole(TRADER)")
     public ResponseEntity<OrderResponse> createOrder(
+        @AuthenticationPrincipal Jwt jwt,
         @RequestHeader("Idempotency-Key") UUID idempotencyKey,
         @Valid @RequestBody CreateOrderRequest request
     ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
         return ResponseEntity.ok(
-            orderService.createOrder(request, idempotencyKey)
+            orderService.createOrder(userId, idempotencyKey, request)
         );
     }
 

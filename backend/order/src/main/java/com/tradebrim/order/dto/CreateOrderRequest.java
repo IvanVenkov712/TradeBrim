@@ -12,9 +12,6 @@ import java.util.UUID;
 
 public record CreateOrderRequest(
     @NotNull
-    UUID userId,
-
-    @NotNull
     UUID portfolioId,
 
     @Positive
@@ -31,7 +28,7 @@ public record CreateOrderRequest(
     OrderType type
 
 ) {
-    public Order toOrder() {
+    public Order toOrder(UUID userId) {
         return new Order(
             userId,
             portfolioId,

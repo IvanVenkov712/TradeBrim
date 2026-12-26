@@ -27,11 +27,13 @@ public class OrderService {
     private final EventPublisher eventPublisher;
 
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request, UUID idempotencyKey) {
-        boolean created = insertIfAbsent(request, idempotencyKey);
+    public OrderResponse createOrder(
+        UUID userId, UUID idempotencyKey, CreateOrderRequest request
+    ) {
+        boolean created = insertIfAbsent(userId, idempotencyKey, request);
 
         Order order = orderRepository
-            .findByUserIdAndIdempotencyKey(request.userId(), idempotencyKey)
+            .findByUserIdAndIdempotencyKey(userId, idempotencyKey)
             .orElseThrow();
 
         if (created) {
@@ -39,17 +41,15 @@ public class OrderService {
                 new OrderCreatedEvent(UUID.randomUUID(), OrderDto.of(order))
             );
         } else if (!matchesRequest(order, request)) {
-            throw new IdempotencyConflictException(
-                "Conflicting orders for the same operation"
-            );
+            throw new IdempotencyConflictException("Conflicting orders for the same operation");
         }
         return OrderResponse.of(order);
     }
 
     @Transactional
-    boolean insertIfAbsent(CreateOrderRequest request, UUID idempotencyKey) {
+    boolean insertIfAbsent(UUID userId, UUID idempotencyKey, CreateOrderRequest request) {
         return orderRepository.insertIfAbsent(
-            request.userId(),
+            userId,
             request.portfolioId(),
             request.quantity(),
             request.asset(),
@@ -63,8 +63,7 @@ public class OrderService {
         Order order,
         CreateOrderRequest request
     ) {
-        return order.getUserId().equals(request.userId())
-            && order.getPortfolioId().equals(request.portfolioId())
+        return order.getPortfolioId().equals(request.portfolioId())
             && order.getQuantity().equals(request.quantity())
             && order.getAsset().equals(request.asset())
             && order.getSide() == request.side()
