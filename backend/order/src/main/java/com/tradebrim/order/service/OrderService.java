@@ -28,24 +28,22 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request, UUID idempotencyKey) {
-        Order order = request.toOrder();
-        order.setIdempotencyKey(idempotencyKey);
+        boolean created = insertIfAbsent(request, idempotencyKey);
 
-        if (insertIfAbsent(request, idempotencyKey)) {
-            eventPublisher.publish(
-                new OrderCreatedEvent(UUID.randomUUID(), OrderDto.of(order))
-            );
-            return OrderResponse.of(order);
-        }
-
-        Order existing = orderRepository
+        Order order = orderRepository
             .findByUserIdAndIdempotencyKey(request.userId(), idempotencyKey)
             .orElseThrow();
 
-        if (!matchesRequest(existing, request)) {
-            throw new IdempotencyConflictException("Conflicting orders for the same operation");
+        if (created) {
+            eventPublisher.publish(
+                new OrderCreatedEvent(UUID.randomUUID(), OrderDto.of(order))
+            );
+        } else if (!matchesRequest(order, request)) {
+            throw new IdempotencyConflictException(
+                "Conflicting orders for the same operation"
+            );
         }
-        return OrderResponse.of(existing);
+        return OrderResponse.of(order);
     }
 
     @Transactional
