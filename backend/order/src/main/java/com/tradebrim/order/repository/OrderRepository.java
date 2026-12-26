@@ -1,9 +1,7 @@
 package com.tradebrim.order.repository;
 
 import com.tradebrim.order.domain.Order;
-import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
-import com.tradebrim.order.enums.OrderType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -53,8 +51,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
         @Param("portfolioId") UUID portfolioId,
         @Param("quantity") BigInteger quantity,
         @Param("asset") String asset,
-        @Param("side") OrderSide side,
-        @Param("type") OrderType type,
+        @Param("side") String side,
+        @Param("type") String type,
         @Param("idempotencyKey") UUID idempotencyKey
     );
 }

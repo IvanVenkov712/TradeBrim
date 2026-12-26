@@ -60,8 +60,8 @@ public class OrderService {
             request.portfolioId(),
             request.quantity(),
             request.asset(),
-            request.side(),
-            request.type(),
+            request.side().name(),
+            request.type().name(),
             idempotencyKey
         ) > 0;
     }
