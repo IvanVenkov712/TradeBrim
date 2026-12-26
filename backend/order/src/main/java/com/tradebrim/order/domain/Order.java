@@ -1,5 +1,6 @@
 package com.tradebrim.order.domain;
 
+import com.tradebrim.order.enums.OrderRejectionReason;
 import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.enums.OrderType;
@@ -57,7 +58,13 @@ public class Order {
     private OrderType type;
 
     @Enumerated(EnumType.STRING)
+    @Setter
     private OrderState state;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = true)
+    @Setter
+    private OrderRejectionReason rejectionReason;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

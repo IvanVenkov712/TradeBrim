@@ -7,9 +7,11 @@ import com.tradebrim.order.dto.OrderDto;
 import com.tradebrim.order.dto.OrderFilter;
 import com.tradebrim.order.dto.OrderResponse;
 import com.tradebrim.order.dto.Trade;
+import com.tradebrim.order.enums.OrderRejectionReason;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.exception.IdempotencyConflictException;
 import com.tradebrim.order.exception.InvalidStateTransitionException;
+import com.tradebrim.order.exception.OrderMismatchException;
 import com.tradebrim.order.exception.OrderNotFoundException;
 import com.tradebrim.order.messaging.event.OrderCreatedEvent;
 import com.tradebrim.order.messaging.publisher.EventPublisher;
@@ -121,6 +123,32 @@ public class OrderService {
     }
 
     @Transactional
+    public void approveOrder(OrderDto orderDto) {
+        Order order = orderRepository.findByIdForUpdate(orderDto.id()).orElseThrow(
+            () -> new OrderNotFoundException("Order was not found")
+        );
+        if (!matchesOrder(order, orderDto)) {
+            throw new OrderMismatchException("Order did not match with existing.");
+        }
+        if (order.getState() != OrderState.PENDING_APPROVAL) {
+            throw new IllegalStateException("Order is not pending approval");
+        }
+        order.setState(OrderState.PENDING_EXECUTION);
+    }
+
+    @Transactional
+    public void rejectOrder(UUID orderId, OrderRejectionReason rejectionReason) {
+        Order order = orderRepository.findByIdForUpdate(orderId).orElseThrow(
+            () -> new OrderNotFoundException("Order was not found")
+        );
+        if (order.getState() != OrderState.PENDING_APPROVAL) {
+            throw new IllegalStateException("Order is not pending approval");
+        }
+        order.setRejectionReason(rejectionReason);
+        order.setState(OrderState.REJECTED);
+    }
+
+    @Transactional
     public void executeOrder(Trade trade) {
         Order order = orderRepository.findByIdForUpdate(trade.orderId()).orElseThrow(
             () -> new OrderNotFoundException("Order was not found")
@@ -132,19 +160,17 @@ public class OrderService {
         if (!matchesOrder(order, trade)) {
             throw new IdempotencyConflictException("Trade does not match the order");
         }
-
         if (state == OrderState.EXECUTED) {
             verifyRecordedExecution(trade);
             return;
         }
-
         int inserted = orderExecutionRepository.insertIfAbsent(
             trade.tradeId(), trade.orderId(), trade.executionPrice(), trade.executionQuantity()
         );
         if (inserted == 0) {
             verifyRecordedExecution(trade);
         }
-        setOrderExecuted(trade.orderId());
+        order.setState(OrderState.EXECUTED);
     }
 
     private boolean matchesOrder(Order order, Trade trade) {
@@ -154,6 +180,15 @@ public class OrderService {
             && order.getSide() == trade.side()
             && order.getQuantity().equals(trade.orderQuantity())
             && order.getQuantity().equals(trade.executionQuantity());
+    }
+
+    private boolean matchesOrder(Order order, OrderDto orderDto) {
+        return order.getUserId().equals(orderDto.userId())
+            && order.getPortfolioId().equals(orderDto.portfolioId())
+            && order.getAsset().equals(orderDto.asset())
+            && order.getSide() == orderDto.side()
+            && order.getQuantity().equals(orderDto.quantity())
+            && order.getType().equals(orderDto.type());
     }
 
     private void verifyRecordedExecution(Trade trade) {
