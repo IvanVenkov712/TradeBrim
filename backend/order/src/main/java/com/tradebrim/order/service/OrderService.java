@@ -1,6 +1,7 @@
 package com.tradebrim.order.service;
 
 import com.tradebrim.order.domain.Order;
+import com.tradebrim.order.domain.OrderExecution;
 import com.tradebrim.order.dto.CreateOrderRequest;
 import com.tradebrim.order.dto.OrderDto;
 import com.tradebrim.order.dto.OrderFilter;
@@ -8,6 +9,7 @@ import com.tradebrim.order.dto.OrderResponse;
 import com.tradebrim.order.dto.Trade;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.exception.IdempotencyConflictException;
+import com.tradebrim.order.exception.InvalidStateTransitionException;
 import com.tradebrim.order.exception.OrderNotFoundException;
 import com.tradebrim.order.messaging.event.OrderCreatedEvent;
 import com.tradebrim.order.messaging.publisher.EventPublisher;
@@ -120,6 +122,48 @@ public class OrderService {
 
     @Transactional
     public void executeOrder(Trade trade) {
+        Order order = orderRepository.findByIdForUpdate(trade.orderId()).orElseThrow(
+            () -> new OrderNotFoundException("Order was not found")
+        );
+        OrderState state = order.getState();
+        if (state != OrderState.PENDING_EXECUTION && state != OrderState.EXECUTED) {
+            throw new InvalidStateTransitionException("Order cannot be executed from state " + state);
+        }
+        if (!matchesOrder(order, trade)) {
+            throw new IdempotencyConflictException("Trade does not match the order");
+        }
 
+        if (state == OrderState.EXECUTED) {
+            verifyRecordedExecution(trade);
+            return;
+        }
+
+        int inserted = orderExecutionRepository.insertIfAbsent(
+            trade.tradeId(), trade.orderId(), trade.executionPrice(), trade.executionQuantity()
+        );
+        if (inserted == 0) {
+            verifyRecordedExecution(trade);
+        }
+        setOrderExecuted(trade.orderId());
+    }
+
+    private boolean matchesOrder(Order order, Trade trade) {
+        return order.getUserId().equals(trade.userId())
+            && order.getPortfolioId().equals(trade.portfolioId())
+            && order.getAsset().equals(trade.asset())
+            && order.getSide() == trade.side()
+            && order.getQuantity().equals(trade.orderQuantity())
+            && order.getQuantity().equals(trade.executionQuantity());
+    }
+
+    private void verifyRecordedExecution(Trade trade) {
+        OrderExecution execution = orderExecutionRepository.findById(trade.tradeId()).orElseThrow(
+            () -> new IdempotencyConflictException("No recorded execution for trade " + trade.tradeId())
+        );
+        if (!execution.getOrder().getId().equals(trade.orderId())
+            || !execution.getExecutionQuantity().equals(trade.executionQuantity())
+            || execution.getExecutionPrice().compareTo(trade.executionPrice()) != 0) {
+            throw new IdempotencyConflictException("Trade does not match the recorded execution");
+        }
     }
 }

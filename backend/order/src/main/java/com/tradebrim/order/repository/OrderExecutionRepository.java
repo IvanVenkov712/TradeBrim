@@ -4,7 +4,6 @@ import com.tradebrim.order.domain.OrderExecution;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
@@ -14,12 +13,13 @@ import java.util.UUID;
 public interface OrderExecutionRepository extends JpaRepository<OrderExecution, UUID> {
     @Modifying
     @NativeQuery(value = """
-        INSERT INTO order_executions (trade_id, order_id, execution_price, execution_quantity)
+        INSERT INTO order_executions (trade_id, order_id, execution_price, execution_quantity, processed_at)
         VALUES (
             :tradeId,
             :orderId,
-            :executionPrice
-            :executionQuantity
+            :executionPrice,
+            :executionQuantity,
+            CURRENT_TIMESTAMP
         )
         ON CONFLICT (trade_id) DO NOTHING
         """
