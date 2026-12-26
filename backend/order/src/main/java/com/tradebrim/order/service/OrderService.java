@@ -5,11 +5,13 @@ import com.tradebrim.order.dto.CreateOrderRequest;
 import com.tradebrim.order.dto.OrderDto;
 import com.tradebrim.order.dto.OrderFilter;
 import com.tradebrim.order.dto.OrderResponse;
+import com.tradebrim.order.dto.Trade;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.exception.IdempotencyConflictException;
 import com.tradebrim.order.exception.OrderNotFoundException;
 import com.tradebrim.order.messaging.event.OrderCreatedEvent;
 import com.tradebrim.order.messaging.publisher.EventPublisher;
+import com.tradebrim.order.repository.OrderExecutionRepository;
 import com.tradebrim.order.repository.OrderRepository;
 import com.tradebrim.order.repository.specification.OrderSpecifications;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
     private final OrderRepository orderRepository;
+    private final OrderExecutionRepository orderExecutionRepository;
     private final EventPublisher eventPublisher;
 
     @Transactional
@@ -101,17 +104,22 @@ public class OrderService {
     }
 
     @Transactional
-    public void approveOrder(UUID orderId) {
+    public void setOrderApproved(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_APPROVAL, OrderState.PENDING_EXECUTION);
     }
 
     @Transactional
-    public void rejectOrder(UUID orderId) {
+    public void setOrderRejected(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_APPROVAL, OrderState.REJECTED);
     }
 
     @Transactional
-    public void executeOrder(UUID orderId) {
+    public void setOrderExecuted(UUID orderId) {
         transitionState(orderId, OrderState.PENDING_EXECUTION, OrderState.EXECUTED);
+    }
+
+    @Transactional
+    public void executeOrder(Trade trade) {
+
     }
 }
