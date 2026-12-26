@@ -51,7 +51,7 @@ public class OrderSpecifications {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("updatedAt"), filter.updatedAfter()));
             }
             if (filter.updatedBefore() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("updatedAt"), filter.updatedBefore()));
+                predicates.add(cb.lessThanOrEqualTo(root.get("updatedAt"), filter.updatedBefore()));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
 
