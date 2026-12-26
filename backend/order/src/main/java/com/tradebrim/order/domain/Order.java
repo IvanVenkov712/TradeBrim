@@ -4,6 +4,7 @@ import com.tradebrim.order.enums.OrderRejectionReason;
 import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.enums.OrderType;
+import com.tradebrim.order.exception.IdempotencyConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -81,6 +82,33 @@ public class Order {
     // @Version
     // @Column(nullable = false)
     // private Long version;
+
+    public void approve() {
+        if (state == OrderState.PENDING_EXECUTION || state == OrderState.EXECUTED) {
+            return;
+        }
+
+        if (state != OrderState.PENDING_APPROVAL) {
+            throw new IllegalStateException("Order is not pending approval");
+        }
+
+        state = OrderState.PENDING_EXECUTION;
+    }
+
+    public void reject(OrderRejectionReason rejectionReason) {
+        if (state == OrderState.REJECTED) {
+            if (this.rejectionReason != rejectionReason) {
+                throw new IdempotencyConflictException("The given rejection reason does not match the previous");
+            }
+            return;
+        }
+        if (state != OrderState.PENDING_APPROVAL) {
+            throw new IllegalStateException("Order is not pending approval");
+        }
+        this.rejectionReason = rejectionReason;
+        state = OrderState.REJECTED;
+    }
+
 
     public Order(
         UUID userId,

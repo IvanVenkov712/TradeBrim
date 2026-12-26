@@ -130,14 +130,7 @@ public class OrderService {
         if (!matchesOrder(order, orderDto)) {
             throw new OrderMismatchException("Order did not match with existing.");
         }
-        OrderState state = order.getState();
-        if (state == OrderState.PENDING_EXECUTION || state == OrderState.EXECUTED) {
-            return;
-        }
-        if (state != OrderState.PENDING_APPROVAL) {
-            throw new IllegalStateException("Order is not pending approval");
-        }
-        order.setState(OrderState.PENDING_EXECUTION);
+        order.approve();
     }
 
     @Transactional
@@ -145,18 +138,7 @@ public class OrderService {
         Order order = orderRepository.findByIdForUpdate(orderId).orElseThrow(
             () -> new OrderNotFoundException("Order was not found")
         );
-        OrderState state = order.getState();
-        if (state == OrderState.REJECTED) {
-            if (order.getRejectionReason() != rejectionReason) {
-                throw new IdempotencyConflictException("The given rejection reason does not match the previous");
-            }
-            return;
-        }
-        if (state != OrderState.PENDING_APPROVAL) {
-            throw new IllegalStateException("Order is not pending approval");
-        }
-        order.setRejectionReason(rejectionReason);
-        order.setState(OrderState.REJECTED);
+        order.reject(rejectionReason);
     }
 
     @Transactional
