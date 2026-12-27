@@ -32,13 +32,13 @@ Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, or
 
 ### 2. Idempotency and transactions
 
-Run the database scenarios below against PostgreSQL with the production Liquibase migrations. The unit tests cover the service decisions for redelivery, reapproval, and conflicting approvals.
+These scenarios are automated in `ExecutionPostgresTests`. The suite runs the approval service against PostgreSQL with the production Liquibase migrations and replaces the Kafka publisher with a mock to verify publication calls. The concurrent cases wait for PostgreSQL to report that one transaction is blocked by the other before allowing the first transaction to commit.
 
 | Scenario | Steps | Expected result |
 | --- | --- | --- |
 | Event redelivery | Execute an order, change its market price, and deliver the exact same approval with the same `eventId`. | One processed-event row and one trade remain. Trade ID, price, and quantity match the original execution. Only the original execution event is published. |
 | Reapproval | After the price changes, send an equivalent approval for the same `orderId` with a new `eventId`. | Both event IDs are registered. One trade remains with the original ID, price, and quantity. Only the original execution event is published. |
-| Conflicting approval | Send a new `eventId` for an executed order, changing the approved quantity from 7 to 8. Repeat with other immutable fields using fresh event IDs. | A supported approval with conflicting order data raises `IdempotencyConflictException`. The conflicting event ID has no successful processing record. The original trade stays intact and no second execution event is published. [Documented event ID reuse behavior](known-risks.md#reuse-of-an-event-id-for-a-different-order-approval) |
+| Conflicting approval | Send a new `eventId` for an executed order, changing the approved quantity from 7 to 8. | A supported approval with conflicting order data raises `IdempotencyConflictException`. The conflicting event ID has no successful processing record. The original trade stays intact and no second execution event is published. [Documented event ID reuse behavior](known-risks.md#reuse-of-an-event-id-for-a-different-order-approval) |
 | Concurrent approvals | Start two calls to the approval service in separate transactions for the same order. Repeat with the same event ID and with distinct event IDs. Keep the approved order data identical. | After both transactions finish, the order has one approved order row, one trade, and one execution publication. Each distinct event ID is registered once. |
 | Rollback and retry | Inject a synchronous failure after the trade is saved in the service and before any Kafka send. Once the failed transaction ends, restore the publisher and retry the same approval. | The failed attempt leaves no committed processed-event, approved order, or trade row and no execution event. The retry commits one trade and one processed-event row and publishes one execution event. |
 
@@ -61,7 +61,7 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 
 ## Running the tests
 
-Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup and Kafka tests require a running Docker-compatible container runtime.
+Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup, Kafka, and PostgreSQL integration tests require a running Docker-compatible container runtime.
 
 | Check | PowerShell | macOS or Linux |
 | --- | --- | --- |
@@ -69,6 +69,7 @@ Run the Maven Wrapper from the Execution Service directory with Java 21 or later
 | Current Surefire suite | `.\mvnw.cmd test` | `./mvnw test` |
 | Startup check only | `.\mvnw.cmd "-Dtest=ExecutionApplicationTests" test` | `./mvnw -Dtest=ExecutionApplicationTests test` |
 | Execution scenarios | `.\mvnw.cmd "-Dtest=ExecutionKafkaTests" test` | `./mvnw -Dtest=ExecutionKafkaTests test` |
+| PostgreSQL transaction scenarios | `.\mvnw.cmd "-Dtest=ExecutionPostgresTests" test` | `./mvnw -Dtest=ExecutionPostgresTests test` |
 
 Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) · [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
@@ -82,8 +83,9 @@ The startup test activates the `test` profile, which loads the public key from `
 | `OrderExecutionEventServiceTest` | Event ID registration before execution, suppression of redelivered events, forwarding of approvals with distinct event IDs, and propagation of execution failures. |
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
+| `ExecutionPostgresTests` | Committed state for redelivered and equivalent approvals, conflicting approvals, competing transactions with matching or distinct event IDs, and rollback of flushed changes followed by successful retry. |
 
-Database integration checks for idempotency and rollback, retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
+Retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies PostgreSQL and Kafka for the startup and Kafka tests, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
 ## Verification responsibilities
 
