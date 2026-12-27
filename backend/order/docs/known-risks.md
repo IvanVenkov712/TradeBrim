@@ -18,6 +18,6 @@ When adding a caller, use the locking query for the first load in the transactio
 
 ## Reuse of an event ID for a different event
 
-The event contract assigns each `eventId` to one immutable event across all producers and event types consumed by this service. Redelivery of that event with the same ID is safe. The consumer records only the ID in `processed_events` and skips subsequent deliveries of that ID before checking the payload.
+The event contract assigns each `eventId` to one immutable event across all producers and event types consumed by this service. Redelivery of that event with the same ID is safe. The listener decodes and validates each delivery. The consumer records only the ID in `processed_events` and skips the checks against stored order and trade data for an already processed ID.
 
-If a producer reuses a processed ID for a different event, for example after a producer bug or an incorrect replay that changes the payload, the consumer silently skips it. A legitimate order transition can be missed, or a conflict in the order data, rejection reason, or trade ID can go undetected. This risk depends on a violation of the event identity contract.
+If a producer reuses a processed ID for a different event that passes payload validation, the consumer silently skips it. A legitimate order transition can be missed, or a conflict in the order data, rejection reason, or trade ID can go undetected. This risk depends on a violation of the event identity contract.

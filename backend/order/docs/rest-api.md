@@ -8,7 +8,7 @@ All order endpoints require `Authorization: Bearer <token>` and the `TRADER` rol
 
 ## Create an order
 
-`POST /orders/create` requires `Content-Type: application/json` and an `Idempotency-Key` header containing a UUID. Generate a new key for each new order intent and reuse it for retries of that intent.
+`POST /orders/create` requires `Content-Type: application/json` and an `Idempotency-Key` header containing a UUID. Set `ORDER_KEY` to a new UUID for each new order and reuse that value when retrying the same order.
 
 | Required field | Value |
 | --- | --- |
@@ -22,7 +22,7 @@ All order endpoints require `Authorization: Bearer <token>` and the `TRADER` rol
 curl -i 'http://localhost:8080/orders/create' \
   -H "Authorization: Bearer $ORDER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: 6fe6fc80-a8c0-491b-94df-83be3c29192f' \
+  -H "Idempotency-Key: $ORDER_KEY" \
   -d '{
     "portfolioId": "1ceff0fb-fce0-4b46-9df5-86363cf67fea",
     "quantity": 2,
@@ -59,10 +59,10 @@ Change `quantity` from `2` to `3` while keeping the trader and header unchanged.
 
 ## Get an order by ID
 
-`GET /orders/{orderId}` takes the order UUID from the path. Use the `id` from a create or search response.
+`GET /orders/{orderId}` takes the order UUID from the path. Set `ORDER_ID` to the `id` from a create or search response.
 
 ```bash
-curl -i 'http://localhost:8080/orders/b146d338-0276-4442-93a7-b94ca638cae8' \
+curl -i "http://localhost:8080/orders/$ORDER_ID" \
   -H "Authorization: Bearer $ORDER_TOKEN"
 ```
 

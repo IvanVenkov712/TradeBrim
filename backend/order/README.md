@@ -36,7 +36,7 @@ stateDiagram-v2
 Liquibase manages the `orders`, `processed_events`, and `order_executions` tables. The last table stores the trade ID, order ID, execution price, and execution quantity for a recorded full execution.
 
 - **HTTP idempotency.** PostgreSQL enforces uniqueness on `(user_id, idempotency_key)`. An equivalent retry returns the existing order in its current state. Changed request fields under the same key for the same user result in HTTP `409`.
-- **Event idempotency.** The consumer records each new `eventId` in the same PostgreSQL transaction as the resulting changes. Processing failures roll back both. Delivery of a processed ID skips the payload. For a different event ID, the service checks repeated approvals, rejections, and executions against the stored order and execution data.
+- **Event idempotency.** After decoding and validation, the consumer records each new `eventId` in the same PostgreSQL transaction as the resulting changes. Processing failures roll back both. An already processed ID skips the business checks and database updates. For a different event ID, the service checks repeated approvals, rejections, and executions against the stored order and execution data.
 - **Concurrent updates.** Event-driven state transitions acquire a write lock on the order row. The order also has a JPA version field to guard against stale writes.
 - **Kafka.** The service publishes order creation to `orders` and consumes approval, rejection, and execution from the same topic in group `order-service`. The consumer error handler can retry failed records and route them to `orders.order.DLT`.
 

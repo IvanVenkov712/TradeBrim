@@ -17,7 +17,7 @@ Portfolio can report `PORTFOLIO_NOT_FOUND`, `UNSUPPORTED_ORDER_TYPE`, `UNKNOWN_M
 
 ## Repeated and conflicting events
 
-A repeated `eventId` is skipped before checking the payload. The table describes behavior when an event arrives with a new ID, including events that report the same business outcome.
+The listener first decodes and validates the message. An already processed `eventId` skips the business checks against stored data and any further updates. The table describes what happens for a new ID, including events that report the same business outcome.
 
 | Event | Safe repeat under a new ID | Conflicts and invalid transitions |
 | --- | --- | --- |
