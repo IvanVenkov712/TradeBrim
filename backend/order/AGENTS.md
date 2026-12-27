@@ -17,11 +17,14 @@
 - Record processed events and their resulting database changes within the same transaction. Roll back on unexpected processing failures.
 - Do not implement partial fills, cancellation, Limit/Stop orders, or Transactional Outbox unless explicitly requested.
 
-## Testing
+## Testing and verification
 
 - **Do not create or add tests unless explicitly requested by the user.**
 - Do not modify existing tests merely to make them pass. Ask before changing their intended behavior.
-- Running existing tests and compilation checks is allowed. Report relevant failures and potential gaps.
+- Run the existing tests relevant to the change. When the user requests tests, cover the changed behavior at the appropriate layer, especially order state transitions, HTTP and event idempotency, conflicting events, concurrent updates, and transaction rollback.
+- Use `*Test.java` for regular Surefire tests and keep new tests in that suite independent of external infrastructure. Use `*IT.java` for tests that require heavier infrastructure and run them with Failsafe. Prefer PostgreSQL Testcontainers for database-specific behavior and concurrency.
+- Place component tests in the corresponding packages under `src/test/java/com/tradebrim/order`. Place scenarios spanning components in `integration` and shared test helpers, fixtures, and configuration in `support`.
+- Use the Maven Wrapper with Java 21. See [Testing](docs/testing.md) for commands, infrastructure requirements, current coverage, and the scenarios owned by this service. Report which checks ran, failures, tests left unrun, and relevant coverage gaps.
 
 ## Communication
 

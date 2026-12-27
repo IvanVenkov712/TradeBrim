@@ -1,0 +1,67 @@
+# Order Management Service testing
+
+## Test organization
+
+Place tests under `src/test/java/com/tradebrim/order`. The package reflects the scope of the test, and the class suffix selects the Maven runner.
+
+| Package | What belongs there |
+| --- | --- |
+| `controller`, `dto`, `domain`, `service`, `repository`, `messaging/handler`, `messaging/publisher` | Tests focused on the corresponding component or layer. A repository test that requires PostgreSQL stays in `repository` and uses the `IT` suffix. |
+| `integration` | Scenarios that exercise several components together, such as a service transition against PostgreSQL or a Kafka event processed through the application listener. |
+| `support` | Shared fixtures, data factories, configuration, and test launchers. Keep configuration used by a single test close to that test. |
+
+Use `*Test.java` for regular development tests. Keep new tests in this suite independent of Docker, PostgreSQL, Kafka, and a running Auth Service. Use `*IT.java` for tests that need heavier infrastructure. The existing `OrderApplicationTests` is a Surefire exception. It and the existing shared Testcontainers configuration and launcher currently live in the root test package.
+
+## Running the tests
+
+Run the Maven Wrapper from the Order Service directory with Java 21.
+
+| Suite | PowerShell | macOS or Linux |
+| --- | --- | --- |
+| Surefire | `.\mvnw.cmd test` | `./mvnw test` |
+| Failsafe only | `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify` | `./mvnw test-compile failsafe:integration-test failsafe:verify` |
+| Both suites | `.\mvnw.cmd verify` | `./mvnw verify` |
+
+Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to select a Failsafe class. Quote these arguments in PowerShell. Maven writes reports to `target/surefire-reports` and `target/failsafe-reports`.
+
+The existing tests require a running Docker-compatible container runtime. `OrderStateTransitionIT` starts PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
+
+Run the PostgreSQL state-transition scenario on its own with:
+
+```powershell
+.\mvnw.cmd "-Dit.test=OrderStateTransitionIT" test-compile failsafe:integration-test failsafe:verify
+```
+
+```bash
+./mvnw -Dit.test=OrderStateTransitionIT test-compile failsafe:integration-test failsafe:verify
+```
+
+## Existing coverage
+
+| Test | What it verifies |
+| --- | --- |
+| `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
+| `OrderStateTransitionIT` | A transaction that already loaded a pending order cannot reject it after a separate transaction commits approval. The stale write raises an optimistic locking failure, and the saved order remains `PENDING_EXECUTION` without a rejection reason. |
+
+`OrderStateTransitionIT` uses a JPA slice, PostgreSQL Testcontainers, and a mocked `EventPublisher`. Hibernate creates its schema with Liquibase disabled. Use tests that apply production Liquibase migrations when verifying migration or constraint behavior.
+
+## What Order Service tests own
+
+Select scenarios relevant to the change when the user requests tests. The table describes the intended checks, including scenarios beyond the existing coverage.
+
+| Area | Scenarios and expected results |
+| --- | --- |
+| REST API and authorization | Check request validation, including the `Idempotency-Key` header, JWT subject propagation, authentication and the `TRADER` role. Verify that search returns only the authenticated user's orders and honors filters, sorting, and pagination. Use a Spring MVC slice with security filters for HTTP and authorization behavior. |
+| Order creation and HTTP idempotency | A valid request creates a `PENDING_APPROVAL` order and submits one `OrderCreatedEvent`. Retrying the same request for the same user and key returns the stored order without another publish. Changed data with the same user and key is a conflict. A different user can reuse the key. Concurrent requests for the same user and key create at most one order. |
+| Order lifecycle | Check approval and rejection from `PENDING_APPROVAL` and full execution from `PENDING_EXECUTION`. Verify the stored rejection reason or execution data. Exercise premature events, invalid transitions, and conflicting updates to terminal orders. |
+| Event idempotency and conflicts | Redelivery of the same event ID does not apply the transition twice. Check semantically identical repeats with distinct event IDs, including the same trade ID. Verify that conflicting order data, rejection reasons, or trade identifiers are detected and that saved order and execution data are preserved. |
+| Persistence, concurrency, and rollback | Exercise PostgreSQL constraints, conflict-safe inserts, and locking with real PostgreSQL. Use separate transactions for competing operations and reload the committed state before asserting. After an unexpected event-processing failure, verify that both the processed-event record and the event's database changes roll back and that retrying the same event remains safe. |
+| Kafka and event contracts | Use focused handler tests for routing or validation. For broker behavior, run the real serializer, listeners, and publisher against Kafka Testcontainers. Observe outgoing records through a separate consumer group and verify committed PostgreSQL state independently. Each assertion covers its own system. [Known risks](known-risks.md#lost-order-creation-event-after-a-kafka-send-failure) |
+
+Use Portfolio approval and rejection events as inputs to Order Service scenarios. Portfolio Service owns tests for resource availability, reservations, balances, positions, and settlement. Order Execution Service owns tests for trade creation and the calculation of execution price and quantity.
+
+## Verification responsibilities
+
+- Add tests only when the user explicitly requests them. Ask before changing the intended behavior of an existing test.
+- Run existing tests that exercise the affected behavior and use the smallest suite that verifies it. Use both suites when the change affects both regular and integration coverage.
+- Report the commands run, relevant failures, and any tests that could not run. Identify behavior that remains unverified, including infrastructure checks when a test uses a mock at that boundary.
