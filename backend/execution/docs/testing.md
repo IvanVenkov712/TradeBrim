@@ -28,7 +28,7 @@ Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, or
 | Old available price | Store a price with an old source timestamp and submit a market approval for that asset. | The trade executes at the stored price and produces an execution event. | Existing |
 | Missing price | Submit a market approval for an asset with no price. | Processing raises `PriceNotFoundException`. The approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
 | Unsupported order type | Submit a `LIMIT` approval for an asset with a stored price. | Processing fails and the approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
-| Kafka retry policy | Trigger a retryable listener failure and observe delivery attempts and the terminal record. | Retries follow the active profile's backoff and attempt limit. The terminal dead-letter record preserves the original key and partition and includes the failure cause. | Planned. Existing failure scenarios cover the dead-letter outcome. |
+| Kafka retry policy | Submit a market approval for an asset with no price on a nonzero orders partition and observe failed deliveries. | One initial delivery is followed by the configured number of retries, with at least the configured backoff between attempts within timer tolerance. After the retries, the dead-letter record preserves the approval, key, and source topic, partition, and offset, and includes the failure cause. | Existing |
 
 ### 2. Idempotency and transactions
 
@@ -51,7 +51,7 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 | Authentication and role | Call both trade endpoints through Spring MVC with security filters enabled. Exercise missing tokens, invalid signatures and claims, valid tokens without `TRADER`, and valid trader tokens. | Missing or invalid authentication returns `401`. A valid token without the role returns `403`. The trader with a valid token can query their own trades. | Existing |
 | Trade lookup | Persist trades for two traders and query by own, foreign, unknown, and malformed trade ID. | Own trade returns `200` with matching details. Foreign and unknown trades return `404`. A malformed path UUID returns `400`. | Existing |
 | Trade listing | Seed own and foreign trades, including equal creation timestamps. Query with explicit sorting, filters, and small pages. Send malformed parameters and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. Malformed input and oversized offsets return `400`. | Existing |
-| Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. | Planned |
+| Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. | Deferred to a later stage |
 
 ### Completion criteria
 
@@ -83,11 +83,11 @@ The startup test activates the `test` profile, which loads the public key from `
 | `OrderExecutionServiceTest` | Full market execution for both sides, trade publication, missing prices, unsupported types, equivalent reapprovals, and conflicting approvals. |
 | `OrderExecutionEventServiceTest` | Event ID registration before execution, suppression of redelivered events, forwarding of approvals with distinct event IDs, and propagation of execution failures. |
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
-| `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
+| `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. The missing-price scenario also verifies the retry count, minimum backoff, and original record metadata in the dead-letter topic. |
 | `ExecutionPostgresTests` | Committed state for redelivered and equivalent approvals, conflicting approvals, competing transactions with matching or distinct event IDs, and rollback of flushed changes followed by successful retry. |
 | `TradeApiTests` | Spring MVC requests with signed JWTs and PostgreSQL trade fixtures verify authentication, the trader role, ownership, filters, sorting, and pagination. The tests generate signing keys and run without Auth Service or Kafka. |
 
-Retry counting and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies PostgreSQL and Kafka for the startup and Kafka tests, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
+Cross-service integration is deferred to a later stage. `TestcontainersConfiguration` supplies PostgreSQL and Kafka for the startup and Kafka tests, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
 ## Verification responsibilities
 

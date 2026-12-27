@@ -1,6 +1,7 @@
 package com.tradebrim.execution.integration;
 
 import com.tradebrim.execution.TestcontainersConfiguration;
+import com.tradebrim.execution.config.properties.KafkaProperties;
 import com.tradebrim.execution.dto.Order;
 import com.tradebrim.execution.dto.TradeDto;
 import com.tradebrim.execution.enums.OrderSide;
@@ -16,23 +17,27 @@ import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.listener.RetryListener;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -41,14 +46,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, ExecutionKafkaTests.KafkaTestConfiguration.class})
 class ExecutionKafkaTests {
     private static final String MARKET_DATA = "market-data";
     private static final String ORDERS = "orders";
@@ -63,15 +70,10 @@ class ExecutionKafkaTests {
     private ConsumerFactory<String, Object> consumers;
     @Autowired
     private JdbcClient jdbc;
-
-    @BeforeAll
-    static void createTopics(@Autowired KafkaAdmin admin) {
-        admin.createOrModifyTopics(
-            new NewTopic(MARKET_DATA, 1, (short) 1),
-            new NewTopic(ORDERS, 1, (short) 1),
-            new NewTopic(ORDERS_DLT, 1, (short) 1)
-        );
-    }
+    @Autowired
+    private RetryObservations retryObservations;
+    @Autowired
+    private KafkaProperties kafkaProperties;
 
     @Test
     void priceUpdatesKeepTheLatestSourceTimestampWithoutExecutingOrders() throws Exception {
@@ -118,8 +120,27 @@ class ExecutionKafkaTests {
     }
 
     @Test
-    void missingPriceLeavesNoExecution() throws Exception {
-        assertFailedExecution(approval(newAsset(), OrderSide.BUY, OrderType.MARKET), PriceNotFoundException.class);
+    void missingPriceExhaustsConfiguredRetriesBeforeDeadLetterWithoutExecution() throws Exception {
+        OrderApprovedEvent approval = approval(newAsset(), OrderSide.BUY, OrderType.MARKET);
+        assertFailedExecution(approval, 1, PriceNotFoundException.class);
+
+        var attempts = retryObservations.failedDeliveries.stream()
+            .filter(delivery -> delivery.eventId().equals(approval.eventId()))
+            .toList();
+        var backoff = kafkaProperties.errorHandling().backoff();
+        // FixedBackOff counts retries after the initial delivery.
+        var expectedAttempts = IntStream.rangeClosed(1, backoff.maxAttempts() + 1).boxed().toList();
+        assertThat(attempts).extracting(FailedDelivery::number).containsExactlyElementsOf(expectedAttempts);
+        long minimumDelayNanos = TimeUnit.MILLISECONDS.toNanos(
+            backoff.intervalMs() - Math.min(10, backoff.intervalMs() / 10)
+        );
+        for (int index = 1; index < attempts.size(); index++) {
+            FailedDelivery previous = attempts.get(index - 1);
+            FailedDelivery current = attempts.get(index);
+            assertThat(current.nanoTime() - previous.nanoTime())
+                .as("backoff before delivery %s", current.number())
+                .isGreaterThanOrEqualTo(minimumDelayNanos);
+        }
     }
 
     @Test
@@ -128,7 +149,7 @@ class ExecutionKafkaTests {
         sendPrice(asset, "101.75", PRICE_TIME);
         awaitPrice(asset, "101.75");
 
-        assertFailedExecution(approval(asset, OrderSide.BUY, OrderType.LIMIT), NotImplementedException.class);
+        assertFailedExecution(approval(asset, OrderSide.BUY, OrderType.LIMIT), 0, NotImplementedException.class);
     }
 
     private void assertExecution(OrderApprovedEvent approval, String expectedPrice) throws Exception {
@@ -150,20 +171,32 @@ class ExecutionKafkaTests {
             .isEqualTo(stored);
     }
 
-    private void assertFailedExecution(OrderApprovedEvent approval, Class<? extends RuntimeException> error)
-        throws Exception {
+    private void assertFailedExecution(
+        OrderApprovedEvent approval, int sourcePartition, Class<? extends RuntimeException> error
+    ) throws Exception {
         UUID orderId = approval.order().id();
-        var partition = new TopicPartition(ORDERS_DLT, 0);
+        var partition = new TopicPartition(ORDERS_DLT, sourcePartition);
         try (var consumer = observer("dlt")) {
             consumer.assign(List.of(partition));
             consumer.seekToEnd(List.of(partition));
             consumer.position(partition, WAIT);
-            sendApproval(approval);
+            var source = kafka.send(approval.topic(), sourcePartition, approval.key(), approval)
+                .get(10, TimeUnit.SECONDS).getRecordMetadata();
 
             var records = KafkaTestUtils.getRecords(consumer, WAIT, 1);
             assertThat(records.records(partition)).singleElement().satisfies(record -> {
                 assertThat(record.key()).isEqualTo(orderId.toString());
                 assertThat(record.value()).isEqualTo(approval);
+                assertThat(record.partition()).isEqualTo(source.partition());
+                assertThat(new String(
+                    record.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_TOPIC).value(), StandardCharsets.UTF_8
+                )).isEqualTo(source.topic());
+                assertThat(ByteBuffer.wrap(
+                    record.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_PARTITION).value()
+                ).getInt()).isEqualTo(source.partition());
+                assertThat(ByteBuffer.wrap(
+                    record.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_OFFSET).value()
+                ).getLong()).isEqualTo(source.offset());
                 var stackTrace = record.headers().lastHeader(KafkaHeaders.DLT_EXCEPTION_STACKTRACE);
                 assertThat(stackTrace).isNotNull();
                 assertThat(new String(stackTrace.value(), StandardCharsets.UTF_8)).contains(error.getName());
@@ -179,20 +212,21 @@ class ExecutionKafkaTests {
     }
 
     private List<TradeDto> executionEvents() {
-        var partition = new TopicPartition(ORDERS, 0);
-        var partitions = List.of(partition);
+        var partitions = List.of(new TopicPartition(ORDERS, 0), new TopicPartition(ORDERS, 1));
         List<ConsumerRecord<String, Object>> records = new ArrayList<>();
         try (var consumer = observer("orders")) {
             consumer.assign(partitions);
             consumer.seekToBeginning(partitions);
-            long end = consumer.endOffsets(partitions, WAIT).get(partition);
+            var endOffsets = consumer.endOffsets(partitions, WAIT);
             // Read a bounded snapshot so the absence of an event does not depend on a quiet period.
             await().pollInSameThread().atMost(WAIT).until(() -> {
                 consumer.poll(Duration.ofMillis(200)).forEach(records::add);
-                return consumer.position(partition, WAIT) >= end;
+                return partitions.stream().allMatch(partition ->
+                    consumer.position(partition, WAIT) >= endOffsets.get(partition));
             });
             return records.stream()
-                .filter(record -> record.offset() < end && record.value() instanceof OrderExecutedEvent)
+                .filter(record -> record.offset() < endOffsets.get(new TopicPartition(record.topic(), record.partition()))
+                    && record.value() instanceof OrderExecutedEvent)
                 .map(record -> {
                     var event = (OrderExecutedEvent) record.value();
                     assertThat(record.key()).isEqualTo(event.trade().orderId().toString());
@@ -256,5 +290,38 @@ class ExecutionKafkaTests {
 
     private String newAsset() {
         return "stage1-" + UUID.randomUUID();
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class KafkaTestConfiguration {
+        @Bean
+        KafkaAdmin.NewTopics executionTopics() {
+            return new KafkaAdmin.NewTopics(
+                new NewTopic(MARKET_DATA, 1, (short) 1),
+                new NewTopic(ORDERS, 2, (short) 1),
+                new NewTopic(ORDERS_DLT, 2, (short) 1)
+            );
+        }
+
+        @Bean
+        RetryObservations retryObservations(DefaultErrorHandler errorHandler) {
+            var observations = new RetryObservations();
+            errorHandler.setRetryListeners(observations);
+            return observations;
+        }
+    }
+
+    private static class RetryObservations implements RetryListener {
+        private final List<FailedDelivery> failedDeliveries = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void failedDelivery(ConsumerRecord<?, ?> record, Exception exception, int attempt) {
+            if (record.value() instanceof OrderApprovedEvent approval) {
+                failedDeliveries.add(new FailedDelivery(approval.eventId(), attempt, System.nanoTime()));
+            }
+        }
+    }
+
+    private record FailedDelivery(UUID eventId, int number, long nanoTime) {
     }
 }
