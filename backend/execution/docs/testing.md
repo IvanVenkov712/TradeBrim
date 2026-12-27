@@ -12,29 +12,52 @@ Place tests under `src/test/java/com/tradebrim/execution` when requested. Match 
 
 Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafka, or Auth Service. Use `*IT.java` for infrastructure suites once a separate integration test runner is configured. `ExecutionApplicationTests` and `ExecutionKafkaTests` currently run through Surefire and use Testcontainers.
 
-## Testing stages
+## MVP test plan
 
-Each stage has its own completion criteria. Start with the stage closest to the behavior under change. See [Existing coverage](#existing-coverage) for the automated checks available today.
+Run startup and core execution first, then idempotency and rollback, then REST and cross-service checks. The coverage column identifies scenarios with existing automation and checks that still need to be performed.
 
-### 1. Startup and execution
+Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, order IDs, and asset symbols per scenario, except where a scenario deliberately reuses them. For broker checks, use a separate consumer group to observe output and correlate records by order ID. Wait for the intended price to be stored before submitting an approval because `market-data` and `orders` are separate streams. Read database state after processing has completed and the transaction has committed or rolled back.
 
-- Start the application with PostgreSQL and Kafka using the existing context test. Verify that Liquibase applies the migrations and Hibernate validates the schema.
-- Check that approved `MARKET` orders execute in full for both `BUY` and `SELL`. Verify that the trade uses the latest stored price for the asset and that `OrderExecutedEvent` carries the same trade details.
-- Check that price updates are ordered by source timestamp. An older or equal timestamp leaves the stored price unchanged, and an update by itself creates no trade. For a broker scenario, wait for the intended price to be stored before submitting the approval because `market-data` and `orders` are separate streams.
-- Check that an old but available price can be used. An approval with no usable price raises `PriceNotFoundException` and leaves no trade, successful processing record, or execution event. An unsupported order type produces no trade.
+### 1. Startup, prices, and execution
+
+| Scenario | Steps | Expected result | Coverage |
+| --- | --- | --- | --- |
+| Startup | Run the application context test against clean PostgreSQL and Kafka containers. | Liquibase applies the migrations, Hibernate validates the schema, and the context starts. | Existing |
+| Price ordering | Publish updates for one asset with source timestamps `T2`, `T1`, then `T2` again, where `T1 < T2`. Use a different price in each event. | The price from the first `T2` remains stored. Price updates alone create zero trades and zero execution events. | Existing |
+| Market buy and sell | Store two prices for the same asset, then submit separate approved `BUY` and `SELL` market orders for 7 shares each. | Each order produces one committed trade for 7 shares at the newer stored price. Each `OrderExecutedEvent` on `orders` uses its `orderId` as the key and matches the committed trade. | Existing |
+| Old available price | Store a price with an old source timestamp and submit a market approval for that asset. | The trade executes at the stored price and produces an execution event. | Existing |
+| Missing price | Submit a market approval for an asset with no price. | Processing raises `PriceNotFoundException`. The approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
+| Unsupported order type | Submit a `LIMIT` approval for an asset with a stored price. | Processing fails and the approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
+| Kafka retry policy | Trigger a retryable listener failure and observe delivery attempts and the terminal record. | Retries follow the active profile's backoff and attempt limit. The terminal dead-letter record preserves the original key and partition and includes the failure cause. | Planned. Existing failure scenarios cover the dead-letter outcome. |
 
 ### 2. Idempotency and transactions
 
-- Redeliver an approval with the same `eventId`, then submit an equivalent approval with a different `eventId`. Change the market price between deliveries and verify that the original trade keeps its price and quantity and that only one execution event is published.
-- Submit a conflicting approval with the same `orderId` and a new `eventId`. Verify that processing reports a conflict and preserves the existing trade. [Known risk for reuse of an event ID](known-risks.md#reuse-of-an-event-id-for-a-different-order-approval)
-- Process competing approvals in separate transactions against PostgreSQL with the production Liquibase migrations. Reload the committed state and verify that the order has one trade.
-- Force an unexpected failure during processing and verify that the processed-event record, approved order changes, and trade changes roll back together. Remove the failure and retry the same event to verify that it can still be processed.
+Run these planned checks against PostgreSQL with the production Liquibase migrations.
 
-### 3. REST API and service integration
+| Scenario | Steps | Expected result |
+| --- | --- | --- |
+| Event redelivery | Execute an order, change its market price, and deliver the exact same approval with the same `eventId`. | One processed-event row and one trade remain. Trade ID, price, and quantity match the original execution. Only the original execution event is published. |
+| Reapproval | After the price changes, send an equivalent approval for the same `orderId` with a new `eventId`. | Both event IDs are registered. One trade remains with the original ID, price, and quantity. Only the original execution event is published. |
+| Conflicting approval | Send a new `eventId` for an executed order, changing the approved quantity from 7 to 8. Repeat with other immutable fields using fresh event IDs. | A supported approval with conflicting order data raises `IdempotencyConflictException`. The conflicting event ID has no successful processing record. The original trade stays intact and no second execution event is published. [Documented event ID reuse behavior](known-risks.md#reuse-of-an-event-id-for-a-different-order-approval) |
+| Concurrent approvals | Start two calls to the approval service in separate transactions for the same order. Repeat with the same event ID and with distinct event IDs. Keep the approved order data identical. | After both transactions finish, the order has one approved order row, one trade, and one execution publication. Each distinct event ID is registered once. |
+| Rollback and retry | Inject a synchronous failure after the trade is saved in the service and before any Kafka send. Once the failed transaction ends, restore the publisher and retry the same approval. | The failed attempt leaves no committed processed-event, approved order, or trade row and no execution event. The retry commits one trade and one processed-event row and publishes one execution event. |
 
-- Exercise `GET /trades` and `GET /trades/{tradeId}` through Spring MVC with the security filters enabled. Check authentication, the `TRADER` role, the UUID JWT subject, request validation, filters, sorting, and pagination. Use persisted trades to verify that listing is scoped to the trader and that a lookup for a missing or foreign trade returns `404`.
-- Check the Kafka contract with the application serializers, listeners, and publisher. Publish `MarketPriceUpdatedEvent` to `market-data` and `OrderApprovedEvent` to `orders`. Observe `OrderExecutedEvent` in `orders` using a separate consumer group. Verify the `orderId` key, event payload, and committed PostgreSQL state independently. For a listener processing failure, check the configured retry and dead-letter behavior. [MVP publication limitations](../README.md#transactional-outbox)
-- When Market Data, Portfolio, Execution, and Order Management can run together, follow a single order from Portfolio approval to execution and confirm that Portfolio and Order Management consume the event for the same trade. Portfolio owns verification of settlement, balances, and positions. Order Management owns verification of the order lifecycle.
+Use the synchronous fault in the rollback scenario to verify the local database transaction. Cross-system publication guarantees and missing-price recovery are deferred MVP work. [MVP limitations](../README.md#documented-mvp-limitations)
+
+### 3. REST and cross-service integration
+
+| Planned scenario | Steps | Expected result |
+| --- | --- | --- |
+| Authentication and role | Call both trade endpoints through Spring MVC with security filters enabled. Use no bearer token, a trader token with a non-UUID subject, a valid token without `TRADER`, and a trader token with a UUID subject. | Missing or invalid authentication returns `401`. A valid token without the role returns `403`. The trader with a valid token can query their own trades. |
+| Trade lookup | Persist trades for two traders and query by own, foreign, unknown, and malformed trade ID. | Own trade returns `200` with matching details. Foreign and unknown trades return `404`. A malformed path UUID returns `400`. |
+| Trade listing | Seed own and foreign trades, including equal creation timestamps. Request pages with a small size and combine asset, side, and price filters. Send a malformed filter value and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. Malformed input and oversized offsets return `400`. |
+| Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. |
+
+### Completion criteria
+
+- The existing Surefire suite passes. Record the command and report location.
+- For each planned check exercised, record pass, fail, or blocked. Include the relevant event, order, and trade IDs and the observed database, Kafka, or HTTP output.
+- The MVP test run is complete once all in-scope scenarios meet their expected results. Report blocked and unrun scenarios as unverified, with the missing environment or prerequisite.
 
 ## Running the tests
 
@@ -57,7 +80,7 @@ The startup test activates the `test` profile, which loads the public key from `
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
 
-Idempotency, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher.
+Idempotency, rollback with an injected failure, retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
 ## Verification responsibilities
 
