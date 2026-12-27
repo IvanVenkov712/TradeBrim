@@ -15,7 +15,7 @@ import java.util.UUID;
  */
 public record OrderApprovedEvent(
     @NotNull UUID eventId,
-    @Valid OrderDto order
+    @Valid @NotNull OrderDto order
 ) implements OrderEvent {
 
     @Override
