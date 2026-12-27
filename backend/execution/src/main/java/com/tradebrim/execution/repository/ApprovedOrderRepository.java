@@ -4,6 +4,7 @@ import com.tradebrim.execution.domain.ApprovedOrder;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +21,7 @@ public interface ApprovedOrderRepository extends JpaRepository<ApprovedOrder, UU
         @Param("orderId") UUID orderId
     );
 
+    @Modifying
     @NativeQuery("""
         INSERT INTO approved_orders (id, user_id, portfolio_id, quantity, asset, side, type, state)
         VALUES (
