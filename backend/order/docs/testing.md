@@ -35,16 +35,16 @@ Run the Maven Wrapper from the Order Service directory with Java 21.
 
 Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to select a Failsafe class. Quote these arguments in PowerShell. Maven writes reports to `target/surefire-reports` and `target/failsafe-reports`.
 
-The component unit tests run without external infrastructure. `OrderStateTransitionIT` and `OrderApplicationTests` require a running Docker-compatible container runtime. `OrderStateTransitionIT` starts PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
+The component tests run without external infrastructure. The PostgreSQL suites and `OrderApplicationTests` require a running Docker-compatible container runtime. `OrderPostgresIT` and `OrderStateTransitionIT` start PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
 
-Run the PostgreSQL state-transition scenario on its own with:
+Run both PostgreSQL suites with:
 
 ```powershell
-.\mvnw.cmd "-Dit.test=OrderStateTransitionIT" test-compile failsafe:integration-test failsafe:verify
+.\mvnw.cmd "-Dit.test=OrderPostgresIT,OrderStateTransitionIT" test-compile failsafe:integration-test failsafe:verify
 ```
 
 ```bash
-./mvnw -Dit.test=OrderStateTransitionIT test-compile failsafe:integration-test failsafe:verify
+./mvnw -Dit.test=OrderPostgresIT,OrderStateTransitionIT test-compile failsafe:integration-test failsafe:verify
 ```
 
 ## Existing coverage
@@ -57,11 +57,14 @@ Run the PostgreSQL state-transition scenario on its own with:
 | `OrderTest` | Applies approval and rejection rules, including safe repeats, invalid transitions, and conflicting rejection reasons. |
 | `OrderHttpTest` | Exercises creation and search through MockMvc with the application's security filters and JWT role mapping. Checks validation, JWT subject scoping, pagination and filter binding, and the HTTP `409` response for an idempotency conflict. |
 | `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
+| `OrderPostgresIT` | Production Liquibase constraints, HTTP idempotency and owner filtering against committed data, execution redelivery and conflicts, competing approval and rejection, and rollback and retry after a PostgreSQL write failure. |
 | `OrderStateTransitionIT` | A transaction that already loaded a pending order cannot reject it after a separate transaction commits approval. The stale write raises an optimistic locking failure, and the saved order remains `PENDING_EXECUTION` without a rejection reason. |
+
+`OrderPostgresIT` applies the production Liquibase migrations and uses Hibernate schema validation. HTTP requests run through MockMvc with a test JWT, and event tests call the transactional service directly. Kafka listeners are disabled and the publisher is mocked. The rollback test temporarily adds a constraint scoped to its order so PostgreSQL rejects the state update after the event and execution inserts. It checks all three records after rollback and retries the same event after removing the constraint.
 
 `OrderStateTransitionIT` uses a JPA slice, PostgreSQL Testcontainers, and a mocked `EventPublisher`. Hibernate creates its schema with Liquibase disabled. Use tests that apply production Liquibase migrations when verifying migration or constraint behavior.
 
-`OrderHttpTest` uses a mocked JWT decoder and order service. Search assertions verify that the controller passes the authenticated subject as the owner scope, including for a search by order ID. JWT signature verification and filtering persisted rows by owner need checks at their respective boundaries.
+`OrderHttpTest` uses a mocked JWT decoder and order service. Search assertions verify that the controller passes the authenticated subject as the owner scope, including for a search by order ID. `OrderPostgresIT` checks filtering of persisted rows. Both suites use test authentication data, so JWT signature verification needs a separate check.
 
 ## What Order Service tests own
 
