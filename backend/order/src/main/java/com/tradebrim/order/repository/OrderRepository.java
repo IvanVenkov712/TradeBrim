@@ -27,7 +27,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
     @Modifying
     @Query("""
         UPDATE Order o
-        SET o.state = :newState
+        SET o.state = :newState,
+            o.version = o.version + 1
         WHERE o.id = :orderId
             AND o.state = :expectedState
         """)

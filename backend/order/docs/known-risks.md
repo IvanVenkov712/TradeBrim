@@ -8,7 +8,7 @@ The [Transactional Outbox](../README.md#outbox-events-planned) is planned for a 
 
 ## Stale order state after acquiring a write lock
 
-The risk arises when a caller loads an order into its JPA persistence context before calling a state transition method in the same context. `findByIdForUpdate` acquires a `PESSIMISTIC_WRITE` lock on the database row, but an already managed `Order` can retain its earlier state. If it still holds `PENDING_APPROVAL` after another transaction commits approval, `rejectOrder` can overwrite `PENDING_EXECUTION` with `REJECTED`.
+The risk arises when a caller loads an order into its JPA persistence context before calling a state transition method in the same context. `findByIdForUpdate` acquires a `PESSIMISTIC_WRITE` lock on the database row, and an already managed `Order` can retain its earlier state. `@Version` protects against overwriting a concurrent change when the other writer increments the version. Hibernate increments the version on entity updates, and `transitionState` increments it explicitly.
 
 In the current Kafka rejection flow, the service records the event ID and then loads the order for the first time through `findByIdForUpdate`. If approval commits before the rejection acquires the lock, the rejection reads `PENDING_EXECUTION` and the domain rejects the transition.
 

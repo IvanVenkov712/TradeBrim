@@ -79,9 +79,9 @@ public class Order {
     @Setter
     private UUID idempotencyKey;
 
-    // @Version
-    // @Column(nullable = false)
-    // private Long version;
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     public void approve() {
         if (state == OrderState.PENDING_EXECUTION || state == OrderState.EXECUTED) {
