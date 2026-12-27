@@ -17,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -57,5 +58,17 @@ public class OrderController {
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
         return orderService.search(userId, filter, pageable);
+    }
+
+    @GetMapping("/{orderId}")
+    @PreAuthorize("hasRole('TRADER')")
+    public ResponseEntity<OrderResponse> getOrder(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable UUID orderId
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return ResponseEntity.ok(
+            orderService.getById(userId, orderId)
+        );
     }
 }
