@@ -1,8 +1,13 @@
 package com.tradebrim.execution.service;
 
 import com.tradebrim.execution.domain.ApprovedOrder;
+import com.tradebrim.execution.domain.Trade;
 import com.tradebrim.execution.dto.Order;
+import com.tradebrim.execution.dto.TradeDto;
+import com.tradebrim.execution.enums.OrderState;
+import com.tradebrim.execution.exception.IdempotencyConflictException;
 import com.tradebrim.execution.exception.PriceNotFoundException;
+import com.tradebrim.execution.messaging.event.OrderExecutedEvent;
 import com.tradebrim.execution.messaging.publisher.EventPublisher;
 import com.tradebrim.execution.repository.ApprovedOrderRepository;
 import com.tradebrim.execution.repository.TradeRepository;
@@ -10,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +26,25 @@ public class OrderExecutionService {
     private final EventPublisher eventPublisher;
 
     public void executeOrder(Order order) {
-        if (insertIfAbsent())
+        boolean inserted = insertIfAbsent(order);
+        ApprovedOrder approvedOrder = approvedOrderRepository.findByIdForUpdate(order.id()).
+            orElseThrow();
+
+        if (inserted) {
+            BigDecimal price = getPrice(order.asset());
+            Trade trade = new Trade(approvedOrder, order.quantity(), price);
+            approvedOrder.setState(OrderState.EXECUTED);
+            tradeRepository.save(trade);
+            eventPublisher.publish(new OrderExecutedEvent(
+                UUID.randomUUID(), TradeDto.of(trade)
+            ));
+        } else {
+            if (!matchesApprovedOrder(order, approvedOrder)) {
+                throw new IdempotencyConflictException("Mismatch with recorded order detected");
+            } if (approvedOrder.getState() != OrderState.EXECUTED) {
+                throw new IllegalStateException("recorded order is not in executed state");
+            }
+        }
     }
 
     private boolean matchesApprovedOrder(Order order, ApprovedOrder approvedOrder) {
