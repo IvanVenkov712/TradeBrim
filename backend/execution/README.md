@@ -59,7 +59,7 @@ The diagram represents logical event flows, not individual Kafka topics.
 | --- | --- | --- |
 | `OrderExecutedEvent` | Order Management Service, Portfolio Service | Confirm execution and provide the trade details required to update order state and settle the portfolio. |
 
-The intended Kafka topology uses a shared `order-events` topic with `orderId` as the key for all order lifecycle events. Each service uses its own consumer group. Preserve sequential processing within each partition and consistent key serialization and partitioning across producers. Market data is a separate event stream; no ordering between that stream and order events is assumed.
+The Kafka topology uses the shared `orders` topic with `orderId` as the key for all order lifecycle events. Each service uses its own consumer group. Preserve sequential processing within each partition and consistent key serialization and partitioning across producers. Market data uses a separate event stream with no guaranteed ordering relative to order events.
 
 ## Execution Flow
 
