@@ -14,13 +14,7 @@ Use the `*Test.java` suffix for tests run regularly during development. Keep thi
 
 ## Running the tests
 
-Run the commands from the Portfolio Service directory with Java 21.
-
-| Suite | PowerShell | macOS or Linux |
-| --- | --- | --- |
-| Regular tests via Surefire | `.\mvnw.cmd test` | `./mvnw test` |
-| Integration tests only via Failsafe | `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify` | `./mvnw test-compile failsafe:integration-test failsafe:verify` |
-| Both suites | `.\mvnw.cmd verify` | `./mvnw verify` |
+Use the [shared Maven commands](../../docs/testing.md#order-and-portfolio).
 
 The integration suite requires a running Docker-compatible container runtime. `PortfolioApplicationIT` provisions PostgreSQL and Kafka through Testcontainers and uses the `dev` profile and JWT public key described in the local development guide. [Local development](local-development.md)
 
@@ -49,7 +43,7 @@ The JPA test slice starts a disposable PostgreSQL instance through Testcontainer
 | --- | --- |
 | First BUY at $14.00 per unit with a cached price of $12.50 | Two units debit $28.00 and create a position. Settlement releases the order's $26.25 reservation and preserves the other BUY reservation. |
 | SELL at $14.00 per unit with a cached price of $12.50 | Two units credit $28.00 and reduce the position by two. Settlement releases only the executed SELL's reserved units. |
-| Valid BUY that leaves negative cash | Settlement commits with a balance of −$1.75 and emits an internal Spring event with a $1.75 shortfall. A subsequent BUY is rejected with `INSUFFICIENT_CASH`, and a SELL can reserve the available units. |
+| Valid BUY that leaves negative cash | Settlement commits with a balance of в€’$1.75 and emits an internal Spring event with a $1.75 shortfall. A subsequent BUY is rejected with `INSUFFICIENT_CASH`, and a SELL can reserve the available units. |
 | SELL execution quantity differs from the approved quantity | The service rejects the execution and preserves the balance, position, and reservations. The order stays unexecuted. |
 
 ## Concurrency, idempotency, and rollback

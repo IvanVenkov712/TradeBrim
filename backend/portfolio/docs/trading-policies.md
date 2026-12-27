@@ -1,6 +1,6 @@
 # Trading and settlement policies
 
-The selected scope is market BUY and SELL orders, whole asset units, USD, and a single full fill per approved order. Positions are long-only and order approval requires available resources. Cash and prices use `BigDecimal`. Quantities use `BigInteger`.
+[Shared trading rules](../../docs/trading-rules.md) apply. Cash and prices use `BigDecimal`. Quantities use `BigInteger`.
 
 ## Balances and reservations
 
@@ -22,7 +22,7 @@ Validate order data, confirm portfolio ownership, and check available resources 
 | BUY | Require a positive stored market price and enough available cash to cover the estimated cost plus the reservation buffer. Reserve that amount. |
 | SELL | Require enough available units of the requested asset to cover the full order quantity. |
 
-The BUY estimate is the latest stored price multiplied by the order quantity. The reservation is `estimatedCost × (1 + app.order-rules.reservation-buffer)`. The default buffer is `0.05`, so a $100 estimate requires and reserves $105. The service uses the latest price by event timestamp and checks positivity at approval. It currently has no price-age cutoff.
+The BUY estimate is the latest stored price multiplied by the order quantity. The reservation is `estimatedCost × (1 + app.order-rules.reservation-buffer)`. The default buffer is `0.05`, so a $100 estimate requires and reserves $105. See [shared price selection](../../docs/trading-rules.md#market-prices).
 
 The following rejections leave existing reservations intact.
 

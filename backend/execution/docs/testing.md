@@ -61,18 +61,16 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 
 ## Running the tests
 
-Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup, Kafka, PostgreSQL, and trade API integration tests require a running Docker-compatible container runtime.
+See [shared test commands](../../docs/testing.md#execution) for focused and full runs. The startup, Kafka, PostgreSQL, and trade API integration tests require a running Docker-compatible container runtime.
 
 | Check | PowerShell | macOS or Linux |
 | --- | --- | --- |
-| Unit tests only | `.\mvnw.cmd "-Dtest=*Test" test` | `./mvnw '-Dtest=*Test' test` |
-| Current Surefire suite | `.\mvnw.cmd test` | `./mvnw test` |
 | Startup check only | `.\mvnw.cmd "-Dtest=ExecutionApplicationTests" test` | `./mvnw -Dtest=ExecutionApplicationTests test` |
 | Execution scenarios | `.\mvnw.cmd "-Dtest=ExecutionKafkaTests" test` | `./mvnw -Dtest=ExecutionKafkaTests test` |
 | PostgreSQL transaction scenarios | `.\mvnw.cmd "-Dtest=ExecutionPostgresTests" test` | `./mvnw -Dtest=ExecutionPostgresTests test` |
 | Trade REST API | `.\mvnw.cmd "-Dtest=TradeApiTests" test` | `./mvnw -Dtest=TradeApiTests test` |
 
-Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) · [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
+Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) В· [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
 The startup test activates the `test` profile, which loads the public key from `src/test/resources/test_keys/public.pem`. It can run without a live Auth Service. [Local development](local-development.md)
 

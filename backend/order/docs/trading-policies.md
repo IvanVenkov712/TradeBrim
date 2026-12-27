@@ -1,6 +1,6 @@
 # Order trading policies
 
-The implemented trading flow is for `MARKET` orders filled in full. HTTP creation accepts `BUY` and `SELL`, requires a positive integer quantity, and stores the asset and portfolio supplied by the trader. The HTTP enum also accepts `LIMIT` and `STOP`. Portfolio rejects unsupported types with `UNSUPPORTED_ORDER_TYPE` after checking portfolio ownership. Partial fills and cancellation have no implemented order transitions. [REST creation contract](rest-api.md#create-an-order)
+[Shared trading rules](../../docs/trading-rules.md) cover supported orders and the distinction between HTTP acceptance and approval.
 
 ## Order lifecycle
 
@@ -11,7 +11,7 @@ The implemented trading flow is for `MARKET` orders filled in full. HTTP creatio
 | Apply Portfolio rejection | `PENDING_APPROVAL` | Move to `REJECTED` and store the rejection reason. |
 | Apply full execution | `PENDING_EXECUTION` | Record the execution and move to `EXECUTED`. |
 
-`REJECTED` and `EXECUTED` are terminal. `EXECUTED` means Order Service has recorded the reported fill. Portfolio settlement has its own processing and may still be pending. See the [Kafka event contract](kafka-events.md) for the corresponding payloads.
+`REJECTED` and `EXECUTED` are terminal. `EXECUTED` means Order Service has recorded the reported fill. Portfolio settlement has its own processing and may still be pending. See the [Kafka event contract](../../docs/kafka-events.md) for the corresponding payloads.
 
 Portfolio can report `PORTFOLIO_NOT_FOUND`, `UNSUPPORTED_ORDER_TYPE`, `UNKNOWN_MARKET_PRICE`, `INSUFFICIENT_CASH`, or `INSUFFICIENT_POSITION`. PostgreSQL stores the rejection reason and execution details, while HTTP responses expose the order state and core order fields. [REST response fields](rest-api.md#create-an-order)
 

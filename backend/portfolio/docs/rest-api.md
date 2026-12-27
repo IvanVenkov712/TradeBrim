@@ -1,6 +1,6 @@
 # Portfolio REST API
 
-Send an `Authorization: Bearer <token>` header to the portfolio endpoints. The service expects an Auth Service JWT with issuer `tradebrim-auth-service`, audience `tradebrim-api`, a UUID subject, and the `TRADER` role in the `role` claim. The subject identifies the portfolio owner.
+Apply the [shared trader authentication rules](../../docs/system-rules.md#identity-and-access). The subject identifies the portfolio owner.
 
 | Method and path | Result |
 | --- | --- |

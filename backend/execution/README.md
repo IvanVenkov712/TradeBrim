@@ -44,6 +44,6 @@ Order events share the `orders` topic and use the order ID as the Kafka key. Mar
 | [Local development](docs/local-development.md) | Prerequisites, profiles, configuration, and startup |
 | [Architecture](docs/architecture.md) | Approval processing, transaction boundaries, and database schema |
 | [Trading policies](docs/trading-policies.md) | Eligibility, price selection, and duplicate approvals |
-| [Kafka events](docs/kafka-events.md) | Topics, keys, payloads, retries, and dead-letter records |
+| [Kafka events](../docs/kafka-events.md) | Topics, keys, payloads, retries, and dead-letter records |
 | [REST API](docs/rest-api.md) | Authentication, trade lookup, filters, sorting, and pagination |
 | [Testing](docs/testing.md) | Existing coverage, commands, and cross-service checks |

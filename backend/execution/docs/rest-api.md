@@ -1,6 +1,6 @@
 # Trade REST API
 
-Both endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature using the configured RSA public key, checks issuer `tradebrim-auth-service`, audience `tradebrim-api`, and token timestamps, and requires a UUID subject. The `role` claim supplies the role. The subject identifies the trader and scopes every lookup and total count.
+Apply the [shared trader authentication rules](../../docs/system-rules.md#identity-and-access). The subject scopes every trade lookup and total count.
 
 ## Get a trade
 

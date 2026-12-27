@@ -1,0 +1,23 @@
+# Backend test commands
+
+Run the Maven Wrapper from the individual service directory with Java 21. Start a Docker-compatible runtime for Testcontainers. The Maven goal alone does not tell you whether Docker is needed.
+
+## Order and Portfolio
+
+| Suite | PowerShell | macOS or Linux |
+| --- | --- | --- |
+| Surefire | `.\mvnw.cmd test` | `./mvnw test` |
+| Failsafe only | `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify` | `./mvnw test-compile failsafe:integration-test failsafe:verify` |
+| Both suites | `.\mvnw.cmd verify` | `./mvnw verify` |
+
+Both projects run integration tests through Failsafe. Order also runs OrderApplicationTests with PostgreSQL and Kafka under Surefire. See [Order](../order/docs/testing.md#running-the-tests) and [Portfolio](../portfolio/docs/testing.md#running-the-tests) for individual classes and environment requirements.
+
+## Execution
+
+Execution runs its infrastructure suites through Surefire. Use the first row above for the full suite. For focused tests use `.\mvnw.cmd "-Dtest=*Test" test` in PowerShell or `./mvnw '-Dtest=*Test' test` on Unix. See [Execution scenarios](../execution/docs/testing.md#running-the-tests).
+
+## Cross-service checks
+
+When changing an [event contract](kafka-events.md), check the producer and every consumer. Verify the key, type header where used and serialized value against the receiver. Observe outgoing Kafka records and committed database state separately. Include identical redelivery, a fresh ID for the same order, conflicting data and rollback followed by retry. For price updates use older and equal source timestamps instead of event IDs.
+
+[Auth testing](../auth/docs/TESTING.md) and [Market Data](../market_data/README.md) describe their own environments.

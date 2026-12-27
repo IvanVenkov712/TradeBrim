@@ -10,3 +10,5 @@ Local development requires Java 21, PostgreSQL, Kafka, and the Auth Service publ
 - [Architecture](docs/architecture.md) covers service boundaries, Kafka flows, storage, and transactions.
 - [Trading and settlement policies](docs/trading-policies.md) covers approval, reservations, execution, and current implementation gaps.
 - [Testing](docs/testing.md) covers the test layout and how to run each suite.
+
+[Backend Kafka contracts](../docs/kafka-events.md#portfolio-events)

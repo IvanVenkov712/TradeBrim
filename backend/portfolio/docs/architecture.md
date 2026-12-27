@@ -18,17 +18,7 @@ flowchart LR
 
 Spring MVC routes HTTP requests to `PortfolioController`. Spring Security authenticates the JWT before the controller passes the user ID to the portfolio and position services. Kafka listeners dispatch order events to `OrderEventProcessingService` and price updates to `PricesService`. Service methods own business decisions and transaction boundaries. Spring Data repositories perform database reads and writes, and Liquibase defines the schema and constraints.
 
-## Event contracts
-
-| Event | Direction | Topic | Purpose |
-| --- | --- | --- | --- |
-| `OrderCreatedEvent` | Inbound | `orders` | Validate ownership, decide whether to reserve resources, and publish the decision. |
-| `OrderExecutedEvent` | Inbound | `orders` | Settle the reported trade and release the order's reservation. |
-| `PriceUpdatedEvent` | Inbound | `market-data` | Update the most recent known price for an asset. |
-| `OrderApprovedEvent` | Outbound | `orders` | Carries the approved order after the reservation update succeeds in the transaction. |
-| `OrderRejectedEvent` | Outbound | `orders` | Carries the order ID and rejection reason. |
-
-The order listener uses group `portfolio-service` and dispatches incoming JSON by the Kafka type header. Its default handler ignores other events on the shared topic, including Portfolio's decisions. The market data listener uses group `portfolio-service-market-data` and deserializes records as `PriceUpdatedEvent`. Both consumers start from the earliest retained records when their group has no committed offsets. See the [application configuration](../src/main/resources/application.yaml) for the order type mappings.
+See the [shared Kafka contracts](../../docs/kafka-events.md) for payloads, group IDs and recovery.
 
 ## Data ownership
 

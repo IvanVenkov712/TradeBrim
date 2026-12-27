@@ -12,7 +12,7 @@ For example, with the local auth URL, `GET http://localhost:8080/users/me` goes 
 
 ## Authentication
 
-Send the `accessToken` returned by login as `Authorization: Bearer <accessToken>`. The gateway verifies the RSA signature and token timestamps, checks that the issuer is `tradebrim-auth-service`, and requires `tradebrim-api` in the audience. Configure the matching [public key](CONFIGURATION.md#jwt-public-key) when starting the gateway.
+Use the [shared bearer token rules](../../docs/system-rules.md#identity-and-access) and configure the matching [public key](CONFIGURATION.md#jwt-public-key) when starting the gateway.
 
 The gateway applies the same authentication requirement to every path outside the two public POST endpoints, including `/actuator/health`. It applies no route-specific role checks.
 

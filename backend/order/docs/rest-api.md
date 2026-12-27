@@ -4,7 +4,7 @@ Examples call Order Service directly at `http://localhost:8080`. See [Local deve
 
 ## Authentication
 
-All order endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature against its configured public key and checks the token's time claims, issuer `tradebrim-auth-service`, and audience `tradebrim-api`. The token must contain `TRADER` in its `role` claim. The `sub` claim must contain the trader's UUID in standard hyphenated form. The service uses this UUID as the user ID for creation, lookup, and search. A missing `sub` or a `sub` with an invalid UUID causes HTTP `401 Unauthorized` during authentication.
+Apply the [shared trader authentication rules](../../docs/system-rules.md#identity-and-access). Order uses the subject for creation, lookup and search. A malformed UUID subject returns 401.
 
 ## Create an order
 

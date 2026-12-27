@@ -25,13 +25,7 @@ Start with the stage closest to the changed behavior and continue through the bo
 
 ## Running the tests
 
-Run the Maven Wrapper from the Order Service directory with Java 21.
-
-| Suite | PowerShell | macOS or Linux |
-| --- | --- | --- |
-| Surefire | `.\mvnw.cmd test` | `./mvnw test` |
-| Failsafe only | `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify` | `./mvnw test-compile failsafe:integration-test failsafe:verify` |
-| Both suites | `.\mvnw.cmd verify` | `./mvnw verify` |
+Use the [shared Maven commands](../../docs/testing.md#order-and-portfolio).
 
 Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to select a Failsafe class. Quote these arguments in PowerShell. Maven writes reports to `target/surefire-reports` and `target/failsafe-reports`.
 

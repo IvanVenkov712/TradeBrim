@@ -8,3 +8,5 @@ The `source` setting in [config/application.yml](config/application.yml) selects
 - `yf_websocket` listens for live Yahoo Finance price updates for the configured tickers and publishes them to Kafka.
 
 Set `csv.path` to a path relative to the market-data component directory or to an absolute path. The default, `data/prices.csv`, works from any working directory where the service can be launched. CSV replay and generation use the same path.
+
+[Backend Kafka contracts](../docs/kafka-events.md#market-data)

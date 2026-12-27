@@ -14,7 +14,7 @@ flowchart LR
     Orders -->|Approval, rejection, and execution| OrderService
 ```
 
-See the [REST API](rest-api.md) for trader access, the [trading policies](trading-policies.md) for transitions, and the [Kafka contract](kafka-events.md) for record formats and recovery.
+See the [REST API](rest-api.md) for trader access, the [trading policies](trading-policies.md) for transitions, and the [Kafka contract](../../docs/kafka-events.md) for record formats and recovery.
 
 ## PostgreSQL
 
