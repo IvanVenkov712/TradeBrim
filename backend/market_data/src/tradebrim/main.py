@@ -17,7 +17,7 @@ async def publish_price_updated(event: PriceUpdatedEvent):
     await broker.publish(
         event,
         topic="market-data",
-        key=event.asset,
+        key=event.asset.encode("utf-8"),
     )
 
 async def csv_loop():
