@@ -12,6 +12,17 @@ Place tests under `src/test/java/com/tradebrim/order`. The package reflects the 
 
 Use `*Test.java` for regular development tests. Keep new tests in this suite independent of Docker, PostgreSQL, Kafka, and a running Auth Service. Use `*IT.java` for tests that need heavier infrastructure. The existing `OrderApplicationTests` is a Surefire exception. It and the existing shared Testcontainers configuration and launcher currently live in the root test package.
 
+## Testing stages
+
+Start with the stage closest to the changed behavior and continue through the boundaries the change affects. See [Existing coverage](#existing-coverage) for the tests available today.
+
+1. **Unit tests.** Exercise order state transitions, duplicate and conflict decisions, and event-handler dispatch. Use real domain objects and mock external collaborators where needed. Check both the returned result and any calls the service should make or suppress.
+2. **HTTP component tests.** Exercise order creation and search through Spring MVC with the security filters enabled. Check request validation, JWT identity, the `TRADER` role, ownership filtering, and the HTTP response for an idempotency conflict.
+3. **PostgreSQL integration tests.** Check persistence and constraints with PostgreSQL Testcontainers. Apply Liquibase migrations for schema and constraint checks. Use separate transactions for competing writes, then reload the committed state to verify that stale updates are rejected. For event-processing failures, check that the processed-event record and order changes roll back together and that the event can be retried.
+4. **Application and Kafka integration tests.** Check application startup with PostgreSQL and Kafka. For event flows, send approval, rejection, or execution events through the broker, then verify the committed order state. For order creation, read `OrderCreatedEvent` with a separate consumer group and verify that an HTTP retry does not publish a second event.
+5. **Cross-service checks.** When a change affects a shared contract, run the relevant flow with Portfolio Service and Order Execution Service. Submit an order over HTTP and verify that a Portfolio rejection ends at `REJECTED`, or that approval and subsequent execution reach `PENDING_EXECUTION` and `EXECUTED`. Check the order ID and event payloads at the service boundaries. Portfolio settlement has its own verification.
+6. **Regression verification.** Run the relevant suites using the commands below. Use Maven `verify` to run Surefire and Failsafe together. Report which stages ran, their results, and any gaps.
+
 ## Running the tests
 
 Run the Maven Wrapper from the Order Service directory with Java 21.
