@@ -15,17 +15,25 @@ import com.tradebrim.order.messaging.event.OrderRejectedEvent;
 import com.tradebrim.order.repository.OrderExecutionRepository;
 import com.tradebrim.order.repository.OrderRepository;
 import com.tradebrim.order.repository.ProcessedEventRepository;
+import com.tradebrim.order.service.OrderEventService;
 import com.tradebrim.order.service.OrderService;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -34,12 +42,15 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.tradebrim.order.enums.OrderRejectionReason.INSUFFICIENT_CASH;
 import static com.tradebrim.order.enums.OrderState.EXECUTED;
@@ -59,6 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MockitoBean(types = {RSAPublicKey.class, JwtDecoder.class})
 class OrderKafkaIT {
     private static final String ORDERS = "orders";
+    private static final String ORDERS_DLT = "orders.order.DLT";
     private static final Duration WAIT = Duration.ofSeconds(30);
     private static final Duration KAFKA_TIMEOUT = Duration.ofSeconds(5);
 
@@ -69,7 +81,15 @@ class OrderKafkaIT {
     @Autowired
     private ConsumerFactory<String, Object> consumers;
     @Autowired
+    private KafkaAdmin kafkaAdmin;
+    @Autowired
+    private DefaultErrorHandler kafkaErrorHandler;
+    @Value("${app.kafka.error-handling.backoff.max-attempts}")
+    private int maxRetries;
+    @Autowired
     private OrderService orderService;
+    @Autowired
+    private OrderEventService orderEvents;
     @Autowired
     private OrderRepository orders;
     @Autowired
@@ -117,9 +137,8 @@ class OrderKafkaIT {
             assertThat(processedEvents.existsById(approval.eventId())).isTrue();
         });
 
-        var trade = new Trade(UUID.randomUUID(), order.getId(), order.getUserId(), order.getPortfolioId(),
-            order.getAsset(), order.getSide(), order.getQuantity(), order.getQuantity(), new BigDecimal("14.50"));
-        var execution = new OrderExecutedEvent(UUID.randomUUID(), trade);
+        var execution = executionFor(order);
+        var trade = execution.trade();
         send(execution);
 
         await().atMost(WAIT).untilAsserted(() -> {
@@ -131,6 +150,70 @@ class OrderKafkaIT {
                 assertThat(stored.getExecutionQuantity()).isEqualTo(trade.executionQuantity());
             });
         });
+    }
+
+    @Test
+    void retriesPrematureExecutionAfterApproval() throws Exception {
+        var order = createPendingOrder();
+        var execution = executionFor(order);
+        var approval = new OrderApprovedEvent(UUID.randomUUID(), OrderDto.of(order));
+        var approvedAfterFailure = new CompletableFuture<Void>();
+
+        kafkaErrorHandler.setRetryListeners((record, failure, attempt) -> {
+            if (execution.equals(record.value()) && attempt == 1) {
+                try {
+                    // The Kafka listener has rolled back. Approve before it retries the same record.
+                    orderEvents.processOrderApprovedEvent(approval);
+                    approvedAfterFailure.complete(null);
+                } catch (RuntimeException e) {
+                    approvedAfterFailure.completeExceptionally(e);
+                }
+            }
+        });
+        try {
+            send(execution);
+            approvedAfterFailure.get(WAIT.toSeconds(), TimeUnit.SECONDS);
+            await().atMost(WAIT).untilAsserted(() -> {
+                assertThat(storedOrder(order.getId()).getState()).isEqualTo(EXECUTED);
+                assertThat(processedEvents.existsById(execution.eventId())).isTrue();
+                assertThat(executions.existsById(execution.trade().tradeId())).isTrue();
+            });
+        } finally {
+            kafkaErrorHandler.setRetryListeners();
+        }
+    }
+
+    @Test
+    void sendsPersistentlyPrematureExecutionToDltAfterRetries() throws Exception {
+        var order = createPendingOrder();
+        var execution = executionFor(order);
+        var failedDeliveries = new AtomicInteger();
+        kafkaAdmin.createOrModifyTopics(new NewTopic(ORDERS_DLT, 1, (short) 1));
+        kafkaErrorHandler.setRetryListeners((record, failure, attempt) -> {
+            if (execution.equals(record.value())) {
+                failedDeliveries.incrementAndGet();
+            }
+        });
+        try (var consumer = consumers.createConsumer("order-test-" + UUID.randomUUID(), "dlt")) {
+            var partition = new TopicPartition(ORDERS_DLT, 0);
+            consumer.assign(List.of(partition));
+            consumer.seekToEnd(List.of(partition));
+            consumer.position(partition, KAFKA_TIMEOUT);
+
+            var original = send(execution);
+            var deadLetter = KafkaTestUtils.getSingleRecord(consumer, ORDERS_DLT, WAIT);
+
+            assertThat(failedDeliveries.get()).isEqualTo(maxRetries + 1);
+            assertThat(deadLetter.key()).isEqualTo(execution.key());
+            assertThat(deadLetter.value()).isEqualTo(execution);
+            assertThat(ByteBuffer.wrap(deadLetter.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_OFFSET).value())
+                .getLong()).isEqualTo(original.offset());
+            assertThat(storedOrder(order.getId()).getState()).isEqualTo(PENDING_APPROVAL);
+            assertThat(processedEvents.existsById(execution.eventId())).isFalse();
+            assertThat(executions.existsById(execution.trade().tradeId())).isFalse();
+        } finally {
+            kafkaErrorHandler.setRetryListeners();
+        }
     }
 
     @Test
@@ -172,8 +255,14 @@ class OrderKafkaIT {
         return orders.findById(orderId).orElseThrow();
     }
 
-    private void send(OrderEvent event) throws Exception {
-        kafka.send(event.topic(), event.key(), event).get(15, TimeUnit.SECONDS);
+    private OrderExecutedEvent executionFor(Order order) {
+        var trade = new Trade(UUID.randomUUID(), order.getId(), order.getUserId(), order.getPortfolioId(),
+            order.getAsset(), order.getSide(), order.getQuantity(), order.getQuantity(), new BigDecimal("14.50"));
+        return new OrderExecutedEvent(UUID.randomUUID(), trade);
+    }
+
+    private RecordMetadata send(OrderEvent event) throws Exception {
+        return kafka.send(event.topic(), event.key(), event).get(15, TimeUnit.SECONDS).getRecordMetadata();
     }
 
     private ResultActions createOverHttp(UUID owner, UUID portfolio, UUID key) throws Exception {

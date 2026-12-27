@@ -39,19 +39,25 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.security.interfaces.RSAPublicKey;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static com.tradebrim.order.enums.OrderRejectionReason.INSUFFICIENT_CASH;
 import static com.tradebrim.order.enums.OrderState.EXECUTED;
+import static com.tradebrim.order.enums.OrderState.PENDING_APPROVAL;
 import static com.tradebrim.order.enums.OrderState.PENDING_EXECUTION;
 import static com.tradebrim.order.enums.OrderState.REJECTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -93,6 +99,51 @@ class OrderPostgresIT {
         assertSqlState("23502", () -> jdbc.update(
             "UPDATE orders SET version = NULL WHERE id = ?", order.getId()));
         assertThat(storedOrder(order.getId()).getVersion()).isZero();
+    }
+
+    @Test
+    void concurrentEquivalentHttpRequestsCreateOneOrderAndPublishOnce() throws Exception {
+        var owner = UUID.randomUUID();
+        var portfolio = UUID.randomUUID();
+        var key = UUID.randomUUID();
+        var publishingBackend = new CompletableFuture<Integer>();
+        var allowCommit = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            publishingBackend.complete(jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class));
+            if (!allowCommit.await(20, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting to commit the first order");
+            }
+            return null;
+        }).when(publisher).publish(isA(OrderCreatedEvent.class));
+
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(() -> createOverHttp(owner, portfolio, key, 2));
+            try {
+                var backend = publishingBackend.get(10, TimeUnit.SECONDS);
+                var second = workers.submit(() -> createOverHttp(owner, portfolio, key, 2));
+                // Hold the first transaction open until PostgreSQL sees the competing insert wait for it.
+                await().atMost(Duration.ofSeconds(10)).until(() -> Boolean.TRUE.equals(jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid))
+                    )
+                    """, Boolean.class, backend)));
+                allowCommit.countDown();
+
+                var firstResponse = first.get(10, TimeUnit.SECONDS).andExpect(status().isOk());
+                var secondResponse = second.get(10, TimeUnit.SECONDS).andExpect(status().isOk());
+                var order = orders.findByUserIdAndIdempotencyKey(owner, key).orElseThrow();
+                firstResponse.andExpect(jsonPath("$.id").value(order.getId().toString()));
+                secondResponse.andExpect(jsonPath("$.id").value(order.getId().toString()));
+                assertThat(order.getState()).isEqualTo(PENDING_APPROVAL);
+                assertThat(jdbc.queryForObject("""
+                    SELECT count(*) FROM orders WHERE user_id = ? AND idempotency_key = ?
+                    """, Long.class, owner, key)).isEqualTo(1L);
+                verify(publisher).publish(isA(OrderCreatedEvent.class));
+                verifyNoMoreInteractions(publisher);
+            } finally {
+                allowCommit.countDown();
+            }
+        }
     }
 
     @Test
