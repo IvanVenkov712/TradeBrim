@@ -10,7 +10,7 @@ Place tests under `src/test/java/com/tradebrim/execution` when requested. Match 
 | `integration` | Scenarios that exercise several components, such as competing approvals against PostgreSQL or an approval received through Kafka. |
 | `support` | Shared fixtures and configuration. Keep fixtures used by one test close to that test. |
 
-Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafka, or Auth Service. Use `*IT.java` for infrastructure suites once a separate integration test runner is configured. `ExecutionApplicationTests` and `ExecutionKafkaTests` currently run through Surefire and use Testcontainers.
+Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafka, or Auth Service. Use `*IT.java` for infrastructure suites once a separate integration test runner is configured. All current tests run through Surefire. The startup, Kafka, PostgreSQL, and trade API suites use Testcontainers.
 
 ## MVP test plan
 
@@ -50,7 +50,7 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 | --- | --- | --- | --- |
 | Authentication and role | Call both trade endpoints through Spring MVC with security filters enabled. Exercise missing tokens, invalid signatures and claims, valid tokens without `TRADER`, and valid trader tokens. | Missing or invalid authentication returns `401`. A valid token without the role returns `403`. The trader with a valid token can query their own trades. | Existing |
 | Trade lookup | Persist trades for two traders and query by own, foreign, unknown, and malformed trade ID. | Own trade returns `200` with matching details. Foreign and unknown trades return `404`. A malformed path UUID returns `400`. | Existing |
-| Trade listing | Seed own and foreign trades, including equal creation timestamps. Query with explicit sorting, filters, and small pages. Send malformed parameters and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. Malformed input and oversized offsets return `400`. | Existing |
+| Trade listing | Seed own and foreign trades, including equal creation timestamps. Query with explicit sorting, filters, and small pages. Send an invalid price filter, an unknown sort field, and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. The three invalid requests return `400`. | Existing |
 | Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. | Deferred to a later stage |
 
 ### Completion criteria
@@ -61,7 +61,7 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 
 ## Running the tests
 
-Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup, Kafka, and PostgreSQL integration tests require a running Docker-compatible container runtime.
+Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup, Kafka, PostgreSQL, and trade API integration tests require a running Docker-compatible container runtime.
 
 | Check | PowerShell | macOS or Linux |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Run the Maven Wrapper from the Execution Service directory with Java 21 or later
 
 Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) · [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
-The startup test activates the `test` profile, which loads the public key from `src/test/resources/test_keys/public.pem`. It can run without a live Auth Service.
+The startup test activates the `test` profile, which loads the public key from `src/test/resources/test_keys/public.pem`. It can run without a live Auth Service. [Local development](local-development.md)
 
 ## Existing coverage
 
