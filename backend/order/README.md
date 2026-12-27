@@ -8,6 +8,9 @@ The service runs on Java 21 and uses Spring Boot, Spring Data JPA, PostgreSQL, L
 
 - [Local development](docs/local-development.md) covers PostgreSQL, Kafka, JWT setup, and startup commands.
 - [REST API](docs/rest-api.md) covers order creation, lookup by ID, search, authentication, and HTTP idempotency.
+- [Architecture](docs/architecture.md) covers service boundaries, persistence, and transactions.
+- [Trading policies](docs/trading-policies.md) covers order states and how decisions and executions are applied.
+- [Kafka events](docs/kafka-events.md) covers record formats, retries, and dead-letter handling.
 - [Testing](docs/testing.md) covers Maven commands and test infrastructure.
 - [Known risks](docs/known-risks.md) describes failure modes in the current implementation.
 
