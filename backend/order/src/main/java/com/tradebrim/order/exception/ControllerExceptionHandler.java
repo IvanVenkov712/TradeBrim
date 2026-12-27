@@ -1,5 +1,6 @@
 package com.tradebrim.order.exception;
 
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -35,6 +36,15 @@ public class ControllerExceptionHandler {
     ) {
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<String> handlePropertyReferenceException(
+        PropertyReferenceException ex
+    ) {
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
             .body(ex.getMessage());
     }
 }
