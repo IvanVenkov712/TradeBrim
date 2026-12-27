@@ -5,6 +5,7 @@ import com.tradebrim.execution.domain.Trade;
 import com.tradebrim.execution.dto.Order;
 import com.tradebrim.execution.dto.TradeDto;
 import com.tradebrim.execution.enums.OrderState;
+import com.tradebrim.execution.enums.OrderType;
 import com.tradebrim.execution.exception.IdempotencyConflictException;
 import com.tradebrim.execution.exception.PriceNotFoundException;
 import com.tradebrim.execution.messaging.event.OrderExecutedEvent;
@@ -12,6 +13,7 @@ import com.tradebrim.execution.messaging.publisher.EventPublisher;
 import com.tradebrim.execution.repository.ApprovedOrderRepository;
 import com.tradebrim.execution.repository.TradeRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,9 @@ public class OrderExecutionService {
     @Transactional
     public void executeOrder(Order order) {
         boolean inserted = insertIfAbsent(order);
+        if (order.type() != OrderType.MARKET) {
+            throw new NotImplementedException("Currently only market orders are supported");
+        }
         ApprovedOrder approvedOrder = approvedOrderRepository.findByIdForUpdate(order.id()).
             orElseThrow();
 
