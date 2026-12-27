@@ -4,7 +4,7 @@ Examples call Order Service directly at `http://localhost:8080`. See [Local deve
 
 ## Authentication
 
-All order endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature against its configured public key and checks the token's time claims, issuer `tradebrim-auth-service`, and audience `tradebrim-api`. The token must contain `TRADER` in its `role` claim. Its `sub` claim must be the trader's UUID, which the service uses as the user ID for creation, lookup, and search.
+All order endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature against its configured public key and checks the token's time claims, issuer `tradebrim-auth-service`, and audience `tradebrim-api`. The token must contain `TRADER` in its `role` claim. The `sub` claim must contain the trader's UUID in standard hyphenated form. The service uses this UUID as the user ID for creation, lookup, and search. A missing `sub` or a `sub` with an invalid UUID causes HTTP `401 Unauthorized` during authentication.
 
 ## Create an order
 
@@ -101,7 +101,7 @@ curl -i -G 'http://localhost:8080/orders' \
 | Status | Typical cause |
 | --- | --- |
 | `400 Bad Request` | Missing or malformed idempotency key, invalid create body, invalid path UUID, or an invalid filter value or sort property. |
-| `401 Unauthorized` | Missing or invalid bearer token. |
+| `401 Unauthorized` | Missing or invalid bearer token, including a token with a missing or invalid UUID in `sub`. |
 | `403 Forbidden` | Valid token without the required `TRADER` role. |
 | `404 Not Found` | Lookup by ID found no order belonging to the authenticated trader. |
 | `409 Conflict` | The same trader reused a key with different order fields. |

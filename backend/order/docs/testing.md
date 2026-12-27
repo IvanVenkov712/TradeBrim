@@ -58,6 +58,7 @@ Run `OrderKafkaIT` on its own with the same Failsafe goals and `-Dit.test=OrderK
 | `OrderServiceTest` | Validates approval data, delegates approval and rejection to the order, and checks execution transitions, recorded executions, duplicates, and conflicts. |
 | `OrderTest` | Applies approval and rejection rules, including safe repeats, invalid transitions, and conflicting rejection reasons. |
 | `OrderHttpTest` | Exercises creation, lookup by ID, and search through MockMvc with the application's security filters and JWT role mapping. Checks validation, binding of the lookup UUID and JWT subject, pagination and filter binding, and the HTTP `409` response for an idempotency conflict. |
+| `OrderJwtHttpTest` | Uses signed tokens with the configured JWT decoder. Checks signature, issuer, audience, expiry, and subject validation. A missing or invalid subject returns `401` on creation, lookup, and search. |
 | `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `OrderKafkaIT` | The Kafka listener persists approval, rejection, and execution outcomes. The real publisher produces one `OrderCreatedEvent` on the first HTTP request, and the retry returns the same order without another record. |
 | `OrderPostgresIT` | Production Liquibase constraints, HTTP idempotency, lookup and search by owner against committed data, execution redelivery and conflicts, competing approval and rejection, and rollback and retry after a PostgreSQL write failure. The direct lookup returns the same `404` for missing orders and orders owned by another trader. |
@@ -69,7 +70,7 @@ Run `OrderKafkaIT` on its own with the same Failsafe goals and `-Dit.test=OrderK
 
 `OrderStateTransitionIT` uses a JPA slice, PostgreSQL Testcontainers, and a mocked `EventPublisher`. Hibernate creates its schema with Liquibase disabled. Use tests that apply production Liquibase migrations when verifying migration or constraint behavior.
 
-`OrderHttpTest` uses a mocked JWT decoder and order service. Lookup and search assertions verify that the controller passes the authenticated subject as the owner scope. `OrderPostgresIT` checks ownership against persisted rows. `OrderJwtHttpTest` exercises signature and claim validation with signed test tokens.
+`OrderHttpTest` uses a mocked JWT decoder and order service. Lookup and search assertions verify that the controller passes the authenticated subject as the owner scope. `OrderPostgresIT` checks ownership against persisted rows.
 
 ## What Order Service tests own
 
@@ -77,7 +78,7 @@ Select scenarios relevant to the change when the user requests tests. The table 
 
 | Area | Scenarios and expected results |
 | --- | --- |
-| REST API and authorization | Check request validation, including the `Idempotency-Key` header and lookup UUID, JWT subject propagation, authentication, and the `TRADER` role. Verify lookup returns the trader's order or the same `404` for a missing or foreign order. Verify that search is scoped to the trader and honors filters, sorting, and pagination. |
+| REST API and authorization | Check request validation, including the `Idempotency-Key` header and lookup UUID, authentication, and the `TRADER` role. Verify that the JWT subject is a UUID and that it scopes order access to the trader. Verify lookup returns the trader's order or the same `404` for a missing or foreign order. Verify that search honors filters, sorting, and pagination. |
 | Order creation and HTTP idempotency | A valid request creates a `PENDING_APPROVAL` order and submits one `OrderCreatedEvent`. Retrying the same request for the same user and key returns the stored order without another publish. Changed data with the same user and key is a conflict. A different user can reuse the key. Concurrent requests for the same user and key create at most one order. |
 | Order lifecycle | Check approval and rejection from `PENDING_APPROVAL` and full execution from `PENDING_EXECUTION`. Verify the stored rejection reason or execution data. Exercise premature events, invalid transitions, and conflicting updates to terminal orders. |
 | Event idempotency and conflicts | Redelivery of the same event ID does not apply the transition twice. Check semantically identical repeats with distinct event IDs, including the same trade ID. Verify that conflicting order data, rejection reasons, or trade identifiers are detected and that saved order and execution data are preserved. |

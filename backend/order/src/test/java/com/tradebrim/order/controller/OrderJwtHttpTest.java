@@ -7,12 +7,15 @@ import com.tradebrim.order.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -37,6 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrderController.class)
@@ -61,7 +65,7 @@ class OrderJwtHttpTest {
             .thenReturn(Page.empty());
 
         mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION,
-                bearer(SIGNING_KEY, ISSUER, AUDIENCE, Instant.now().plusSeconds(300))))
+                bearer(SIGNING_KEY, ISSUER, AUDIENCE, Instant.now().plusSeconds(300), TRADER_ID.toString())))
             .andExpect(status().isOk());
 
         verify(orders).search(eq(TRADER_ID), any(OrderFilter.class), any(Pageable.class));
@@ -75,7 +79,30 @@ class OrderJwtHttpTest {
         var audience = invalid == InvalidToken.AUDIENCE ? "other-api" : AUDIENCE;
         var expiry = Instant.now().plusSeconds(invalid == InvalidToken.EXPIRED ? -300 : 300);
 
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, bearer(key, issuer, audience, expiry)))
+        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION,
+                bearer(key, issuer, audience, expiry, TRADER_ID.toString())))
+            .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(orders);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"not-a-uuid", "1-1-1-1-1"})
+    void rejectsMissingOrInvalidSubjectOnEveryOrderEndpoint(String subject) throws Exception {
+        var authorization = bearer(SIGNING_KEY, ISSUER, AUDIENCE, Instant.now().plusSeconds(300), subject);
+
+        mvc.perform(post("/orders/create")
+                .header(HttpHeaders.AUTHORIZATION, authorization)
+                .header("Idempotency-Key", UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"portfolioId":"%s","quantity":2,"asset":"AAPL","side":"BUY","type":"MARKET"}
+                    """.formatted(UUID.randomUUID())))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(get("/orders/{orderId}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);
@@ -95,19 +122,20 @@ class OrderJwtHttpTest {
         }
     }
 
-    private String bearer(KeyPair key, String issuer, String audience, Instant expiresAt) {
+    private String bearer(KeyPair key, String issuer, String audience, Instant expiresAt, String subject) {
         var encoder = NimbusJwtEncoder.withKeyPair((RSAPublicKey) key.getPublic(), (RSAPrivateKey) key.getPrivate())
             .build();
         var claims = JwtClaimsSet.builder()
-            .subject(TRADER_ID.toString())
             .issuer(issuer)
             .audience(List.of(audience))
             .issuedAt(Instant.now().minusSeconds(600))
             .expiresAt(expiresAt)
-            .claim("role", "TRADER")
-            .build();
+            .claim("role", "TRADER");
+        if (subject != null) {
+            claims.subject(subject);
+        }
         var header = JwsHeader.with(SignatureAlgorithm.RS256).build();
-        return "Bearer " + encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return "Bearer " + encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 
     private enum InvalidToken {

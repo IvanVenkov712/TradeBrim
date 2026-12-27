@@ -66,7 +66,8 @@ Expect HTTP `200` with a page of the trader's orders. On an empty database, `con
 | --- | --- |
 | Startup fails during Liquibase initialization | Check `DB_URL`, credentials, and the database user's permissions. |
 | Startup fails while loading the public key | Check `JWT_PUBLIC_KEY_PATH`, the working directory, and the key format. |
-| HTTP `401` or `403` | Check token validity, the configured public key, and the `TRADER` role. |
+| HTTP `401` | Check the configured public key, token validity, and that `sub` contains the trader's UUID. |
+| HTTP `403` | Check that the authenticated token contains the `TRADER` role. |
 | Kafka connection errors or orders remain pending | Check broker reachability and topic setup. Inspect the publisher logs and confirm that Portfolio is producing decisions. |
 
 See [Testing](testing.md) for running the existing tests and their infrastructure requirements.
