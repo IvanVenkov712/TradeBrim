@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -66,7 +67,7 @@ class OrderStateTransitionIT {
         var storedOrder = orders.findById(orderId).orElseThrow();
         assertThat(storedOrder.getState()).isEqualTo(OrderState.PENDING_EXECUTION);
         assertThat(storedOrder.getRejectionReason()).isNull();
-        assertThat(rejectionFailure).isInstanceOf(IllegalStateException.class);
+        assertThat(rejectionFailure).isInstanceOf(OptimisticLockingFailureException.class);
     }
 
     private UUID createPendingOrder() {
