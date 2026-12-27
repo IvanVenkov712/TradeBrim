@@ -14,8 +14,10 @@ spring:
   kafka:
     properties:
       "[spring.json.type.mapping]": >-
+        order-created:com.tradebrim.execution.messaging.event.OrderCreatedEvent,
         order-executed:com.tradebrim.execution.messaging.event.OrderExecutedEvent,
-        order-approved:com.tradebrim.execution.messaging.event.OrderApprovedEvent
+        order-approved:com.tradebrim.execution.messaging.event.OrderApprovedEvent,
+        order-rejected:com.tradebrim.execution.messaging.event.OrderRejectedEvent
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer

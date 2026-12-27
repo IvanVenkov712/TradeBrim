@@ -30,7 +30,7 @@ public class OrderEventHandler {
         orderExecutionEventService.processOrderApprovedEvent(event);
     }
 
-    // The shared topic also delivers decisions that Portfolio has already made.
+    // The shared topic also carries other order lifecycle events.
     @KafkaHandler(isDefault = true)
     public void ignoreOtherEvents(Object event) {
     }
