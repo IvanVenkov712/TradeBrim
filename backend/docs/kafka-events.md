@@ -1,5 +1,7 @@
 # Backend Kafka events
 
+See the [event catalog](event-catalog.md) for producers, consumers and business effects.
+
 ## orders
 
 All four events use the shared `orders` topic. Order Service consumes it in group `order-service` with `auto-offset-reset=earliest` when the group has no valid committed offset. It handles approval, rejection, and execution. Its default handler ignores successfully decoded events that have no matching handler, including its own creation event.
