@@ -55,10 +55,13 @@ Run the PostgreSQL state-transition scenario on its own with:
 | `IdempotencyServiceTest` | Submits the event ID to the processed-event repository and reports whether the insert succeeded. |
 | `OrderServiceTest` | Validates approval data, delegates approval and rejection to the order, and checks execution transitions, recorded executions, duplicates, and conflicts. |
 | `OrderTest` | Applies approval and rejection rules, including safe repeats, invalid transitions, and conflicting rejection reasons. |
+| `OrderHttpTest` | Exercises creation and search through MockMvc with the application's security filters and JWT role mapping. Checks validation, JWT subject scoping, pagination and filter binding, and the HTTP `409` response for an idempotency conflict. |
 | `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `OrderStateTransitionIT` | A transaction that already loaded a pending order cannot reject it after a separate transaction commits approval. The stale write raises an optimistic locking failure, and the saved order remains `PENDING_EXECUTION` without a rejection reason. |
 
 `OrderStateTransitionIT` uses a JPA slice, PostgreSQL Testcontainers, and a mocked `EventPublisher`. Hibernate creates its schema with Liquibase disabled. Use tests that apply production Liquibase migrations when verifying migration or constraint behavior.
+
+`OrderHttpTest` uses a mocked JWT decoder and order service. Search assertions verify that the controller passes the authenticated subject as the owner scope, including for a search by order ID. JWT signature verification and filtering persisted rows by owner need checks at their respective boundaries.
 
 ## What Order Service tests own
 
