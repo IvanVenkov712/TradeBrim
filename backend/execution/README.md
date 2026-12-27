@@ -6,7 +6,7 @@ This document describes the intended MVP and its deliberately deferred improveme
 
 ## Technology Stack
 
-- Java 17+
+- Java 21+
 - Spring Boot
 - Spring Data JPA / Hibernate
 - PostgreSQL
