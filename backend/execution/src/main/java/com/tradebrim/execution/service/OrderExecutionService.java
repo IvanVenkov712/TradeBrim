@@ -13,6 +13,7 @@ import com.tradebrim.execution.repository.ApprovedOrderRepository;
 import com.tradebrim.execution.repository.TradeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -25,6 +26,7 @@ public class OrderExecutionService {
     private final TradeRepository tradeRepository;
     private final EventPublisher eventPublisher;
 
+    @Transactional
     public void executeOrder(Order order) {
         boolean inserted = insertIfAbsent(order);
         ApprovedOrder approvedOrder = approvedOrderRepository.findByIdForUpdate(order.id()).
