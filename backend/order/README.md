@@ -7,14 +7,15 @@ The service runs on Java 21 and uses Spring Boot, Spring Data JPA, PostgreSQL, L
 ## Getting started
 
 - [Local development](docs/local-development.md) covers PostgreSQL, Kafka, JWT setup, and startup commands.
-- [REST API](docs/rest-api.md) covers order creation, search, authentication, and HTTP idempotency.
+- [REST API](docs/rest-api.md) covers order creation, lookup by ID, search, authentication, and HTTP idempotency.
 - [Testing](docs/testing.md) covers Maven commands and test infrastructure.
 - [Known risks](docs/known-risks.md) describes failure modes in the current implementation.
 
 ## Current behavior
 
 - `POST /orders/create` creates a `PENDING_APPROVAL` order for the authenticated trader and submits an `OrderCreatedEvent` to Kafka.
-- `GET /orders` searches the authenticated trader's orders with filters, sorting, and pagination. Use the `orderId` filter to look up a single order.
+- `GET /orders/{orderId}` returns one order belonging to the authenticated trader.
+- `GET /orders` searches the authenticated trader's orders with filters, sorting, and pagination.
 - Kafka events drive approval, rejection, and full execution. The market-order flow ends at `REJECTED` or `EXECUTED`. `EXECUTED` confirms execution by Order Execution Service. Portfolio settlement occurs separately.
 
 ```mermaid

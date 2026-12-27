@@ -4,7 +4,7 @@ Examples call Order Service directly at `http://localhost:8080`. See [Local deve
 
 ## Authentication
 
-Both endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature against its configured public key and checks the token's time claims, issuer `tradebrim-auth-service`, and audience `tradebrim-api`. The token must contain `TRADER` in its `role` claim. Its `sub` claim must be the trader's UUID, which the service uses as the user ID for both creation and search.
+All order endpoints require `Authorization: Bearer <token>` and the `TRADER` role. The service verifies the RS256 signature against its configured public key and checks the token's time claims, issuer `tradebrim-auth-service`, and audience `tradebrim-api`. The token must contain `TRADER` in its `role` claim. Its `sub` claim must be the trader's UUID, which the service uses as the user ID for creation, lookup, and search.
 
 ## Create an order
 
@@ -57,6 +57,17 @@ Run the same command again with the same trader, header, and field values. It re
 
 Change `quantity` from `2` to `3` while keeping the trader and header unchanged. The service returns HTTP `409 Conflict` with the text `Conflicting orders for the same operation`. The same key can be used independently by a different trader.
 
+## Get an order by ID
+
+`GET /orders/{orderId}` takes the order UUID from the path. Use the `id` from a create or search response.
+
+```bash
+curl -i 'http://localhost:8080/orders/b146d338-0276-4442-93a7-b94ca638cae8' \
+  -H "Authorization: Bearer $ORDER_TOKEN"
+```
+
+An order belonging to the authenticated trader returns HTTP `200 OK` with its current state and the same JSON fields as the create response. A missing order and an order belonging to another trader produce the same HTTP `404 Not Found` response with the text `Order was not found`. A path value that cannot be parsed as a UUID returns HTTP `400 Bad Request`.
+
 ## Search orders
 
 `GET /orders` returns HTTP `200` and a Spring Data page. The `content` array contains order objects with the same fields as the create response. The current page response includes `number`, `size`, `totalElements`, and `totalPages` at the top level. The search applies all supplied filters together and is always scoped to the trader's UUID. Searching by `orderId` returns an empty `content` array if the order is absent or belongs to another trader.
@@ -85,13 +96,12 @@ curl -i -G 'http://localhost:8080/orders' \
   --data-urlencode 'sort=id,asc'
 ```
 
-To look up a specific order, use `GET /orders?orderId=<order-uuid>`.
-
 ## Error responses
 
 | Status | Typical cause |
 | --- | --- |
-| `400 Bad Request` | Missing or malformed idempotency key, invalid create body, or an invalid filter value or sort property. |
+| `400 Bad Request` | Missing or malformed idempotency key, invalid create body, invalid path UUID, or an invalid filter value or sort property. |
 | `401 Unauthorized` | Missing or invalid bearer token. |
 | `403 Forbidden` | Valid token without the required `TRADER` role. |
+| `404 Not Found` | Lookup by ID found no order belonging to the authenticated trader. |
 | `409 Conflict` | The same trader reused a key with different order fields. |

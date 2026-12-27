@@ -63,6 +63,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -201,6 +202,26 @@ class OrderPostgresIT {
         mvc.perform(get("/orders").with(trader).param("orderId", foreignOrder.getId().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void httpLookupReturnsOwnedOrderAndUsesSameNotFoundResponseForOtherOrders() throws Exception {
+        var ownOrder = approveOrder();
+        var foreignOrder = createOrder();
+        var trader = jwt().jwt(token -> token.subject(ownOrder.getUserId().toString()))
+            .authorities(new SimpleGrantedAuthority("ROLE_TRADER"));
+
+        mvc.perform(get("/orders/{orderId}", ownOrder.getId()).with(trader))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(ownOrder.getId().toString()))
+            .andExpect(jsonPath("$.userId").value(ownOrder.getUserId().toString()))
+            .andExpect(jsonPath("$.state").value(PENDING_EXECUTION.name()));
+        mvc.perform(get("/orders/{orderId}", foreignOrder.getId()).with(trader))
+            .andExpect(status().isNotFound())
+            .andExpect(content().string("Order was not found"));
+        mvc.perform(get("/orders/{orderId}", UUID.randomUUID()).with(trader))
+            .andExpect(status().isNotFound())
+            .andExpect(content().string("Order was not found"));
     }
 
     @Test

@@ -64,9 +64,10 @@ class OrderHttpTest {
     private OrderService orders;
 
     @Test
-    void requiresAuthenticationForCreateAndSearch() throws Exception {
+    void requiresAuthenticationForOrderEndpoints() throws Exception {
         mvc.perform(validCreate()).andExpect(status().isUnauthorized());
         mvc.perform(get("/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/orders/{orderId}", orderId)).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);
     }
@@ -80,18 +81,22 @@ class OrderHttpTest {
             .andExpect(status().isUnauthorized());
         mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isUnauthorized());
+        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"VIEWER", "ADMIN"})
-    void requiresTraderRoleForCreateAndSearch(String role) throws Exception {
+    void requiresTraderRoleForOrderEndpoints(String role) throws Exception {
         var authorization = bearerFor(role);
 
         mvc.perform(validCreate().header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
         mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
 
         verifyNoInteractions(orders);
@@ -215,6 +220,27 @@ class OrderHttpTest {
     void rejectsInvalidSearchFilter(String parameter, String value) throws Exception {
         mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER"))
                 .param(parameter, value))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(orders);
+    }
+
+    @Test
+    void getsOrderByPathIdForJwtSubject() throws Exception {
+        var authorization = bearerFor("TRADER");
+        when(orders.getById(traderId, orderId)).thenReturn(orderResponse());
+
+        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(orderId.toString()))
+            .andExpect(jsonPath("$.userId").value(traderId.toString()))
+            .andExpect(jsonPath("$.state").value("PENDING_APPROVAL"));
+    }
+
+    @Test
+    void rejectsMalformedOrderPathId() throws Exception {
+        mvc.perform(get("/orders/{orderId}", "not-a-uuid")
+                .header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER")))
             .andExpect(status().isBadRequest());
 
         verifyNoInteractions(orders);
