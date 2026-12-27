@@ -16,7 +16,7 @@ Use `*Test.java` for regular development tests. Keep new tests in this suite ind
 
 Start with the stage closest to the changed behavior and continue through the boundaries the change affects. See [Existing coverage](#existing-coverage) for the tests available today.
 
-1. **Unit tests.** Exercise order state transitions, duplicate and conflict decisions, and event-handler dispatch. Use real domain objects and mock external collaborators where needed. Check both the returned result and any calls the service should make or suppress.
+1. **Unit tests.** Call the component under test directly and assert only the behavior it owns. Stub collaborators when the result depends on them and verify delegation when the component owns that decision. Exercise domain rules directly on the domain object. Use integration tests for behavior that depends on several components working together.
 2. **HTTP component tests.** Exercise order creation and search through Spring MVC with the security filters enabled. Check request validation, JWT identity, the `TRADER` role, ownership filtering, and the HTTP response for an idempotency conflict.
 3. **PostgreSQL integration tests.** Check persistence and constraints with PostgreSQL Testcontainers. Apply Liquibase migrations for schema and constraint checks. Use separate transactions for competing writes, then reload the committed state to verify that stale updates are rejected. For event-processing failures, check that the processed-event record and order changes roll back together and that the event can be retried.
 4. **Application and Kafka integration tests.** Check application startup with PostgreSQL and Kafka. For event flows, send approval, rejection, or execution events through the broker, then verify the committed order state. For order creation, read `OrderCreatedEvent` with a separate consumer group and verify that an HTTP retry does not publish a second event.
@@ -35,7 +35,7 @@ Run the Maven Wrapper from the Order Service directory with Java 21.
 
 Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to select a Failsafe class. Quote these arguments in PowerShell. Maven writes reports to `target/surefire-reports` and `target/failsafe-reports`.
 
-The existing tests require a running Docker-compatible container runtime. `OrderStateTransitionIT` starts PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
+The component unit tests run without external infrastructure. `OrderStateTransitionIT` and `OrderApplicationTests` require a running Docker-compatible container runtime. `OrderStateTransitionIT` starts PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
 
 Run the PostgreSQL state-transition scenario on its own with:
 
@@ -51,6 +51,10 @@ Run the PostgreSQL state-transition scenario on its own with:
 
 | Test | What it verifies |
 | --- | --- |
+| `OrderEventServiceTest` | Registers each event before dispatch. Successful registration delegates with the event's data. Repeated delivery with unsuccessful registration skips dispatch. |
+| `IdempotencyServiceTest` | Submits the event ID to the processed-event repository and reports whether the insert succeeded. |
+| `OrderServiceTest` | Validates approval data, delegates approval and rejection to the order, and checks execution transitions, recorded executions, duplicates, and conflicts. |
+| `OrderTest` | Applies approval and rejection rules, including safe repeats, invalid transitions, and conflicting rejection reasons. |
 | `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `OrderStateTransitionIT` | A transaction that already loaded a pending order cannot reject it after a separate transaction commits approval. The stale write raises an optimistic locking failure, and the saved order remains `PENDING_EXECUTION` without a rejection reason. |
 

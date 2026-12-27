@@ -21,6 +21,7 @@
 
 - **Do not create or add tests unless explicitly requested by the user.**
 - Do not modify existing tests merely to make them pass. Ask before changing their intended behavior.
+- In a unit test, assert only behavior directly owned by the component under test. Exercise its public API directly. Stub or mock collaborators at the boundary, and test each collaborator's rules in its own unit tests. Use integration tests for behavior that depends on multiple components working together.
 - Run the existing tests relevant to the change. When the user requests tests, cover the changed behavior at the appropriate layer, especially order state transitions, HTTP and event idempotency, conflicting events, concurrent updates, and transaction rollback.
 - Use `*Test.java` for regular Surefire tests and keep new tests in that suite independent of external infrastructure. Use `*IT.java` for tests that require heavier infrastructure and run them with Failsafe. Prefer PostgreSQL Testcontainers for database-specific behavior and concurrency.
 - Place component tests in the corresponding packages under `src/test/java/com/tradebrim/order`. Place scenarios spanning components in `integration` and shared test helpers, fixtures, and configuration in `support`.
