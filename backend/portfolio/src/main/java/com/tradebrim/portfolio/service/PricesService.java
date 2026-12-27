@@ -33,7 +33,7 @@ public class PricesService {
      * newer. Timestamp comparisons retain nanosecond precision.
      *
      * @param priceRecord the price and its source timestamp
-     * @throws IllegalArgumentException if the price is negative
+     * @throws IllegalArgumentException if the price is zero or negative
      */
     @Transactional
     public void updatePrice(PriceRecord priceRecord) {

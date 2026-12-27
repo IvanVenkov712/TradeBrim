@@ -116,7 +116,10 @@ class OrderApprovalIT {
 
     @Test
     void rejectsBuyWhenMarketPriceIsZero() {
-        storePrice("0");
+        jdbc.update("""
+            INSERT INTO latest_market_prices (asset, price, event_time_epoch_seconds)
+            VALUES (?, 0, ?)
+            """, asset, Instant.parse("2026-01-01T00:00:00Z").getEpochSecond());
 
         assertBuyRejectedForUnusablePrice();
     }
