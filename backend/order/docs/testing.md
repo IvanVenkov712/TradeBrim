@@ -35,7 +35,7 @@ Run the Maven Wrapper from the Order Service directory with Java 21.
 
 Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to select a Failsafe class. Quote these arguments in PowerShell. Maven writes reports to `target/surefire-reports` and `target/failsafe-reports`.
 
-The component tests run without external infrastructure. The PostgreSQL suites and `OrderApplicationTests` require a running Docker-compatible container runtime. `OrderPostgresIT` and `OrderStateTransitionIT` start PostgreSQL only. `OrderApplicationTests` starts PostgreSQL and Kafka and loads the application's JWT configuration. Supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
+The component tests run without external infrastructure. The Testcontainers suites require a running Docker-compatible container runtime. `OrderPostgresIT` and `OrderStateTransitionIT` start PostgreSQL only. `OrderKafkaIT` starts PostgreSQL and Kafka and uses a test JWT. `OrderApplicationTests` also starts PostgreSQL and Kafka and loads the application's JWT configuration. For that startup test, supply a readable RSA public key through `app.jwt.public-key-path`, for example with `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"`. The `test` profile points to `file:test_keys/public.pem` when explicitly activated. A running Auth Service is unnecessary for application startup.
 
 Run both PostgreSQL suites with:
 
@@ -47,6 +47,8 @@ Run both PostgreSQL suites with:
 ./mvnw -Dit.test=OrderPostgresIT,OrderStateTransitionIT test-compile failsafe:integration-test failsafe:verify
 ```
 
+Run `OrderKafkaIT` on its own with the same Failsafe goals and `-Dit.test=OrderKafkaIT`.
+
 ## Existing coverage
 
 | Test | What it verifies |
@@ -57,10 +59,13 @@ Run both PostgreSQL suites with:
 | `OrderTest` | Applies approval and rejection rules, including safe repeats, invalid transitions, and conflicting rejection reasons. |
 | `OrderHttpTest` | Exercises creation and search through MockMvc with the application's security filters and JWT role mapping. Checks validation, JWT subject scoping, pagination and filter binding, and the HTTP `409` response for an idempotency conflict. |
 | `OrderApplicationTests` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
+| `OrderKafkaIT` | The Kafka listener persists approval, rejection, and execution outcomes. The real publisher produces one `OrderCreatedEvent` on the first HTTP request, and the retry returns the same order without another record. |
 | `OrderPostgresIT` | Production Liquibase constraints, HTTP idempotency and owner filtering against committed data, execution redelivery and conflicts, competing approval and rejection, and rollback and retry after a PostgreSQL write failure. |
 | `OrderStateTransitionIT` | A transaction that already loaded a pending order cannot reject it after a separate transaction commits approval. The stale write raises an optimistic locking failure, and the saved order remains `PENDING_EXECUTION` without a rejection reason. |
 
 `OrderPostgresIT` applies the production Liquibase migrations and uses Hibernate schema validation. HTTP requests run through MockMvc with a test JWT, and event tests call the transactional service directly. Kafka listeners are disabled and the publisher is mocked. The rollback test temporarily adds a constraint scoped to its order so PostgreSQL rejects the state update after the event and execution inserts. It checks all three records after rollback and retries the same event after removing the constraint.
+
+`OrderKafkaIT` uses production Liquibase migrations, Kafka serialization, and the application listener and publisher. It checks committed database changes and processed event IDs. For HTTP idempotency, it flushes the producer after each response and reads Kafka through a separate consumer up to the captured partition end offsets. The same record remains after retry.
 
 `OrderStateTransitionIT` uses a JPA slice, PostgreSQL Testcontainers, and a mocked `EventPublisher`. Hibernate creates its schema with Liquibase disabled. Use tests that apply production Liquibase migrations when verifying migration or constraint behavior.
 
