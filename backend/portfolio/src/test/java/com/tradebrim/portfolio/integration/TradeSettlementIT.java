@@ -238,7 +238,7 @@ class TradeSettlementIT {
 
     private Order submit(Portfolio portfolio, OrderSide side, long quantity) {
         var order = new Order(UUID.randomUUID(), portfolio.getUserId(), portfolio.getId(),
-            BigInteger.valueOf(quantity), asset, side, OrderType.MARKET, OrderState.PENDING_APPROVEMENT);
+            BigInteger.valueOf(quantity), asset, side, OrderType.MARKET, OrderState.PENDING_APPROVAL);
         orderEvents.processOrderCreatedEvent(new OrderCreatedEvent(UUID.randomUUID(), order));
         return order;
     }

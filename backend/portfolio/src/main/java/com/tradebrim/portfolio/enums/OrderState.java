@@ -1,8 +1,7 @@
 package com.tradebrim.portfolio.enums;
 
 public enum OrderState {
-    PENDING_APPROVEMENT,
-    APPROVED,
+    PENDING_APPROVAL,
     REJECTED,
     CANCELED,
     PENDING_EXECUTION,

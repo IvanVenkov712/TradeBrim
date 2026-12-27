@@ -309,7 +309,7 @@ class OrderProcessingServiceTest {
 
     private Order order(OrderSide side, OrderType type) {
         return new Order(UUID.randomUUID(), userId, portfolioId, QUANTITY, ASSET, side, type,
-            OrderState.PENDING_APPROVEMENT);
+            OrderState.PENDING_APPROVAL);
     }
 
     private Trade trade(OrderSide side, BigInteger executionQuantity) {

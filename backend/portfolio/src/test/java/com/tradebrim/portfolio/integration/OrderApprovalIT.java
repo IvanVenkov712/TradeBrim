@@ -164,7 +164,7 @@ class OrderApprovalIT {
         createPosition(portfolio);
         storePrice("12.50");
         var order = new Order(UUID.randomUUID(), UUID.randomUUID(), portfolio.getId(),
-            BigInteger.TWO, asset, side, OrderType.MARKET, OrderState.PENDING_APPROVEMENT);
+            BigInteger.TWO, asset, side, OrderType.MARKET, OrderState.PENDING_APPROVAL);
 
         process(order);
 
@@ -295,7 +295,7 @@ class OrderApprovalIT {
 
     private Order marketOrder(Portfolio portfolio, OrderSide side, long quantity) {
         return new Order(UUID.randomUUID(), portfolio.getUserId(), portfolio.getId(),
-            BigInteger.valueOf(quantity), asset, side, OrderType.MARKET, OrderState.PENDING_APPROVEMENT);
+            BigInteger.valueOf(quantity), asset, side, OrderType.MARKET, OrderState.PENDING_APPROVAL);
     }
 
     private void process(Order order) {

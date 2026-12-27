@@ -173,7 +173,7 @@ class KafkaTradingIT {
 
     private Order buyOrder(Portfolio portfolio) {
         return new Order(UUID.randomUUID(), portfolio.getUserId(), portfolio.getId(), BigInteger.TWO,
-            asset, OrderSide.BUY, OrderType.MARKET, OrderState.PENDING_APPROVEMENT);
+            asset, OrderSide.BUY, OrderType.MARKET, OrderState.PENDING_APPROVAL);
     }
 
     private void seedMarketPrice() {
