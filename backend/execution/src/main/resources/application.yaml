@@ -1,3 +1,45 @@
 spring:
   application:
     name: execution
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  kafka:
+    properties:
+      "[spring.json.type.mapping]": >-
+        order-executed:com.tradebrim.execution.messaging.event.OrderExecutedEvent,
+        order-approved:com.tradebrim.execution.messaging.event.OrderApprovedEvent
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: com.tradebrim.execution.messaging.publisher.KafkaValueSerializer
+      properties:
+        "[spring.json.add.type.headers]": true
+
+    consumer:
+      group-id: execution-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.value.delegate.class]": com.tradebrim.execution.messaging.KafkaValueDeserializer
+        "[spring.json.trusted.packages]": "com.tradebrim.execution.messaging.event"
+
+app:
+  jwt:
+    issuer: tradebrim-auth-service
+    audience: tradebrim-api
+
+  kafka:
+    error-handling:
+      dlt-topic-postfix: .execution.DLT
+      backoff:
+        interval-ms: 2000
+        max-attempts: 3
