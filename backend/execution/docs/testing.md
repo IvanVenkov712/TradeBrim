@@ -32,7 +32,7 @@ Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, or
 
 ### 2. Idempotency and transactions
 
-Run these planned checks against PostgreSQL with the production Liquibase migrations.
+Run the database scenarios below against PostgreSQL with the production Liquibase migrations. The unit tests cover the service decisions for redelivery, reapproval, and conflicting approvals.
 
 | Scenario | Steps | Expected result |
 | --- | --- | --- |
@@ -61,10 +61,11 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 
 ## Running the tests
 
-Run the Maven Wrapper from the Execution Service directory with Java 21 and a running Docker-compatible container runtime.
+Run the Maven Wrapper from the Execution Service directory with Java 21 or later. The startup and Kafka tests require a running Docker-compatible container runtime.
 
 | Check | PowerShell | macOS or Linux |
 | --- | --- | --- |
+| Unit tests only | `.\mvnw.cmd "-Dtest=*Test" test` | `./mvnw '-Dtest=*Test' test` |
 | Current Surefire suite | `.\mvnw.cmd test` | `./mvnw test` |
 | Startup check only | `.\mvnw.cmd "-Dtest=ExecutionApplicationTests" test` | `./mvnw -Dtest=ExecutionApplicationTests test` |
 | Execution scenarios | `.\mvnw.cmd "-Dtest=ExecutionKafkaTests" test` | `./mvnw -Dtest=ExecutionKafkaTests test` |
@@ -77,10 +78,12 @@ The startup test activates the `test` profile, which loads the public key from `
 
 | Test | What it verifies |
 | --- | --- |
+| `OrderExecutionServiceTest` | Full market execution for both sides, trade publication, missing prices, unsupported types, equivalent reapprovals, and conflicting approvals. |
+| `OrderExecutionEventServiceTest` | Event ID registration before execution, suppression of redelivered events, forwarding of approvals with distinct event IDs, and propagation of execution failures. |
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
 
-Idempotency, rollback with an injected failure, retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
+Database integration checks for idempotency and rollback, retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
 ## Verification responsibilities
 
