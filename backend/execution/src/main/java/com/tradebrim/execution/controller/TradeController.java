@@ -6,6 +6,7 @@ import com.tradebrim.execution.service.TradeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -38,6 +39,15 @@ public class TradeController {
             direction = Sort.Direction.DESC
         ) Pageable pageable
     ) {
+        Sort sort = pageable.getSort();
+        if (sort.getOrderFor("id") == null) {
+            pageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                sort.and(Sort.by(Sort.Direction.ASC, "id"))
+            );
+        }
+
         UUID userId = UUID.fromString(jwt.getSubject());
         return tradeService.search(userId, filter, pageable);
     }
