@@ -31,8 +31,8 @@ public class TradeService {
     }
 
     @Transactional(readOnly = true)
-    public TradeDto getById(UUID userId, UUID orderId) {
-        Trade trade = tradeRepository.findById(orderId).orElseThrow(
+    public TradeDto getById(UUID userId, UUID tradeId) {
+        Trade trade = tradeRepository.findById(tradeId).orElseThrow(
             () -> new TradeNotFoundException("Trade was not found")
         );
         if (!trade.getOrder().getUserId().equals(userId)) {

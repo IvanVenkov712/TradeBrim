@@ -16,11 +16,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-@RestController("/trades")
+@RestController
+@RequestMapping("/trades")
 @RequiredArgsConstructor
 public class TradeController {
     private final TradeService tradeService;
@@ -40,15 +42,15 @@ public class TradeController {
         return tradeService.search(userId, filter, pageable);
     }
 
-    @GetMapping("/{orderId}")
+    @GetMapping("/{tradeId}")
     @PreAuthorize("hasRole('TRADER')")
     public ResponseEntity<TradeDto> getOrder(
         @AuthenticationPrincipal Jwt jwt,
-        @PathVariable UUID orderId
+        @PathVariable UUID tradeId
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
         return ResponseEntity.ok(
-            tradeService.getById(userId, orderId)
+            tradeService.getById(userId, tradeId)
         );
     }
 }
