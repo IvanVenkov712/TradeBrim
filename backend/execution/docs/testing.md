@@ -10,7 +10,7 @@ Place tests under `src/test/java/com/tradebrim/execution` when requested. Match 
 | `integration` | Scenarios that exercise several components, such as competing approvals against PostgreSQL or an approval received through Kafka. |
 | `support` | Shared fixtures and configuration. Keep fixtures used by one test close to that test. |
 
-Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafka, or Auth Service. Use `*IT.java` for infrastructure suites once a separate integration test runner is configured. The existing `ExecutionApplicationTests` runs through Surefire and uses Testcontainers.
+Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafka, or Auth Service. Use `*IT.java` for infrastructure suites once a separate integration test runner is configured. `ExecutionApplicationTests` and `ExecutionKafkaTests` currently run through Surefire and use Testcontainers.
 
 ## Testing stages
 
@@ -44,6 +44,7 @@ Run the Maven Wrapper from the Execution Service directory with Java 21 and a ru
 | --- | --- | --- |
 | Current Surefire suite | `.\mvnw.cmd test` | `./mvnw test` |
 | Startup check only | `.\mvnw.cmd "-Dtest=ExecutionApplicationTests" test` | `./mvnw -Dtest=ExecutionApplicationTests test` |
+| Execution scenarios | `.\mvnw.cmd "-Dtest=ExecutionKafkaTests" test` | `./mvnw -Dtest=ExecutionKafkaTests test` |
 
 Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) · [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
@@ -54,8 +55,9 @@ The startup test activates the `test` profile, which loads the public key from `
 | Test | What it verifies |
 | --- | --- |
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
+| `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
 
-The execution, idempotency, REST, and event-flow scenarios above are planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher.
+Idempotency, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies the infrastructure, and `TestExecutionApplication` is a local launcher.
 
 ## Verification responsibilities
 
