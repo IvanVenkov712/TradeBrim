@@ -5,3 +5,9 @@ databaseChangeLog:
   - include:
       file: migrations/002-create-latest-market-prices.sql
       relativeToChangelogFile: true
+  - include:
+      file: migrations/003-create-approved-orders.sql
+      relativeToChangelogFile: true
+  - include:
+      file: migrations/004-create-trades.sql
+      relativeToChangelogFile: true
