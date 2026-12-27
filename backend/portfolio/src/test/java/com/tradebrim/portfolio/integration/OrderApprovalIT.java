@@ -40,7 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.BrokenBarrierException;
@@ -290,7 +290,7 @@ class OrderApprovalIT {
 
     private void storePrice(String price) {
         pricesService.updatePrice(new PriceRecord(asset, new BigDecimal(price),
-            LocalDateTime.of(2026, 1, 1, 0, 0)));
+            Instant.parse("2026-01-01T00:00:00Z")));
     }
 
     private Order marketOrder(Portfolio portfolio, OrderSide side, long quantity) {

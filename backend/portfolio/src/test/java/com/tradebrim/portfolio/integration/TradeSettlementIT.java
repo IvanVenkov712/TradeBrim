@@ -41,7 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -226,7 +226,7 @@ class TradeSettlementIT {
     }
 
     private void storeMarketPrice() {
-        prices.updatePrice(new PriceRecord(asset, new BigDecimal("12.50"), LocalDateTime.of(2026, 1, 1, 0, 0)));
+        prices.updatePrice(new PriceRecord(asset, new BigDecimal("12.50"), Instant.parse("2026-01-01T00:00:00Z")));
     }
 
     private Order reserve(Portfolio portfolio, OrderSide side, long quantity) {

@@ -11,7 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +54,7 @@ class PricesServiceTest {
     @Test
     void storesTheEventTimestampWithNanosecondPrecision() {
         var price = new BigDecimal("12.50");
-        var timestamp = LocalDateTime.of(2026, 1, 1, 0, 0, 1, 123_456_789);
+        var timestamp = Instant.parse("2026-01-01T00:00:01.123456789Z");
 
         service.updatePrice(new PriceRecord(ASSET, price, timestamp));
 

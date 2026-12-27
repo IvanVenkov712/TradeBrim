@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record PriceRecord(
     @NotNull
@@ -15,5 +15,5 @@ public record PriceRecord(
     BigDecimal price,
 
     @NotNull
-    LocalDateTime timestamp
+    Instant timestamp
 ){}

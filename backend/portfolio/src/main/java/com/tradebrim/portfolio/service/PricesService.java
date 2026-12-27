@@ -7,8 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -41,9 +40,8 @@ public class PricesService {
         if (priceRecord.price().signum() < 0) {
             throw new IllegalArgumentException("Price cannot be negative");
         }
-        LocalDateTime timestamp = priceRecord.timestamp();
-        // Encode the event's local timestamp with a fixed offset to preserve its nanosecond order.
-        BigDecimal eventTime = BigDecimal.valueOf(timestamp.toEpochSecond(ZoneOffset.UTC))
+        Instant timestamp = priceRecord.timestamp();
+        BigDecimal eventTime = BigDecimal.valueOf(timestamp.getEpochSecond())
             .add(BigDecimal.valueOf(timestamp.getNano(), 9));
         marketPriceRepository.upsertIfNewer(priceRecord.asset(), priceRecord.price(), eventTime);
     }

@@ -41,7 +41,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,7 +60,7 @@ class KafkaTradingIT {
     private static final String MARKET_DATA = "market-data";
     private static final String MARKET_DATA_GROUP = "portfolio-service-market-data";
     private static final Duration WAIT = Duration.ofSeconds(30);
-    private static final LocalDateTime PRICE_TIME = LocalDateTime.of(2026, 1, 1, 0, 0);
+    private static final Instant PRICE_TIME = Instant.parse("2026-01-01T00:00:00Z");
 
     private final String asset = "ASSET-" + UUID.randomUUID();
 

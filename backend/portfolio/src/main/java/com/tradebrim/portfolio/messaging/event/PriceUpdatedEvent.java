@@ -1,7 +1,12 @@
 package com.tradebrim.portfolio.messaging.event;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 /**
  * A market data update ordered by its source timestamp for the given asset.
@@ -13,6 +18,19 @@ import java.time.LocalDateTime;
 public record PriceUpdatedEvent (
     String asset,
     BigDecimal price,
-    LocalDateTime timestamp
+    Instant timestamp
 ) {
+    private static final DateTimeFormatter TIMESTAMP_FORMAT =
+        DateTimeFormatter.ISO_DATE_TIME.withZone(ZoneOffset.UTC);
+
+    @JsonCreator
+    public static PriceUpdatedEvent fromJson(
+        @JsonProperty("asset") String asset,
+        @JsonProperty("price") BigDecimal price,
+        @JsonProperty("timestamp") String timestamp
+    ) {
+        return new PriceUpdatedEvent(
+            asset, price, timestamp == null ? null : TIMESTAMP_FORMAT.parse(timestamp, Instant::from)
+        );
+    }
 }

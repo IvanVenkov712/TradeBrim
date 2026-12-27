@@ -6,7 +6,7 @@ import com.tradebrim.portfolio.service.PricesService;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -17,7 +17,7 @@ class MarketDataEventHandlerTest {
         var prices = mock(PricesService.class);
         var handler = new MarketDataEventHandler(prices);
         var event = new PriceUpdatedEvent("AAPL", new BigDecimal("12.50"),
-            LocalDateTime.of(2026, 1, 1, 0, 0, 1, 123_456_789));
+            Instant.parse("2026-01-01T00:00:01.123456789Z"));
 
         handler.handlePriceUpdate(event);
 
