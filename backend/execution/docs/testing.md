@@ -46,12 +46,12 @@ Use the synchronous fault in the rollback scenario to verify the local database 
 
 ### 3. REST and cross-service integration
 
-| Planned scenario | Steps | Expected result |
-| --- | --- | --- |
-| Authentication and role | Call both trade endpoints through Spring MVC with security filters enabled. Use no bearer token, a trader token with a non-UUID subject, a valid token without `TRADER`, and a trader token with a UUID subject. | Missing or invalid authentication returns `401`. A valid token without the role returns `403`. The trader with a valid token can query their own trades. |
-| Trade lookup | Persist trades for two traders and query by own, foreign, unknown, and malformed trade ID. | Own trade returns `200` with matching details. Foreign and unknown trades return `404`. A malformed path UUID returns `400`. |
-| Trade listing | Seed own and foreign trades, including equal creation timestamps. Request pages with a small size and combine asset, side, and price filters. Send a malformed filter value and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. Malformed input and oversized offsets return `400`. |
-| Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. |
+| Scenario | Steps | Expected result | Coverage |
+| --- | --- | --- | --- |
+| Authentication and role | Call both trade endpoints through Spring MVC with security filters enabled. Exercise missing tokens, invalid signatures and claims, valid tokens without `TRADER`, and valid trader tokens. | Missing or invalid authentication returns `401`. A valid token without the role returns `403`. The trader with a valid token can query their own trades. | Existing |
+| Trade lookup | Persist trades for two traders and query by own, foreign, unknown, and malformed trade ID. | Own trade returns `200` with matching details. Foreign and unknown trades return `404`. A malformed path UUID returns `400`. | Existing |
+| Trade listing | Seed own and foreign trades, including equal creation timestamps. Query with explicit sorting, filters, and small pages. Send malformed parameters and an offset above `Integer.MAX_VALUE`. | Results and totals include only the caller's matching trades. The default order is `createdAt DESC, id ASC`, with no repeated or skipped rows across pages for a fixed dataset. Malformed input and oversized offsets return `400`. | Existing |
+| Service integration | Feed a price through Market Data and submit an order that Portfolio approves, with all downstream consumers running. | Execution commits one trade. Portfolio and Order Management both consume the execution event for that trade. Portfolio verifies settlement, balances, and positions. Order Management verifies the order lifecycle. | Planned |
 
 ### Completion criteria
 
@@ -70,6 +70,7 @@ Run the Maven Wrapper from the Execution Service directory with Java 21 or later
 | Startup check only | `.\mvnw.cmd "-Dtest=ExecutionApplicationTests" test` | `./mvnw -Dtest=ExecutionApplicationTests test` |
 | Execution scenarios | `.\mvnw.cmd "-Dtest=ExecutionKafkaTests" test` | `./mvnw -Dtest=ExecutionKafkaTests test` |
 | PostgreSQL transaction scenarios | `.\mvnw.cmd "-Dtest=ExecutionPostgresTests" test` | `./mvnw -Dtest=ExecutionPostgresTests test` |
+| Trade REST API | `.\mvnw.cmd "-Dtest=TradeApiTests" test` | `./mvnw -Dtest=TradeApiTests test` |
 
 Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) · [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
@@ -84,8 +85,9 @@ The startup test activates the `test` profile, which loads the public key from `
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
 | `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. |
 | `ExecutionPostgresTests` | Committed state for redelivered and equivalent approvals, conflicting approvals, competing transactions with matching or distinct event IDs, and rollback of flushed changes followed by successful retry. |
+| `TradeApiTests` | Spring MVC requests with signed JWTs and PostgreSQL trade fixtures verify authentication, the trader role, ownership, filters, sorting, and pagination. The tests generate signing keys and run without Auth Service or Kafka. |
 
-Retry counting, REST, and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies PostgreSQL and Kafka for the startup and Kafka tests, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
+Retry counting and cross-service scenarios remain planned coverage. `TestcontainersConfiguration` supplies PostgreSQL and Kafka for the startup and Kafka tests, and `TestExecutionApplication` is a local launcher. [Spring Boot Testcontainers reference](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
 ## Verification responsibilities
 

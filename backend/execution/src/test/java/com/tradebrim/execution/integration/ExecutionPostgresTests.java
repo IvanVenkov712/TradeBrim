@@ -12,6 +12,7 @@ import com.tradebrim.execution.messaging.event.OrderExecutedEvent;
 import com.tradebrim.execution.messaging.publisher.EventPublisher;
 import com.tradebrim.execution.service.OrderExecutionEventService;
 import com.tradebrim.execution.service.PricesService;
+import com.tradebrim.execution.support.PostgresTestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,15 +20,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -52,7 +49,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @SpringBootTest(properties = "spring.kafka.listener.auto-startup=false")
 @ActiveProfiles("test")
-@Import(ExecutionPostgresTests.PostgresConfiguration.class)
+@Import(PostgresTestcontainersConfiguration.class)
 class ExecutionPostgresTests {
     private static final Instant PRICE_TIME = Instant.parse("2026-01-02T10:00:00Z");
     private static final BigDecimal ORIGINAL_PRICE = new BigDecimal("101.75");
@@ -242,14 +239,5 @@ class ExecutionPostgresTests {
         verify(publisher).publish(event.capture());
         verifyNoMoreInteractions(publisher);
         assertThat(event.getValue().trade()).isEqualTo(trade);
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class PostgresConfiguration {
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgresContainer() {
-            return new PostgreSQLContainer("postgres:latest");
-        }
     }
 }
