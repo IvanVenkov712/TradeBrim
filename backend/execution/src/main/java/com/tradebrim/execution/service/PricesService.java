@@ -37,8 +37,8 @@ public class PricesService {
      */
     @Transactional
     public void updatePrice(PriceRecord priceRecord) {
-        if (priceRecord.price().signum() < 0) {
-            throw new IllegalArgumentException("Price cannot be negative");
+        if (priceRecord.price().signum() <= 0) {
+            throw new IllegalArgumentException("Price must be positive");
         }
         Instant timestamp = priceRecord.timestamp();
         BigDecimal eventTime = BigDecimal.valueOf(timestamp.getEpochSecond())
