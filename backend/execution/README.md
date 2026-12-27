@@ -112,6 +112,8 @@ Record successfully processed event identifiers to prevent repeated application 
 - Protect against concurrent duplicate execution using database constraints and appropriate transactional mechanisms.
 - Register processed events and persist their local effects atomically. Unexpected processing failures must roll back rather than incorrectly marking an event as processed.
 
+See [reuse of an event ID for a different order approval](docs/known-risks.md#reuse-of-an-event-id-for-a-different-order-approval).
+
 ## Documented MVP Limitations
 
 ### Missing and stale market prices
