@@ -1,0 +1,16 @@
+.quotes { display: grid; gap: 16px; padding: 20px; min-width: 0 }
+.quotes p, .quotes span, .quotes time { font-size: 13px; color: var(--secondary) }
+.quotes [role=alert], .quotes small { color: var(--warning); display: block }
+.quotes table { white-space: normal; table-layout: fixed }
+.quotes th, .quotes td { padding: 12px 6px; overflow-wrap: anywhere; text-align: right }
+.quotes th:first-child, .quotes td:first-child { width: 23%; text-align: left }
+.quotes td { color: var(--text); font-size: 14px; border-bottom: 1px solid var(--border) }
+.quotes button { max-width: 100%; padding: 8px 0 }
+.quotes .chosen { background: var(--selected) }
+.quote-refresh { font-size: 13px }
+.trading { grid-template-columns: minmax(0, 1fr) 320px; align-items: start }
+@media (max-width: 1080px) { .trading { grid-template-columns: 1fr } }
+@media (max-width: 540px) {
+  .quotes { padding: 12px }
+  .quotes th, .quotes td { padding: 10px 4px; font-size: 12px }
+}

@@ -1,4 +1,6 @@
 import { ArrowRight, ClipboardList } from 'lucide-react'
+import { Market } from '../market/Market'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Empty, Field, Page, Panel } from '../../shared/UI'
 
@@ -38,16 +40,15 @@ export function OrderDetail() {
 }
 
 export function Trade() {
+  const [asset, setAsset] = useState('')
   return (
     <Page title="Trade">
       <div className="trading">
-        <Panel title="Market data">
-          <Empty title="Quotes unavailable">Market replay prices are unavailable in this preview.</Empty>
-        </Panel>
+        <Market selected={asset} select={setAsset} />
         <Panel title="Market order">
           <div className="ticket">
             <Field label="Portfolio"><select disabled><option>Unavailable</option></select></Field>
-            <Field label="Asset"><input autoComplete="off" /></Field>
+            <Field label="Asset"><input value={asset} readOnly placeholder="Select an asset" /></Field>
             <Field label="Side"><select><option>Buy</option><option>Sell</option></select></Field>
             <Field label="Shares"><input inputMode="numeric" /></Field>
             <button disabled className="primary">Review order</button>
