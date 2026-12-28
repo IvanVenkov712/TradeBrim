@@ -1,0 +1,28 @@
+.tools { margin-bottom: 20px; flex-wrap: wrap }
+.refresh { color: var(--secondary) }
+.books, .creation { display: grid; gap: 16px }
+.book { display: block; padding: 20px 24px; color: var(--text) }
+.book:hover { text-decoration: none; border-color: var(--primary) }
+.book svg, .cash div:first-child dd { color: var(--primary) }
+.cash { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; gap: 20px }
+.book .cash { margin-top: 16px }
+.cash dt { color: var(--secondary); font-size: 13px; font-weight: 450 }
+.cash dd { margin: 4px 0 0; font-size: clamp(18px, 1.65vw, 26px); font-weight: 600; letter-spacing: -.03em }
+.cash dd.shortfall, .creation [role=alert] { color: var(--negative) }
+.cash dd, .book h2, .workspace h1, .holdings td { overflow-wrap: anywhere }
+.summary { padding: 24px; margin-bottom: 24px }
+.summary p, .panel > p { font-size: 13px; margin-top: 16px }
+.panel > p { margin: 16px 24px }
+.holdings { white-space: normal; table-layout: fixed }
+.holdings td { text-align: left; padding: 16px 24px; color: var(--text); border-bottom: 1px solid var(--border); font-size: 14px }
+.holdings td:last-child { text-align: right }
+@media (max-width: 700px) {
+  .cash { grid-template-columns: 1fr; gap: 12px }
+  .cash div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap }
+  .cash dd { margin: 0; min-width: 0 }
+  .book, .summary { padding: 16px }
+  .holdings td { padding: 14px 12px }
+  .panel > p { margin: 16px }
+  .tools { font-size: 13px }
+  .tools .primary { padding: 0 10px }
+}
