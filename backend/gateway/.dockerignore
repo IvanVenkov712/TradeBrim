@@ -1,0 +1,15 @@
+# Local configuration and keys
+.env
+.env.*
+keys/
+
+# Local builds and IDE files
+target/
+.idea/
+*.iml
+
+# Git and documentation
+.git
+docs/
+README.md
+HELP.md

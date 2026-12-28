@@ -30,5 +30,6 @@ The gateway listens at `http://localhost:8080`. Use the [auth smoke test](docs/R
 
 ## Documentation
 
+- [Docker deployment](docs/DEPLOYMENT.md) covers building the image, mounting the Auth Service public key, and connecting the gateway to its upstream services.
 - [Routing and authentication](docs/ROUTING.md) covers path mappings, JWT requirements, and the auth smoke test.
 - [Configuration and testing](docs/CONFIGURATION.md) covers profile defaults, key locations, the Maven test, and troubleshooting.
