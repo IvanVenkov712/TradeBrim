@@ -14,7 +14,7 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 | --- | --- |
 | `portfolioId` | Portfolio UUID. Portfolio Service makes the approval decision after creation. |
 | `quantity` | Positive integer JSON number. |
-| `asset` | String of 1–64 characters. |
+| `asset` | String of 1–255 characters containing at least one non-whitespace character. |
 | `side` | `BUY` or `SELL`. |
 | `type` | Use `MARKET` for the implemented trading flow. The HTTP binding also accepts `LIMIT` and `STOP` enum values, whose execution rules are planned. |
 
@@ -83,7 +83,9 @@ An order belonging to the authenticated trader returns HTTP `200 OK` with its cu
 | `createdAfter`, `createdBefore` | Inclusive creation-time bounds. Use ISO 8601 instants such as `2026-01-15T10:00:00Z`. |
 | `updatedAfter`, `updatedBefore` | Inclusive update-time bounds in the same format. |
 
-The default is `page=0`, `size=20`, and `sort=createdAt,desc`. Page numbers are zero-based. Use `sort=field,asc` or `sort=field,desc` with an order property such as `createdAt`, `updatedAt`, `quantity`, or `id`. Repeat `sort` to specify tie-breakers. See [Spring Data web support](https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions-web.html) for paging and sorting syntax.
+Page numbers are zero-based and default to `page=0` with `size=20`. The maximum supported offset (`page × size`) is 2,147,483,647.
+
+By default, orders are sorted by `createdAt` descending, then by `id` ascending. Use `sort=field,asc` or `sort=field,desc` with an order property such as `createdAt`, `updatedAt`, `quantity`, or `id`. Repeat `sort` to specify multiple criteria in order of precedence. The service appends `sort=id,asc` as a final tie-breaker unless you already specify `id` in either direction. See [Spring Data web support](https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions-web.html) for paging and sorting syntax.
 
 ```bash
 curl -i -G 'http://localhost:8080/orders' \
@@ -100,7 +102,7 @@ curl -i -G 'http://localhost:8080/orders' \
 
 | Status | Typical cause |
 | --- | --- |
-| `400 Bad Request` | Missing or malformed idempotency key, invalid create body, invalid path UUID, or an invalid filter value or sort property. |
+| `400 Bad Request` | Missing or malformed idempotency key, invalid create body, invalid path UUID, invalid filter value or sort property, or a page offset above 2,147,483,647. |
 | `401 Unauthorized` | Missing or invalid bearer token, including a token with a missing or invalid UUID in `sub`. |
 | `403 Forbidden` | Valid token without the required `TRADER` role. |
 | `404 Not Found` | Lookup by ID found no order belonging to the authenticated trader. |
