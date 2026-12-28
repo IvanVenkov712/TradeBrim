@@ -1,6 +1,6 @@
 # Auth Service API
 
-The examples use the `dev` base URL `http://localhost:8080`. Use `Content-Type: application/json` for both POST requests. Registration and login are public. The profile endpoint requires a bearer token. See the [README](../README.md) for setup and a runnable walkthrough.
+The examples use the `dev` base URL `http://localhost:8081`. Use `Content-Type: application/json` for both POST requests. Registration and login are public. The profile endpoint requires a bearer token. See the [README](../README.md) for setup and a runnable walkthrough.
 
 ## `POST /api/auth/register`
 
@@ -63,7 +63,7 @@ Send the `accessToken` from login in the `Authorization` header. The service use
 
 ```http
 GET /api/users/me HTTP/1.1
-Host: localhost:8080
+Host: localhost:8081
 Authorization: Bearer <accessToken>
 ```
 

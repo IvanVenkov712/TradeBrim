@@ -39,7 +39,7 @@ Use JDK 21, PostgreSQL, and OpenSSL. Run the commands from the auth service dire
 | `DB_USERNAME`, `DB_PASSWORD` | Required | Required |
 | `JWT_PRIVATE_KEY_PATH` | Defaults to `./keys/private.pem` | Required |
 | `JWT_PUBLIC_KEY_PATH` | Defaults to `./keys/public.pem` | Required |
-| `SERVER_PORT` | Defaults to `8080` | Defaults to `8081` |
+| `SERVER_PORT` | Defaults to `8081` | Defaults to `8080` |
 
 Supply key paths as filesystem paths. The profile configuration adds the `file:` prefix. Relative paths resolve from the application's working directory.
 
@@ -48,7 +48,7 @@ Supply key paths as filesystem paths. The profile configuration adds the `file:`
 In a second PowerShell window, register a local account, sign in, and use the returned token to fetch the profile. The example creates a fresh username and email each time it runs.
 
 ```powershell
-$baseUrl = 'http://localhost:8080'
+$baseUrl = 'http://localhost:8081'
 $username = 'demo_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $password = 'local-demo-password'
 
@@ -70,7 +70,7 @@ Invoke-RestMethod -Uri "$baseUrl/api/users/me" `
     -Headers @{ Authorization = "Bearer $($session.accessToken)" }
 ```
 
-The `dev` profile serves [Swagger UI](http://localhost:8080/swagger-ui.html) and the [OpenAPI document](http://localhost:8080/v3/api-docs). Both are disabled in `prod`. The [Postman requests](postman/collections/auth/) cover the same flow. Set `json_web_token_01g0` to the `accessToken` returned by login before running the profile request.
+The `dev` profile serves [Swagger UI](http://localhost:8081/swagger-ui.html) and the [OpenAPI document](http://localhost:8081/v3/api-docs). Both are disabled in `prod`. The [Postman requests](postman/collections/auth/) cover the same flow. Set `json_web_token_01g0` to the `accessToken` returned by login before running the profile request.
 
 ## HTTP API
 
