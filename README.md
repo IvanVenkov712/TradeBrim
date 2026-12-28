@@ -102,7 +102,7 @@ These are design objectives, not claims about implemented guarantees.
 
 ## Technology Stack and Setup
 
-The technology stack, communication protocols, persistence model, and deployment configuration have not yet been finalized. Setup and usage instructions will be added once a runnable implementation is available.
+Follow the [full deployment guide](docs/deployment.md) to configure, start, verify, update, and stop TradeBrim with Docker Compose.
 
 ## Disclaimer
 
