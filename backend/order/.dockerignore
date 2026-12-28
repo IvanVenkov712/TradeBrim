@@ -1,0 +1,10 @@
+# Keep the build context limited to Maven inputs and application sources.
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties
+!src/
+!src/main/
+!src/main/**

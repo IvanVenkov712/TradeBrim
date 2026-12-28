@@ -7,6 +7,7 @@ The service runs on Java 21 and uses Spring Boot, Spring Data JPA, PostgreSQL, L
 ## Getting started
 
 - [Local development](docs/local-development.md) covers PostgreSQL, Kafka, JWT setup, and startup commands.
+- [Docker deployment](docs/deployment.md) covers building, configuring, running, and checking the container.
 - [REST API](docs/rest-api.md) covers order creation, lookup by ID, search, authentication, and HTTP idempotency.
 - [Architecture](docs/architecture.md) covers service boundaries, persistence, and transactions.
 - [Trading policies](docs/trading-policies.md) covers order states and how decisions and executions are applied.
