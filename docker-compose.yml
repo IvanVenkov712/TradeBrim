@@ -124,6 +124,7 @@ services:
       - order-service
       - portfolio-service
       - execution-service
+      - market-data-service
 
 volumes:
   postgres_data:

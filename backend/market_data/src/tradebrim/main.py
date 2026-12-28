@@ -4,7 +4,8 @@ import logging
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-from faststream import FastStream
+from aiohttp import web
+from tradebrim.routes import record, routes
 from faststream.kafka import KafkaBroker
 import yfinance as yf
 
@@ -13,7 +14,6 @@ from tradebrim.config import ROOT_DIR, config
 
 logger = logging.getLogger(__name__)
 broker = KafkaBroker(config["kafka"]["url"])
-app = FastStream(broker)
 
 async def publish_price_updated(event: PriceUpdatedEvent):
     await broker.publish(
@@ -21,6 +21,7 @@ async def publish_price_updated(event: PriceUpdatedEvent):
         topic="market-data",
         key=event.asset.encode("utf-8"),
     )
+    record(event)
 
 
 def csv_timestamp(row: dict) -> datetime:
@@ -100,13 +101,37 @@ async def yf_streaming_loop():
         await ws.subscribe(config["csv"]["yfinance"]["tickers"])
         await ws.listen(on_price_published)
 
-async def main():
+async def run_feed(feed):
     source = config["source"]
-    async with broker:
-        if source == "csv":
-            await csv_loop()
-        elif source == "yf_websocket":
-            await yf_streaming_loop()
+    try:
+        async with broker:
+            feed["status"] = "running"
+            if source == "csv":
+                await csv_loop()
+                feed["status"] = "completed"
+            elif source == "yf_websocket":
+                await yf_streaming_loop()
+                feed["status"] = "disconnected"
+            else:
+                raise ValueError("Unknown price source")
+    except Exception:
+        feed["status"] = "failed"
+        logger.exception("Price feed stopped")
+
+
+async def feed_lifecycle(app):
+    task = asyncio.create_task(run_feed(app["feed"]))
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+app = web.Application()
+app["feed"] = {"status": "starting"}
+app.add_routes(routes)
+app.cleanup_ctx.append(feed_lifecycle)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    web.run_app(app, host="0.0.0.0", port=8085)

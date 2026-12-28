@@ -35,6 +35,11 @@ spring:
               predicates:
                 - Path=/api/portfolios/**
 
+            - id: market-data-service
+              uri: ${MARKET_DATA_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/market/**
+
             - id: execution-service
               uri: ${EXECUTION_SERVICE_URL}
               predicates:
