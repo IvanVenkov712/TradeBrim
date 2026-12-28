@@ -11,17 +11,17 @@ x-public-key: &public-key
 services:
   postgres:
     image: postgres:latest
-    container_name: shop-postgres
+    container_name: tradebrim-postgres
     environment:
       POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USERNAME}"]
       interval: 5s
       timeout: 3s
       retries: 20
