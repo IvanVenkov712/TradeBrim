@@ -9,9 +9,10 @@ Select a Spring profile with `SPRING_PROFILES_ACTIVE` and use environment variab
 | `ORDER_SERVICE_URL` | `http://localhost:8083` | `http://order-service:8080` | Order service base URL |
 | `PORTFOLIO_SERVICE_URL` | `http://localhost:8082` | `http://portfolio-service:8080` | Portfolio service base URL |
 | `EXECUTION_SERVICE_URL` | `http://localhost:8084` | `http://execution-service:8080` | Execution service base URL |
+| `MARKET_DATA_SERVICE_URL` | `http://localhost:8085` | `http://market-data-service:8085` | Market Data quote API base URL |
 | `JWT_PUBLIC_KEY_LOCATION` | `file:./keys/dev-public.pem` | `file:/keys/public.pem` | RSA public key used to verify access tokens |
 
-With no profile active, supply all four upstream URLs and the key location. The `dev` profile enables DEBUG logging for Spring Cloud Gateway and Spring Security. The `prod` profile sets root logging to INFO. Its upstream hostnames and key path must resolve from the gateway process.
+With no profile active, supply the Auth, Order, Portfolio, and Execution URLs and the key location. The Market Data URL falls back to `http://localhost:8085`. The `dev` profile enables DEBUG logging for Spring Cloud Gateway and Spring Security. The `prod` profile sets root logging to INFO. Its upstream hostnames and key path must resolve from the gateway process.
 
 ## JWT public key
 
@@ -19,7 +20,7 @@ Use the X.509 SubjectPublicKeyInfo PEM file from the same key pair the Auth Serv
 
 ## Run the context test
 
-The existing `GatewayApplicationTests` checks that the Spring application context starts. The `test` profile supplies all four route URLs. The context test can run with all upstream processes stopped.
+The existing `GatewayApplicationTests` checks that the Spring application context starts. The `test` profile supplies four service URLs and inherits the Market Data fallback. The context test can run with all upstream processes stopped.
 
 Run the test from `backend/gateway`. It activates the `test` profile and uses `src/test/resources/public.pem`.
 
@@ -39,7 +40,7 @@ sh ./mvnw test
 
 | Symptom | What to check |
 | --- | --- |
-| Startup fails while binding routes | Confirm that each upstream URL is defined for the active profile and includes a scheme and host. Without an active profile, supply all four URLs. |
+| Startup fails while binding routes | Confirm that each upstream URL is defined for the active profile and includes a scheme and host. Without an active profile, supply the Auth, Order, Portfolio, and Execution URLs. |
 | Startup fails while loading the key | Check the resource prefix, file permissions, and PEM format. For relative paths, check the directory from which the gateway is running. |
 | A protected request returns `401 Unauthorized` | Check the bearer header, token expiration, and [JWT requirements](ROUTING.md#authentication). A token signed with a different key pair will fail verification. |
 | A routed request fails to connect | Check that the selected upstream is listening and that its address is reachable from the gateway process. |

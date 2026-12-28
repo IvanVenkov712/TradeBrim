@@ -18,6 +18,8 @@ Execution runs its infrastructure suites through Surefire. Use the first row abo
 
 ## Cross-service checks
 
+Use the [Compose deployment](../../docs/deployment.md) and the [browser trading walkthrough](../../README.md#try-a-trading-session) for a manual check through the frontend and gateway.
+
 When changing an [event contract](kafka-events.md), check the producer and every consumer. Verify the key, type header where used and serialized value against the receiver. Observe outgoing Kafka records and committed database state separately. Include identical redelivery, a fresh ID for the same order, conflicting data and rollback followed by retry. For price updates use older and equal source timestamps instead of event IDs.
 
 [Auth testing](../auth/docs/TESTING.md) and [Market Data](../market_data/README.md) describe their own environments.

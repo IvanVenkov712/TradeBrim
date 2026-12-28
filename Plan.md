@@ -1,4 +1,6 @@
-# Live Trading System
+# TradeBrim original product plan
+
+This design record captures the original MVP proposal. Several details changed during implementation, including the choice of services, user-selected starting cash per portfolio, and settlement of buys that exceed the reserved cash. See the [current product overview](README.md), [deployed architecture](backend/docs/architecture.md), and [trading rules](backend/docs/trading-rules.md) for current behavior.
 
 ## 1. MVP scope
 

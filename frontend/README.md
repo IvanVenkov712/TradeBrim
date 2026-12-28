@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# TradeBrim frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React and TypeScript app supports registration and sign-in, virtual cash and positions, quote browsing and order entry, and order history with execution details.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 24 to match the Docker build. Start the backend and gateway using the [deployment guide](../docs/deployment.md), then run these commands from `frontend/`.
 
-## React Compiler
+~~~sh
+npm ci
+npm run dev
+~~~
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open `http://localhost:5173` or the URL Vite prints. The [Vite proxy](vite.config.ts) forwards relative `/api` requests to the gateway on `http://localhost:8080`. In Compose, [Nginx](nginx.conf) forwards the same paths to `gateway:8080` and serves the SPA on host port 3000 by default.
 
-## Expanding the Oxlint configuration
+## Checks
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+~~~sh
+npm run lint
+npm run build
+~~~
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+For a browser check, register, sign in, create a portfolio with virtual cash, and place a small market buy for a symbol shown under **Trade**. Check **Orders** for the execution and refresh the portfolio to verify the settled balance and holdings. If submission is unconfirmed, use **Retry same order** to reuse the original request key. Refreshing the browser requires signing in again.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+See the [gateway routes](../backend/gateway/docs/ROUTING.md) for API paths and [Design](DESIGN.md) for UI conventions.

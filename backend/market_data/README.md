@@ -9,6 +9,17 @@ The `source` setting in [config/application.yml](config/application.yml) selects
 
 Set `csv.path` to a path relative to the market-data component directory or to an absolute path. The default, `data/prices.csv`, works from any working directory where the service can be launched. CSV replay and generation use the same path.
 
+## Quote API
+
+The service listens on port 8085. Clients use the [gateway](../gateway/docs/ROUTING.md) with a bearer token. The API reflects the most recent successfully published quote per asset in the running process.
+
+| Request | Response |
+| --- | --- |
+| `GET /api/market/assets` | Feed `source`, `status`, and a `quotes` array sorted by asset. The array can be empty before prices arrive. |
+| `GET /api/market/quote?asset=AAPL` | Feed `source`, `status`, and one `quote`. Use the exact symbol. Missing or empty `asset` returns 400. An unpublished symbol returns 404. |
+
+Each quote includes `asset`, a decimal `price` string, and the original source `timestamp`. Feed status can be `starting`, `running`, `completed`, `disconnected`, or `failed`. CSV replay runs once per process start. After completion, the last published quotes remain available.
+
 [Backend Kafka contracts](../docs/kafka-events.md#market-data)
 
 [Docker deployment](docs/deployment.md)
