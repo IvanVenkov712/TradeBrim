@@ -59,14 +59,14 @@ $registration = @{
     password = $password
 } | ConvertTo-Json
 
-$null = Invoke-RestMethod -Method Post -Uri "$baseUrl/auth/register" `
+$null = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/auth/register" `
     -ContentType 'application/json' -Body $registration
 
 $credentials = @{ username = $username; password = $password } | ConvertTo-Json
-$session = Invoke-RestMethod -Method Post -Uri "$baseUrl/auth/login" `
+$session = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/auth/login" `
     -ContentType 'application/json' -Body $credentials
 
-Invoke-RestMethod -Uri "$baseUrl/users/me" `
+Invoke-RestMethod -Uri "$baseUrl/api/users/me" `
     -Headers @{ Authorization = "Bearer $($session.accessToken)" }
 ```
 
@@ -74,7 +74,7 @@ The `dev` profile serves [Swagger UI](http://localhost:8080/swagger-ui.html) and
 
 ## HTTP API
 
-Register with `POST /auth/register`, get an access token with `POST /auth/login`, and send it as a bearer token to `GET /users/me`.
+Register with `POST /api/auth/register`, get an access token with `POST /api/auth/login`, and send it as a bearer token to `GET /api/users/me`.
 
 Access tokens are signed with `RS256`. The Auth Service requires the issuer `tradebrim-auth-service` and the audience `tradebrim-api`. The payload also contains the user ID (`sub`), role (`role`), issuance time (`iat`), and expiration time (`exp`). The default lifetime is 20 minutes. See the [API reference](docs/API.md) for request and response examples, validation rules, error codes, and the decoded JWT payload.
 

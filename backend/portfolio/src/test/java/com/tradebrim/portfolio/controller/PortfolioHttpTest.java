@@ -55,11 +55,11 @@ class PortfolioHttpTest {
 
     @Test
     void deniesUnauthenticatedReadsAndCreates() throws Exception {
-        mvc.perform(get("/portfolios/all")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/portfolios/{id}", portfolioId)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/portfolios/{id}/positions", portfolioId)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/portfolios/{id}/positions/AAPL", portfolioId)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/portfolios/create").contentType(MediaType.APPLICATION_JSON).content(VALID_CREATE))
+        mvc.perform(get("/api/portfolios/all")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/portfolios/{id}", portfolioId)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/portfolios/{id}/positions", portfolioId)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/portfolios/{id}/positions/AAPL", portfolioId)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/portfolios/create").contentType(MediaType.APPLICATION_JSON).content(VALID_CREATE))
             .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(portfolios, positions);
@@ -69,7 +69,7 @@ class PortfolioHttpTest {
     void rejectsAuthenticatedUserWithoutTraderRole() throws Exception {
         var authorization = bearerFor(userId, "VIEWER");
 
-        mvc.perform(get("/portfolios/all").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/all").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
 
         verifyNoInteractions(portfolios, positions);
@@ -82,12 +82,12 @@ class PortfolioHttpTest {
         when(portfolios.findByUserId(userId)).thenReturn(List.of(portfolio));
         when(portfolios.findById(portfolioId)).thenReturn(Optional.of(portfolio));
 
-        mvc.perform(get("/portfolios/all").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/all").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].id").value(portfolioId.toString()))
             .andExpect(jsonPath("$[0].userId").value(userId.toString()));
-        mvc.perform(get("/portfolios/{id}", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(portfolioId.toString()))
             .andExpect(jsonPath("$.userId").value(userId.toString()));
@@ -101,12 +101,12 @@ class PortfolioHttpTest {
         when(positions.findByPortfolioId(portfolioId)).thenReturn(List.of(position));
         when(positions.findByPortfolio_IdAndAsset(portfolioId, "AAPL")).thenReturn(Optional.of(position));
 
-        mvc.perform(get("/portfolios/{id}/positions", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}/positions", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].portfolioId").value(portfolioId.toString()))
             .andExpect(jsonPath("$[0].asset").value("AAPL"));
-        mvc.perform(get("/portfolios/{id}/positions/AAPL", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}/positions/AAPL", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.portfolioId").value(portfolioId.toString()))
             .andExpect(jsonPath("$.asset").value("AAPL"))
@@ -120,11 +120,11 @@ class PortfolioHttpTest {
         when(portfolios.findById(portfolioId)).thenReturn(Optional.of(portfolioOwnedBy(otherOwner)));
         when(portfolios.existsByIdAndUserId(portfolioId, userId)).thenReturn(false);
 
-        mvc.perform(get("/portfolios/{id}", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isNotFound());
-        mvc.perform(get("/portfolios/{id}/positions", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}/positions", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isNotFound());
-        mvc.perform(get("/portfolios/{id}/positions/AAPL", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/portfolios/{id}/positions/AAPL", portfolioId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isNotFound());
 
         verifyNoInteractions(positions);
@@ -140,7 +140,7 @@ class PortfolioHttpTest {
     void rejectsInvalidCreateRequest(String body) throws Exception {
         var authorization = bearerFor(userId, "TRADER");
 
-        mvc.perform(post("/portfolios/create").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(post("/api/portfolios/create").header(HttpHeaders.AUTHORIZATION, authorization)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isBadRequest());
 

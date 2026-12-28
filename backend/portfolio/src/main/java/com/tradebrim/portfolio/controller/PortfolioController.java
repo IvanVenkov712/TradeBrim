@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/portfolios")
+@RequestMapping("/api/portfolios")
 @RequiredArgsConstructor
 public class PortfolioController {
     private final PortfolioService portfolioService;

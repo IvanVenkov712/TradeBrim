@@ -64,7 +64,7 @@ class OrderJwtHttpTest {
         when(orders.search(eq(TRADER_ID), any(OrderFilter.class), any(Pageable.class)))
             .thenReturn(Page.empty());
 
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION,
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION,
                 bearer(SIGNING_KEY, ISSUER, AUDIENCE, Instant.now().plusSeconds(300), TRADER_ID.toString())))
             .andExpect(status().isOk());
 
@@ -79,7 +79,7 @@ class OrderJwtHttpTest {
         var audience = invalid == InvalidToken.AUDIENCE ? "other-api" : AUDIENCE;
         var expiry = Instant.now().plusSeconds(invalid == InvalidToken.EXPIRED ? -300 : 300);
 
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION,
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION,
                 bearer(key, issuer, audience, expiry, TRADER_ID.toString())))
             .andExpect(status().isUnauthorized());
 
@@ -92,7 +92,7 @@ class OrderJwtHttpTest {
     void rejectsMissingOrInvalidSubjectOnEveryOrderEndpoint(String subject) throws Exception {
         var authorization = bearer(SIGNING_KEY, ISSUER, AUDIENCE, Instant.now().plusSeconds(300), subject);
 
-        mvc.perform(post("/orders/create")
+        mvc.perform(post("/api/orders/create")
                 .header(HttpHeaders.AUTHORIZATION, authorization)
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -100,9 +100,9 @@ class OrderJwtHttpTest {
                     {"portfolioId":"%s","quantity":2,"asset":"AAPL","side":"BUY","type":"MARKET"}
                     """.formatted(UUID.randomUUID())))
             .andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders/{orderId}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/orders/{orderId}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);

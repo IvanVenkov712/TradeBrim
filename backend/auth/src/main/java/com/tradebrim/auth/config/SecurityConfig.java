@@ -59,8 +59,8 @@ public class SecurityConfig {
                 ).permitAll()
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/auth/register",
-                    "/auth/login"
+                    "/api/auth/register",
+                    "/api/auth/login"
                 ).permitAll()
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .anyRequest().authenticated()

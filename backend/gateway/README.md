@@ -1,13 +1,13 @@
 # TradeBrim Gateway
 
-The gateway is the HTTP entry point for TradeBrim's auth, order, and portfolio services. It routes requests with Spring Cloud Gateway WebFlux and validates JWT access tokens issued by the [Auth Service](../auth/README.md).
+The gateway is the HTTP entry point for TradeBrim's auth, order, portfolio, and execution services. It routes requests with Spring Cloud Gateway WebFlux and validates JWT access tokens issued by the [Auth Service](../auth/README.md).
 
 ## Run locally
 
 Use JDK 21 and run the commands below from `backend/gateway`. The project includes the Maven Wrapper.
 
 1. Follow the [Auth Service setup](../auth/README.md#run-locally) to generate its RSA keys and start it. Set `SERVER_PORT=8081` in the auth process so the gateway can use port `8080`.
-2. The `dev` profile defaults to local upstreams on ports `8081` for auth, `8082` for portfolios, and `8083` for orders. Override the corresponding [service URL](docs/CONFIGURATION.md) if an upstream runs at a different address. The auth flow only needs the Auth Service running.
+2. The `dev` profile defaults to local upstreams on ports `8081` for auth, `8082` for portfolios, `8083` for orders, and `8084` for trades. Override the corresponding [service URL](docs/CONFIGURATION.md) if an upstream runs at a different address. The auth flow only needs the Auth Service running.
 3. Start the gateway with the Auth Service's public key. If you generated it at a different location, update `JWT_PUBLIC_KEY_LOCATION`.
 
 PowerShell:

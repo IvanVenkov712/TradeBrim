@@ -4,11 +4,11 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 
 ## Get a trade
 
-`GET /trades/{tradeId}` returns `200 OK` with the trade object. An unknown trade ID or a trade owned by another user returns `404 Not Found`. A malformed path UUID returns `400 Bad Request`.
+`GET /api/trades/{tradeId}` returns `200 OK` with the trade object. An unknown trade ID or a trade owned by another user returns `404 Not Found`. A malformed path UUID returns `400 Bad Request`.
 
 ## List trades
 
-`GET /trades` returns `200 OK` with a page of matching trades. All filters are optional and combined with AND. An empty result has an empty `content` array.
+`GET /api/trades` returns `200 OK` with a page of matching trades. All filters are optional and combined with AND. An empty result has an empty `content` array.
 
 | Query parameter | Type and behavior |
 | --- | --- |
@@ -27,7 +27,7 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 Default sorting is `createdAt DESC, id ASC`. With explicit sorting, the controller appends `id ASC` unless the request already sorts by `id`. Use `id` to sort on the trade UUID exposed as `tradeId` in the response. The page response uses Spring Data's direct page serialization. It includes `content`, `number`, `size`, `totalElements`, and `totalPages`. [Spring Data web support](https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions-web.html)
 
 ```http
-GET /trades?asset=acme&side=BUY&minPrice=10&page=0&size=20&sort=executionPrice,desc
+GET /api/trades?asset=acme&side=BUY&minPrice=10&page=0&size=20&sort=executionPrice,desc
 Authorization: Bearer <token>
 ```
 

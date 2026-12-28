@@ -8,7 +8,7 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 
 ## Create an order
 
-`POST /orders/create` requires `Content-Type: application/json` and an `Idempotency-Key` header containing a UUID. Set `ORDER_KEY` to a new UUID for each new order and reuse that value when retrying the same order.
+`POST /api/orders/create` requires `Content-Type: application/json` and an `Idempotency-Key` header containing a UUID. Set `ORDER_KEY` to a new UUID for each new order and reuse that value when retrying the same order.
 
 | Required field | Value |
 | --- | --- |
@@ -19,7 +19,7 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 | `type` | Use `MARKET` for the implemented trading flow. The HTTP binding also accepts `LIMIT` and `STOP` enum values, whose execution rules are planned. |
 
 ```bash
-curl -i 'http://localhost:8080/orders/create' \
+curl -i 'http://localhost:8080/api/orders/create' \
   -H "Authorization: Bearer $ORDER_TOKEN" \
   -H 'Content-Type: application/json' \
   -H "Idempotency-Key: $ORDER_KEY" \
@@ -59,10 +59,10 @@ Change `quantity` from `2` to `3` while keeping the trader and header unchanged.
 
 ## Get an order by ID
 
-`GET /orders/{orderId}` takes the order UUID from the path. Set `ORDER_ID` to the `id` from a create or search response.
+`GET /api/orders/{orderId}` takes the order UUID from the path. Set `ORDER_ID` to the `id` from a create or search response.
 
 ```bash
-curl -i "http://localhost:8080/orders/$ORDER_ID" \
+curl -i "http://localhost:8080/api/orders/$ORDER_ID" \
   -H "Authorization: Bearer $ORDER_TOKEN"
 ```
 
@@ -70,7 +70,7 @@ An order belonging to the authenticated trader returns HTTP `200 OK` with its cu
 
 ## Search orders
 
-`GET /orders` returns HTTP `200` and a Spring Data page. The `content` array contains order objects with the same fields as the create response. The current page response includes `number`, `size`, `totalElements`, and `totalPages` at the top level. The search applies all supplied filters together and is always scoped to the trader's UUID. Searching by `orderId` returns an empty `content` array if the order is absent or belongs to another trader.
+`GET /api/orders` returns HTTP `200` and a Spring Data page. The `content` array contains order objects with the same fields as the create response. The current page response includes `number`, `size`, `totalElements`, and `totalPages` at the top level. The search applies all supplied filters together and is always scoped to the trader's UUID. Searching by `orderId` returns an empty `content` array if the order is absent or belongs to another trader.
 
 | Optional filter | Value and behavior |
 | --- | --- |
@@ -88,7 +88,7 @@ Page numbers are zero-based and default to `page=0` with `size=20`. The maximum 
 By default, orders are sorted by `createdAt` descending, then by `id` ascending. Use `sort=field,asc` or `sort=field,desc` with an order property such as `createdAt`, `updatedAt`, `quantity`, or `id`. Repeat `sort` to specify multiple criteria in order of precedence. The service appends `sort=id,asc` as a final tie-breaker unless you already specify `id` in either direction. See [Spring Data web support](https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions-web.html) for paging and sorting syntax.
 
 ```bash
-curl -i -G 'http://localhost:8080/orders' \
+curl -i -G 'http://localhost:8080/api/orders' \
   -H "Authorization: Bearer $ORDER_TOKEN" \
   --data-urlencode 'asset=aapl' \
   --data-urlencode 'type=MARKET' \

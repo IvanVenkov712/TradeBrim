@@ -20,7 +20,7 @@ Activate `dev` explicitly for local development. The `prod` profile requires val
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Required |
 | `JWT_PUBLIC_KEY_PATH` | `file:keys/public.pem` | Required Spring resource location |
 
-The base configuration sets the JWT issuer and audience and enables Liquibase and Hibernate schema validation. The app uses port `8080` by default. Override it with `SERVER_PORT` when running alongside other services on the same host. [Base configuration](../src/main/resources/application.yaml)
+The base configuration sets the JWT issuer and audience and enables Liquibase and Hibernate schema validation. The app uses port `8080` by default. Set `SERVER_PORT=8084` when using the local gateway defaults. The example below assumes standalone port `8080`. [Base configuration](../src/main/resources/application.yaml)
 
 PowerShell
 
@@ -40,7 +40,7 @@ export JWT_PUBLIC_KEY_PATH='file:keys/public.pem'
 ./mvnw -Dspring-boot.run.profiles=dev spring-boot:run
 ```
 
-Use your database credentials and place the public key at the configured path or supply a different resource location. Check the startup logs for Liquibase completion, successful web server startup, and assignment to the Kafka consumer groups. With a matching trader token, `GET http://localhost:8080/trades` should return a page with the caller's trades. On a fresh database the page is empty. [REST API](rest-api.md)
+Use your database credentials and place the public key at the configured path or supply a different resource location. Check the startup logs for Liquibase completion, successful web server startup, and assignment to the Kafka consumer groups. With a matching trader token, `GET http://localhost:8080/api/trades` should return a page with the caller's trades. On a fresh database the page is empty. [REST API](rest-api.md)
 
 ## Testcontainers launcher
 

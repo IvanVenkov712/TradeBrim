@@ -2,7 +2,7 @@
 
 The examples use the `dev` base URL `http://localhost:8080`. Use `Content-Type: application/json` for both POST requests. Registration and login are public. The profile endpoint requires a bearer token. See the [README](../README.md) for setup and a runnable walkthrough.
 
-## `POST /auth/register`
+## `POST /api/auth/register`
 
 Creates an active account with the `TRADER` role. The service stores a BCrypt password hash.
 
@@ -30,7 +30,7 @@ All four fields must be nonblank strings.
 | `400 Bad Request` | The request body is malformed or fails validation. |
 | `409 Conflict` | The username or email already exists. The plain-text response describes the conflict, for example `Username demo_trader already exists`. |
 
-## `POST /auth/login`
+## `POST /api/auth/login`
 
 Authenticates an account by username and password. Both fields must be nonblank strings.
 
@@ -57,12 +57,12 @@ A successful request returns `200 OK` with this JSON shape. The `accessToken` va
 | `401 Unauthorized` | The credentials are invalid or the account is inactive. An unknown username and a wrong password produce the same plain-text message, `Invalid username or password`. |
 | `500 Internal Server Error` | The authentication service encountered an internal failure. An `AuthenticationServiceException` returns a plain-text message. |
 
-## `GET /users/me`
+## `GET /api/users/me`
 
 Send the `accessToken` from login in the `Authorization` header. The service uses the JWT subject to look up the account and checks that it is still active.
 
 ```http
-GET /users/me HTTP/1.1
+GET /api/users/me HTTP/1.1
 Host: localhost:8080
 Authorization: Bearer <accessToken>
 ```
@@ -105,11 +105,11 @@ The complete decoded payload for an example login is shown below.
 | --- | --- | --- |
 | `iss` | String | Issuer. The service requires `tradebrim-auth-service`. |
 | `aud` | String or array of strings | Intended recipients. The service requires the audience to include `tradebrim-api`. |
-| `sub` | UUID string | Authenticated user's ID, used by `/users/me` to find the account. |
+| `sub` | UUID string | Authenticated user's ID, used by `/api/users/me` to find the account. |
 | `role` | String | Authenticated user's role. |
 | `iat` | Number | Issuance time in Unix seconds. |
 | `exp` | Number | Expiration time in Unix seconds. The service sets it to `iat` plus the configured token lifetime. |
 
-The default lifetime is 1,200 seconds (20 minutes), set by `app.jwt.expiration-seconds`. To obtain a fresh token, sign in again with `POST /auth/login`.
+The default lifetime is 1,200 seconds (20 minutes), set by `app.jwt.expiration-seconds`. To obtain a fresh token, sign in again with `POST /api/auth/login`.
 
 Existing accounts receive UUIDs during migration. Sign in again to replace any token issued with a numeric user ID.

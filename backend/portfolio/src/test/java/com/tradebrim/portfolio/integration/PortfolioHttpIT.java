@@ -61,7 +61,7 @@ class PortfolioHttpIT {
     }
 
     private ResultActions createPortfolio(UUID userId, int initialCash) throws Exception {
-        return mvc.perform(post("/portfolios/create")
+        return mvc.perform(post("/api/portfolios/create")
             .with(jwt().jwt(token -> token.subject(userId.toString()))
                 .authorities(new SimpleGrantedAuthority("ROLE_TRADER")))
             .contentType(MediaType.APPLICATION_JSON)

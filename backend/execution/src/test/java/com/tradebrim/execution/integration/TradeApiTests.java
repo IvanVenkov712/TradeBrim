@@ -67,13 +67,13 @@ class TradeApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/trades", "/trades/00000000-0000-0000-0000-000000000001"})
+    @ValueSource(strings = {"/api/trades", "/api/trades/00000000-0000-0000-0000-000000000001"})
     void requiresAuthentication(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/trades", "/trades/00000000-0000-0000-0000-000000000001"})
+    @ValueSource(strings = {"/api/trades", "/api/trades/00000000-0000-0000-0000-000000000001"})
     void rejectsUntrustedSignatureAndInvalidClaims(String path) throws Exception {
         Instant now = Instant.now();
         List<String> invalidTokens = List.of(
@@ -91,7 +91,7 @@ class TradeApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/trades", "/trades/00000000-0000-0000-0000-000000000001"})
+    @ValueSource(strings = {"/api/trades", "/api/trades/00000000-0000-0000-0000-000000000001"})
     void requiresTraderRole(String path) throws Exception {
         String admin = bearer(ENCODER, claims(trader.toString()).claim("role", "ADMIN").build());
 
@@ -105,7 +105,7 @@ class TradeApiTests {
         StoredTrade foreign = insertTrade(otherTrader, "ACME", "BUY", "12.50", TRADE_TIME);
         String authorization = traderBearer();
 
-        mvc.perform(get("/trades/{tradeId}", own.id()).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/trades/{tradeId}", own.id()).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tradeId").value(own.id().toString()))
             .andExpect(jsonPath("$.orderId").value(own.orderId().toString()))
@@ -117,11 +117,11 @@ class TradeApiTests {
             .andExpect(jsonPath("$.executionQuantity").value(7))
             .andExpect(jsonPath("$.executionPrice").value(12.5));
 
-        mvc.perform(get("/trades/{tradeId}", foreign.id()).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/trades/{tradeId}", foreign.id()).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isNotFound());
-        mvc.perform(get("/trades/{tradeId}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/trades/{tradeId}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isNotFound());
-        mvc.perform(get("/trades/{tradeId}", "invalid").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/trades/{tradeId}", "invalid").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isBadRequest());
     }
 
@@ -135,7 +135,7 @@ class TradeApiTests {
         insertTrade(trader, "OTHER", "BUY", "15.00", TRADE_TIME);
         insertTrade(otherTrader, "ACME-F", "BUY", "15.00", TRADE_TIME);
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, traderBearer())
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, traderBearer())
                 .param("asset", "acme").param("side", "BUY")
                 .param("minPrice", "10").param("maxPrice", "20")
                 .param("sort", "executionPrice,desc"))
@@ -156,7 +156,7 @@ class TradeApiTests {
         insertTrade(trader, "ACME", "BUY", "15.00", TRADE_TIME.plusHours(1));
         String authorization = traderBearer();
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("portfolioId", portfolio.toString())
                 .param("createdAfter", TRADE_TIME.toInstant().toString())
                 .param("createdBefore", TRADE_TIME.toInstant().toString()))
@@ -164,17 +164,17 @@ class TradeApiTests {
             .andExpect(jsonPath("$.content[*].tradeId", contains(own.id().toString())))
             .andExpect(jsonPath("$.totalElements").value(1));
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("orderId", own.orderId().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[*].tradeId", contains(own.id().toString())));
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("tradeId", own.id().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[*].tradeId", contains(own.id().toString())));
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("tradeId", foreign.id().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content", hasSize(0)))
@@ -187,7 +187,7 @@ class TradeApiTests {
         String authorization = traderBearer();
         String timestamp = TRADE_TIME.toInstant().toString();
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("minQuantity", "7").param("maxQuantity", "7")
                 .param("type", "MARKET").param("state", "EXECUTED")
                 .param("updatedAfter", timestamp).param("updatedBefore", timestamp))
@@ -203,7 +203,7 @@ class TradeApiTests {
             "updatedBefore", TRADE_TIME.minusSeconds(1).toInstant().toString()
         );
         for (var filter : excludingFilters.entrySet()) {
-            mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+            mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                     .param(filter.getKey(), filter.getValue()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(0)));
@@ -220,13 +220,13 @@ class TradeApiTests {
         var expectedIds = List.of(newest.id().toString(), lowerId.id().toString(), higherId.id().toString());
         String authorization = traderBearer();
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[*].tradeId", contains(expectedIds.toArray(String[]::new))))
             .andExpect(jsonPath("$.size").value(20));
 
         for (int page = 0; page < expectedIds.size(); page++) {
-            mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+            mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                     .param("page", Integer.toString(page)).param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].tradeId", contains(expectedIds.get(page))))
@@ -236,7 +236,7 @@ class TradeApiTests {
                 .andExpect(jsonPath("$.totalPages").value(3));
         }
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("page", "3").param("size", "1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content", hasSize(0)))
@@ -247,13 +247,13 @@ class TradeApiTests {
     void rejectsInvalidListParameters() throws Exception {
         String authorization = traderBearer();
 
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("minPrice", "invalid"))
             .andExpect(status().isBadRequest());
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("sort", "unknownField,asc"))
             .andExpect(status().isBadRequest());
-        mvc.perform(get("/trades").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/trades").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("page", Integer.toString(Integer.MAX_VALUE)).param("size", "2"))
             .andExpect(status().isBadRequest());
     }

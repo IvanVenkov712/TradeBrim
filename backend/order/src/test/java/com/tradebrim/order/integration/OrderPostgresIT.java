@@ -194,12 +194,12 @@ class OrderPostgresIT {
         var trader = jwt().jwt(token -> token.subject(ownOrder.getUserId().toString()))
             .authorities(new SimpleGrantedAuthority("ROLE_TRADER"));
 
-        mvc.perform(get("/orders").with(trader).param("asset", "AAPL")
+        mvc.perform(get("/api/orders").with(trader).param("asset", "AAPL")
                 .param("userId", foreignOrder.getUserId().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.totalElements").value(1))
             .andExpect(jsonPath("$.content[0].id").value(ownOrder.getId().toString()));
-        mvc.perform(get("/orders").with(trader).param("orderId", foreignOrder.getId().toString()))
+        mvc.perform(get("/api/orders").with(trader).param("orderId", foreignOrder.getId().toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isEmpty());
     }
@@ -211,15 +211,15 @@ class OrderPostgresIT {
         var trader = jwt().jwt(token -> token.subject(ownOrder.getUserId().toString()))
             .authorities(new SimpleGrantedAuthority("ROLE_TRADER"));
 
-        mvc.perform(get("/orders/{orderId}", ownOrder.getId()).with(trader))
+        mvc.perform(get("/api/orders/{orderId}", ownOrder.getId()).with(trader))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(ownOrder.getId().toString()))
             .andExpect(jsonPath("$.userId").value(ownOrder.getUserId().toString()))
             .andExpect(jsonPath("$.state").value(PENDING_EXECUTION.name()));
-        mvc.perform(get("/orders/{orderId}", foreignOrder.getId()).with(trader))
+        mvc.perform(get("/api/orders/{orderId}", foreignOrder.getId()).with(trader))
             .andExpect(status().isNotFound())
             .andExpect(content().string("Order was not found"));
-        mvc.perform(get("/orders/{orderId}", UUID.randomUUID()).with(trader))
+        mvc.perform(get("/api/orders/{orderId}", UUID.randomUUID()).with(trader))
             .andExpect(status().isNotFound())
             .andExpect(content().string("Order was not found"));
     }
@@ -310,7 +310,7 @@ class OrderPostgresIT {
     }
 
     private ResultActions createOverHttp(UUID owner, UUID portfolio, UUID key, int quantity) throws Exception {
-        return mvc.perform(post("/orders/create")
+        return mvc.perform(post("/api/orders/create")
             .with(jwt().jwt(token -> token.subject(owner.toString()))
                 .authorities(new SimpleGrantedAuthority("ROLE_TRADER")))
             .header("Idempotency-Key", key.toString())

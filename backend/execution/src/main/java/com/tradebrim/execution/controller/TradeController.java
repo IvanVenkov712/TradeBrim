@@ -25,7 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/trades")
+@RequestMapping("/api/trades")
 @RequiredArgsConstructor
 public class TradeController {
     private final TradeService tradeService;

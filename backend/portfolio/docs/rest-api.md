@@ -4,11 +4,11 @@ Apply the [shared trader authentication rules](../../docs/system-rules.md#identi
 
 | Method and path | Result |
 | --- | --- |
-| `POST /portfolios/create` | Creates a portfolio with the supplied name and starting USD balance and returns `200 OK` with the portfolio. |
-| `GET /portfolios/all` | Lists the authenticated user's portfolios. |
-| `GET /portfolios/{portfolioId}` | Returns a portfolio owned by the authenticated user. |
-| `GET /portfolios/{portfolioId}/positions` | Lists positions in an owned portfolio. |
-| `GET /portfolios/{portfolioId}/positions/{asset}` | Returns the position for the specified asset in an owned portfolio. |
+| `POST /api/portfolios/create` | Creates a portfolio with the supplied name and starting USD balance and returns `200 OK` with the portfolio. |
+| `GET /api/portfolios/all` | Lists the authenticated user's portfolios. |
+| `GET /api/portfolios/{portfolioId}` | Returns a portfolio owned by the authenticated user. |
+| `GET /api/portfolios/{portfolioId}/positions` | Lists positions in an owned portfolio. |
+| `GET /api/portfolios/{portfolioId}/positions/{asset}` | Returns the position for the specified asset in an owned portfolio. |
 
 The create endpoint accepts JSON such as `{"name":"Practice Portfolio","initialCash":1000.00}`. Names must be 3 to 50 characters long and may contain letters A–Z (either case), digits, spaces, underscores, and hyphens. Initial cash must be positive. Portfolio responses expose total cash and reserved cash. Position responses expose total quantity.
 

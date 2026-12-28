@@ -4,11 +4,12 @@ The gateway matches requests by path and forwards them to the configured upstrea
 
 | Route ID | Gateway path patterns | Upstream setting | Gateway access |
 | --- | --- | --- | --- |
-| `auth-service` | `/auth/**`, `/users/**` | `AUTH_SERVICE_URL` | Anonymous access for `POST /auth/register` and `POST /auth/login`. Bearer token required for other requests. |
-| `order-service` | `/orders/**` | `ORDER_SERVICE_URL` | Bearer token required |
-| `portfolio-service` | `/portfolios/**` | `PORTFOLIO_SERVICE_URL` | Bearer token required |
+| `auth-service` | `/api/auth/**`, `/api/users/**` | `AUTH_SERVICE_URL` | Anonymous access for `POST /api/auth/register` and `POST /api/auth/login`. Bearer token required for other requests. |
+| `order-service` | `/api/orders/**` | `ORDER_SERVICE_URL` | Bearer token required |
+| `portfolio-service` | `/api/portfolios/**` | `PORTFOLIO_SERVICE_URL` | Bearer token required |
+| `execution-service` | `/api/trades/**` | `EXECUTION_SERVICE_URL` | Bearer token required |
 
-For example, with the local auth URL, `GET http://localhost:8080/users/me` goes to `http://localhost:8081/users/me` after authentication. The [Auth Service API reference](../../auth/docs/API.md) documents the request and response bodies.
+For example, with the local auth URL, `GET http://localhost:8080/api/users/me` goes to `http://localhost:8081/api/users/me` after authentication. The [Auth Service API reference](../../auth/docs/API.md) documents the request and response bodies.
 
 ## Authentication
 
@@ -21,7 +22,7 @@ The gateway applies the same authentication requirement to every path outside th
 With the Auth Service and gateway running, verify that an anonymous profile request returns `401 Unauthorized`:
 
 ```sh
-curl -i http://localhost:8080/users/me
+curl -i http://localhost:8080/api/users/me
 ```
 
 In Windows PowerShell, use `curl.exe` for the preceding command. Then use PowerShell to register a fresh local account, sign in, and fetch its profile through the gateway:
@@ -37,14 +38,14 @@ $registration = @{
     password = $password
 } | ConvertTo-Json
 
-$null = Invoke-RestMethod -Method Post -Uri "$gatewayUrl/auth/register" `
+$null = Invoke-RestMethod -Method Post -Uri "$gatewayUrl/api/auth/register" `
     -ContentType 'application/json' -Body $registration
 
 $credentials = @{ username = $username; password = $password } | ConvertTo-Json
-$session = Invoke-RestMethod -Method Post -Uri "$gatewayUrl/auth/login" `
+$session = Invoke-RestMethod -Method Post -Uri "$gatewayUrl/api/auth/login" `
     -ContentType 'application/json' -Body $credentials
 
-Invoke-RestMethod -Uri "$gatewayUrl/users/me" `
+Invoke-RestMethod -Uri "$gatewayUrl/api/users/me" `
     -Headers @{ Authorization = "Bearer $($session.accessToken)" }
 ```
 

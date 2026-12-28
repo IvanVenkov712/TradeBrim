@@ -16,9 +16,9 @@ The service runs on Java 21 and uses Spring Boot, Spring Data JPA, PostgreSQL, L
 
 ## Current behavior
 
-- `POST /orders/create` creates a `PENDING_APPROVAL` order for the authenticated trader and submits an `OrderCreatedEvent` to Kafka.
-- `GET /orders/{orderId}` returns one order belonging to the authenticated trader.
-- `GET /orders` searches the authenticated trader's orders with filters, sorting, and pagination.
+- `POST /api/orders/create` creates a `PENDING_APPROVAL` order for the authenticated trader and submits an `OrderCreatedEvent` to Kafka.
+- `GET /api/orders/{orderId}` returns one order belonging to the authenticated trader.
+- `GET /api/orders` searches the authenticated trader's orders with filters, sorting, and pagination.
 - Kafka events drive approval, rejection, and full execution. The market-order flow ends at `REJECTED` or `EXECUTED`. `EXECUTED` confirms execution by Order Execution Service. Portfolio settlement occurs separately.
 
 ```mermaid

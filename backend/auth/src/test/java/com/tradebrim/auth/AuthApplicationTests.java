@@ -88,7 +88,7 @@ class AuthApplicationTests {
 
     @Test
     void registersLogsInAndReturnsPublicProfile() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         var stored = users.findByUsername(ACCOUNT.username()).orElseThrow();
         assertThat(stored.getPasswordHash()).isNotEqualTo(ACCOUNT.password());
         assertThat(passwords.matches(ACCOUNT.password(), stored.getPasswordHash())).isTrue();
@@ -116,10 +116,10 @@ class AuthApplicationTests {
     @ParameterizedTest
     @ValueSource(strings = {"username", "email"})
     void rejectsDuplicateRegistration(String field) throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         var original = users.findByUsername(ACCOUNT.username()).orElseThrow();
 
-        assertThat(post("/auth/register", duplicateAccount(field)).statusCode()).isEqualTo(409);
+        assertThat(post("/api/auth/register", duplicateAccount(field)).statusCode()).isEqualTo(409);
 
         assertThat(users.findAll()).singleElement().satisfies(stored -> {
             assertThat(stored.getId()).isEqualTo(original.getId());
@@ -145,7 +145,7 @@ class AuthApplicationTests {
             request.put(field, value);
         }
 
-        var response = post("/auth/register", request);
+        var response = post("/api/auth/register", request);
         assertThat(users.count()).isZero();
         assertThat(response.statusCode()).isEqualTo(400);
     }
@@ -181,7 +181,7 @@ class AuthApplicationTests {
         var request = new RegisterRequest(
             "a".repeat(length), ACCOUNT.fullName(), ACCOUNT.email(), ACCOUNT.password()
         );
-        assertThat(post("/auth/register", request).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", request).statusCode()).isEqualTo(201);
     }
 
     @ParameterizedTest
@@ -190,14 +190,14 @@ class AuthApplicationTests {
         var request = new RegisterRequest(
             ACCOUNT.username(), ACCOUNT.fullName(), ACCOUNT.email(), "a".repeat(length)
         );
-        assertThat(post("/auth/register", request).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", request).statusCode()).isEqualTo(201);
         loginSuccessfully(request);
     }
 
     @ParameterizedTest
     @MethodSource("blankLoginCredentials")
     void rejectsBlankLoginCredentials(LoginRequest request) throws Exception {
-        assertThat(post("/auth/login", request).statusCode()).isEqualTo(400);
+        assertThat(post("/api/auth/login", request).statusCode()).isEqualTo(400);
     }
 
     private static Stream<LoginRequest> blankLoginCredentials() {
@@ -208,7 +208,7 @@ class AuthApplicationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/auth/register", "/auth/login"})
+    @ValueSource(strings = {"/api/auth/register", "/api/auth/login"})
     void rejectsMalformedJson(String path) throws Exception {
         var response = HTTP.send(jsonPostRequest(path, "{"), HttpResponse.BodyHandlers.ofString());
 
@@ -224,10 +224,10 @@ class AuthApplicationTests {
 
     @Test
     void rejectsWrongPasswordAndUnknownUsernameWithSameError() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
 
-        var wrongPassword = post("/auth/login", new LoginRequest(ACCOUNT.username(), "wrong-password"));
-        var unknownUser = post("/auth/login", new LoginRequest("unknown", ACCOUNT.password()));
+        var wrongPassword = post("/api/auth/login", new LoginRequest(ACCOUNT.username(), "wrong-password"));
+        var unknownUser = post("/api/auth/login", new LoginRequest("unknown", ACCOUNT.password()));
 
         assertThat(wrongPassword.statusCode()).isEqualTo(401);
         assertThat(unknownUser.statusCode()).isEqualTo(401);
@@ -237,7 +237,7 @@ class AuthApplicationTests {
 
     @Test
     void rejectsMissingMalformedExpiredAndWronglySignedTokens() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         var keyPairGenerator = KeyPairGenerator.getInstance("RSA");
         keyPairGenerator.initialize(2048);
@@ -265,7 +265,7 @@ class AuthApplicationTests {
 
     @Test
     void rejectsTokenFromWrongIssuer() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         Instant expiresAt = Instant.now().plusSeconds(1200);
         String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, expiresAt);
@@ -277,7 +277,7 @@ class AuthApplicationTests {
 
     @Test
     void rejectsTokensWithWrongOrMissingAudience() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         String subject = users.findByUsername(ACCOUNT.username()).orElseThrow().getId().toString();
         Instant expiresAt = Instant.now().plusSeconds(1200);
         String trusted = tokenFrom(jwtEncoder, EXPECTED_ISSUER, EXPECTED_AUDIENCE, subject, expiresAt);
@@ -291,17 +291,17 @@ class AuthApplicationTests {
 
     @Test
     void rejectsLoginWhenAccountIsInactive() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         deactivateAccount();
 
-        var response = post("/auth/login", new LoginRequest(ACCOUNT.username(), ACCOUNT.password()));
+        var response = post("/api/auth/login", new LoginRequest(ACCOUNT.username(), ACCOUNT.password()));
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.body()).doesNotContain("accessToken");
     }
 
     @Test
     void rejectsExistingTokenWhenAccountBecomesInactive() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         TokenResponse token = loginSuccessfully(ACCOUNT);
         deactivateAccount();
 
@@ -310,7 +310,7 @@ class AuthApplicationTests {
 
     @Test
     void returnsNotFoundWhenAccountIsDeletedAfterLogin() throws Exception {
-        assertThat(post("/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
+        assertThat(post("/api/auth/register", ACCOUNT).statusCode()).isEqualTo(201);
         TokenResponse token = loginSuccessfully(ACCOUNT);
         users.delete(users.findByUsername(ACCOUNT.username()).orElseThrow());
 
@@ -320,9 +320,9 @@ class AuthApplicationTests {
     @ParameterizedTest
     @ValueSource(strings = {"username", "email"})
     void persistsOnlyOneOfTwoConcurrentRegistrations(String field) {
-        var first = HTTP.sendAsync(postRequest("/auth/register", ACCOUNT), HttpResponse.BodyHandlers.ofString());
+        var first = HTTP.sendAsync(postRequest("/api/auth/register", ACCOUNT), HttpResponse.BodyHandlers.ofString());
         var second = HTTP.sendAsync(
-            postRequest("/auth/register", duplicateAccount(field)), HttpResponse.BodyHandlers.ofString()
+            postRequest("/api/auth/register", duplicateAccount(field)), HttpResponse.BodyHandlers.ofString()
         );
 
         assertThat(new int[] {first.join().statusCode(), second.join().statusCode()})
@@ -345,7 +345,7 @@ class AuthApplicationTests {
     }
 
     private TokenResponse loginSuccessfully(RegisterRequest account) throws Exception {
-        var response = post("/auth/login", new LoginRequest(account.username(), account.password()));
+        var response = post("/api/auth/login", new LoginRequest(account.username(), account.password()));
         assertThat(response.statusCode()).isEqualTo(200);
         var token = json.readValue(response.body(), TokenResponse.class);
         assertThat(token.accessToken()).isNotBlank();
@@ -368,7 +368,7 @@ class AuthApplicationTests {
     }
 
     private HttpResponse<String> profile(String token) throws IOException, InterruptedException {
-        var request = request("/users/me").GET();
+        var request = request("/api/users/me").GET();
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }

@@ -51,13 +51,13 @@ In a second terminal, set `ORDER_TOKEN` to a valid trader token. Use the configu
 PowerShell:
 
 ```powershell
-curl.exe -i -H "Authorization: Bearer $env:ORDER_TOKEN" http://localhost:8080/orders
+curl.exe -i -H "Authorization: Bearer $env:ORDER_TOKEN" http://localhost:8080/api/orders
 ```
 
 macOS or Linux:
 
 ```bash
-curl -i -H "Authorization: Bearer $ORDER_TOKEN" http://localhost:8080/orders
+curl -i -H "Authorization: Bearer $ORDER_TOKEN" http://localhost:8080/api/orders
 ```
 
 Expect HTTP `200` with a page of the trader's orders. On an empty database, `content` is an empty array. An unauthenticated request returns `401`. To verify writes, follow the [create and retry examples](rest-api.md#create-an-order). A new order stays in `PENDING_APPROVAL` until the service processes a Portfolio decision.

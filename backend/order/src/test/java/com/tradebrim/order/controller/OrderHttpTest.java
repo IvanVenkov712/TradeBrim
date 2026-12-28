@@ -49,7 +49,8 @@ class OrderHttpTest {
         {"portfolioId":"%s","quantity":%s,"asset":"AAPL","side":"BUY","type":"MARKET"}
         """;
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
-    private static final PageRequest DEFAULT_PAGE = PageRequest.of(0, 20, Sort.Direction.DESC, "createdAt");
+    private static final PageRequest DEFAULT_PAGE = PageRequest.of(0, 20,
+        Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id")));
 
     private final UUID traderId = UUID.randomUUID();
     private final UUID portfolioId = UUID.randomUUID();
@@ -66,8 +67,8 @@ class OrderHttpTest {
     @Test
     void requiresAuthenticationForOrderEndpoints() throws Exception {
         mvc.perform(validCreate()).andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders/{orderId}", orderId)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders/{orderId}", orderId)).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);
     }
@@ -79,9 +80,9 @@ class OrderHttpTest {
 
         mvc.perform(validCreate().header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isUnauthorized());
-        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
             .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(orders);
@@ -94,9 +95,9 @@ class OrderHttpTest {
 
         mvc.perform(validCreate().header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
-        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isForbidden());
 
         verifyNoInteractions(orders);
@@ -119,7 +120,7 @@ class OrderHttpTest {
 
     @Test
     void rejectsMissingIdempotencyKey() throws Exception {
-        mvc.perform(post("/orders/create")
+        mvc.perform(post("/api/orders/create")
                 .header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(CREATE_BODY.formatted(portfolioId, 2)))
@@ -130,7 +131,7 @@ class OrderHttpTest {
 
     @Test
     void rejectsMalformedIdempotencyKey() throws Exception {
-        mvc.perform(post("/orders/create")
+        mvc.perform(post("/api/orders/create")
                 .header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER"))
                 .header("Idempotency-Key", "not-a-uuid")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -183,11 +184,11 @@ class OrderHttpTest {
         var authorization = bearerFor("TRADER");
         var filter = new OrderFilter(null, BigInteger.ONE, null, "AAPL", null, null,
             OrderState.PENDING_APPROVAL, null, null, null, null);
-        var page = PageRequest.of(1, 2, Sort.Direction.ASC, "quantity");
+        var page = PageRequest.of(1, 2, Sort.by(Sort.Order.asc("quantity"), Sort.Order.asc("id")));
         when(orders.search(traderId, filter, page))
             .thenReturn(new PageImpl<>(List.of(orderResponse()), page, 3));
 
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("userId", UUID.randomUUID().toString())
                 .param("asset", "AAPL")
                 .param("state", "PENDING_APPROVAL")
@@ -209,7 +210,7 @@ class OrderHttpTest {
             null, null, null, null, null);
         when(orders.search(traderId, filter, DEFAULT_PAGE)).thenReturn(Page.empty(DEFAULT_PAGE));
 
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, authorization)
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, authorization)
                 .param("orderId", foreignOrderId.toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isEmpty());
@@ -218,7 +219,7 @@ class OrderHttpTest {
     @ParameterizedTest
     @CsvSource({"orderId,not-a-uuid", "minQuantity,not-a-number", "state,UNKNOWN", "createdAfter,not-a-date"})
     void rejectsInvalidSearchFilter(String parameter, String value) throws Exception {
-        mvc.perform(get("/orders").header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER"))
+        mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER"))
                 .param(parameter, value))
             .andExpect(status().isBadRequest());
 
@@ -230,7 +231,7 @@ class OrderHttpTest {
         var authorization = bearerFor("TRADER");
         when(orders.getById(traderId, orderId)).thenReturn(orderResponse());
 
-        mvc.perform(get("/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
+        mvc.perform(get("/api/orders/{orderId}", orderId).header(HttpHeaders.AUTHORIZATION, authorization))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(orderId.toString()))
             .andExpect(jsonPath("$.userId").value(traderId.toString()))
@@ -239,7 +240,7 @@ class OrderHttpTest {
 
     @Test
     void rejectsMalformedOrderPathId() throws Exception {
-        mvc.perform(get("/orders/{orderId}", "not-a-uuid")
+        mvc.perform(get("/api/orders/{orderId}", "not-a-uuid")
                 .header(HttpHeaders.AUTHORIZATION, bearerFor("TRADER")))
             .andExpect(status().isBadRequest());
 
@@ -247,7 +248,7 @@ class OrderHttpTest {
     }
 
     private MockHttpServletRequestBuilder validCreate() {
-        return post("/orders/create")
+        return post("/api/orders/create")
             .header("Idempotency-Key", idempotencyKey.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(CREATE_BODY.formatted(portfolioId, 2));

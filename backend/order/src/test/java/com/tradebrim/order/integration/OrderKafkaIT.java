@@ -266,7 +266,7 @@ class OrderKafkaIT {
     }
 
     private ResultActions createOverHttp(UUID owner, UUID portfolio, UUID key) throws Exception {
-        return mvc.perform(post("/orders/create")
+        return mvc.perform(post("/api/orders/create")
             .with(jwt().jwt(token -> token.subject(owner.toString()))
                 .authorities(new SimpleGrantedAuthority("ROLE_TRADER")))
             .header("Idempotency-Key", key.toString())
