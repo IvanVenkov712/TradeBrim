@@ -22,6 +22,45 @@ async def publish_price_updated(event: PriceUpdatedEvent):
         key=event.asset.encode("utf-8"),
     )
 
+
+def csv_timestamp(row: dict) -> datetime:
+    if None in row:
+        raise ValueError("extra CSV fields")
+    timestamp = datetime.fromisoformat(row["timestamp"])
+    if timestamp.tzinfo is None:
+        raise ValueError("missing timezone")
+    return timestamp
+
+
+def yahoo_timestamp(message: dict) -> datetime:
+    milliseconds = message["time"]
+    if isinstance(milliseconds, bool) or not isinstance(milliseconds, (int, str)):
+        raise ValueError("expected integer milliseconds")
+    return datetime.fromtimestamp(int(milliseconds) / 1000, tz=timezone.utc)
+
+
+def parse_update(data, *, csv_line: int | None = None) -> PriceUpdatedEvent | None:
+    symbol = None
+    try:
+        if not isinstance(data, dict):
+            raise ValueError("expected a record")
+        is_csv = csv_line is not None
+        symbol = data.get("ticker" if is_csv else "id")
+        if not isinstance(symbol, str) or not symbol.strip() or "\x00" in symbol or len(symbol) > 255:
+            raise ValueError("invalid asset")
+
+        price = Decimal(str(data["price"]))
+        if not price.is_finite() or price <= 0:
+            raise ValueError("expected a finite positive price")
+
+        timestamp = csv_timestamp(data) if is_csv else yahoo_timestamp(data)
+        return PriceUpdatedEvent(asset=symbol, price=price, timestamp=timestamp)
+    except (KeyError, TypeError, ValueError, InvalidOperation, OverflowError, OSError) as exc:
+        source = f"CSV line {csv_line}" if csv_line is not None else "Yahoo Finance"
+        logger.warning("Skipping invalid price update at %s for %s: %s", source, symbol, exc)
+        return None
+
+
 async def csv_loop():
     csv_config = config["csv"]
     replay_multiplier = csv_config["replay-speed"]
@@ -32,43 +71,29 @@ async def csv_loop():
     csv_path = ROOT_DIR / csv_config["path"]
     with csv_path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file)
-        for row in reader:
+        while True:
             try:
-                price = Decimal(row["price"] or "")
-            except InvalidOperation:
-                price = None
-            if price is None or not price.is_finite() or price <= 0:
-                logger.warning(
-                    "Skipping invalid price at CSV line %d for %s",
-                    reader.line_num, row["ticker"],
-                )
+                row = next(reader)
+            except StopIteration:
+                break
+            except csv.Error as exc:
+                logger.warning("Skipping malformed CSV near line %d: %s", reader.line_num, exc)
                 continue
-
-            timestamp = datetime.fromisoformat(row["timestamp"])
+            event = parse_update(row, csv_line=reader.line_num)
+            if event is None:
+                continue
             if previous_timestamp is not None:
-                delta = (timestamp - previous_timestamp).total_seconds()
+                delta = (event.timestamp - previous_timestamp).total_seconds()
                 await asyncio.sleep(delta / replay_multiplier)
 
-            await publish_price_updated(
-                PriceUpdatedEvent(
-                    asset=row["ticker"],
-                    price=price,
-                    timestamp=timestamp,
-                )
-            )
-            previous_timestamp = timestamp
+            await publish_price_updated(event)
+            previous_timestamp = event.timestamp
+
 
 async def on_price_published(message):
-    symbol = message["id"]
-    price = message["price"]
-    timestamp = int(message["time"])
-    dt = datetime.fromtimestamp(int(timestamp) / 1000, tz=timezone.utc)
-    event = PriceUpdatedEvent(
-        asset=symbol,
-        price=price,
-        timestamp=dt,
-    )
-    await publish_price_updated(event)
+    event = parse_update(message)
+    if event is not None:
+        await publish_price_updated(event)
 
 async def yf_streaming_loop():
     async with yf.AsyncWebSocket() as ws:
