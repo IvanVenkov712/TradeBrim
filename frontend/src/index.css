@@ -160,3 +160,10 @@ input, select {
 @media (prefers-reduced-motion: no-preference) {
   button, nav a { transition: background-color .15s, color .15s }
 }
+
+.account form { display: grid; gap: 16px; min-width: 0 }
+.account [role=alert] { color: var(--negative) }
+.username { max-width: 16vw; overflow: hidden; text-overflow: ellipsis }
+button.signin { color: var(--text); white-space: nowrap }
+@media (max-width: 640px) { .username { display: none } }
+

@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ChartCandlestick, ChevronRight, ClipboardList, LogIn, PanelLeft, Radio } from 'lucide-react'
+﻿import { BriefcaseBusiness, ChartCandlestick, ChevronRight, ClipboardList, LogOut, PanelLeft, Radio } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useState } from 'react'
 import { Brand, ThemePicker } from './Theme'
@@ -10,7 +10,10 @@ const navigation = [
   { to: '/orders', label: 'Orders', icon: ClipboardList },
 ]
 
+import { logout, useSession } from '../features/auth/session'
+
 export function Shell() {
+  const { username } = useSession()
   const [compact, setCompact] = useState(false)
   const { pathname } = useLocation()
   const section = navigation.find(item => pathname.split('/')[1] === item.to.slice(1))
@@ -38,10 +41,12 @@ export function Shell() {
           <div className="crumb">Workspace <ChevronRight size={14} /> <strong>{section?.label ?? 'Unavailable'}</strong></div>
           <Link className="mobile-brand" to="/portfolios"><Brand /></Link>
           <span className="simulation"><Radio size={16} /> Simulation</span>
-          <Link className="signin" to="/login"><LogIn size={16} /> Sign in</Link>
+          <strong className="username">{username}</strong>
+          <button className="signin" onClick={() => logout()}><LogOut size={16} /> Sign out</button>
         </header>
         <main id="main"><Outlet /></main>
       </div>
     </div>
   )
 }
+

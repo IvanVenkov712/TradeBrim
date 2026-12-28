@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useEffect } from 'react'
 import { Shell } from './app/Shell'
@@ -8,10 +8,13 @@ import { Trade, Orders, OrderDetail } from './features/orders/Orders'
 import { Account } from './features/auth/Account'
 import { Page } from './shared/UI'
 
-const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+import { client, useSession } from './features/auth/session'
 
 function Pages() {
-  const { pathname } = useLocation()
+  const { pathname, search, state } = useLocation()
+  const { username } = useSession()
+  const from = state?.from
+  const destination = typeof from === 'string' && /^\/(portfolios|orders|trade)(\/|\?|$)/.test(from) ? from : '/portfolios'
   useEffect(() => {
     const heading = document.querySelector('h1')
     document.title = heading ? heading.textContent + ' · TradeBrim' : 'TradeBrim'
@@ -22,7 +25,7 @@ function Pages() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/portfolios" replace />} />
-      <Route element={<Shell />}>
+      <Route element={username ? <Shell /> : <Navigate replace to="/login" state={{ from: pathname + search }} />}>
         <Route path="portfolios" element={<Portfolios />} />
         <Route path="portfolios/:portfolioId" element={<PortfolioDetail />} />
         <Route path="orders" element={<Orders />} />
@@ -30,8 +33,8 @@ function Pages() {
         <Route path="trade" element={<Trade />} />
         <Route path="*" element={<Page title="Page unavailable" back="/portfolios" />} />
       </Route>
-      <Route path="/login" element={<Account />} />
-      <Route path="/register" element={<Account register />} />
+      <Route path="/login" element={username ? <Navigate replace to={destination} /> : <Account key="login" />} />
+      <Route path="/register" element={username ? <Navigate replace to={destination} /> : <Account key="register" register />} />
     </Routes>
   )
 }
