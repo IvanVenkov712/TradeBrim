@@ -28,6 +28,6 @@
 
 - Prefer simple, maintainable solutions suited to the MVP. Do not introduce unnecessary dependencies, architectural complexity, or unrequested features.
 - Follow existing project conventions and current official documentation. Raise consequential design or architectural decisions instead of making unsupported assumptions.
-
 - Follow the visual identity, design tokens, and UI
 guidelines defined in DESIGN.md.
+- Do not add or modify tests unless explicitly requested.
