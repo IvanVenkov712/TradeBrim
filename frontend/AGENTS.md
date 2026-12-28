@@ -31,3 +31,4 @@
 - Follow the visual identity, design tokens, and UI
 guidelines defined in DESIGN.md.
 - Do not add or modify tests unless explicitly requested.
+- Install dependencies if needed instead of implementing everything from scratch.
