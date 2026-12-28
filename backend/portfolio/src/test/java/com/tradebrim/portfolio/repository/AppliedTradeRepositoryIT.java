@@ -1,6 +1,7 @@
 package com.tradebrim.portfolio.repository;
 
 import com.tradebrim.portfolio.domain.Portfolio;
+import com.tradebrim.portfolio.enums.OrderType;
 import com.tradebrim.portfolio.support.PostgresTestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,6 @@ class AppliedTradeRepositoryIT {
 
     private UUID createOrder(Portfolio portfolio) {
         return orders.insertIfNotExists(UUID.randomUUID(), portfolio.getUserId(), portfolio.getId(),
-            BigInteger.ONE, "AAPL", "BUY").orElseThrow().getId();
+            BigInteger.ONE, "AAPL", "BUY", OrderType.MARKET.name()).orElseThrow().getId();
     }
 }

@@ -189,8 +189,11 @@ class OrderProcessingServiceTest {
     @Test
     void skipsDuplicateOrderWithoutMakingAnotherReservationOrDecision() {
         var order = order(OrderSide.BUY, OrderType.MARKET);
-        when(processedOrders.insertIfNotExists(order.id(), userId, portfolioId, QUANTITY, ASSET, order.side().name()))
+        when(processedOrders.insertIfNotExists(order.id(), userId, portfolioId, QUANTITY, ASSET,
+            order.side().name(), OrderType.MARKET.name()))
             .thenReturn(Optional.empty());
+        var saved = processedOrder(order.id(), order.side(), OrderType.MARKET);
+        when(processedOrders.findById(order.id())).thenReturn(Optional.of(saved));
 
         service.processCreatedOrder(order);
 
@@ -277,7 +280,7 @@ class OrderProcessingServiceTest {
     @Test
     void skipsAlreadyAppliedTradeWithoutSettlingAgain() {
         var trade = trade(OrderSide.BUY, QUANTITY);
-        var order = processedOrder(trade.orderId(), trade.side());
+        var order = processedOrder(trade.orderId(), trade.side(), OrderType.MARKET);
         order.setDecision(OrderDecision.APPROVED);
         order.setExecuted(true);
         when(processedOrders.findById(trade.orderId())).thenReturn(Optional.of(order));
@@ -318,14 +321,15 @@ class OrderProcessingServiceTest {
     }
 
     private ProcessedOrder registerNewOrder(Order order) {
-        var processed = processedOrder(order.id(), order.side());
-        when(processedOrders.insertIfNotExists(order.id(), userId, portfolioId, QUANTITY, ASSET, order.side().name()))
+        var processed = processedOrder(order.id(), order.side(), order.type());
+        when(processedOrders.insertIfNotExists(order.id(), userId, portfolioId, QUANTITY, ASSET,
+            order.side().name(), order.type().name()))
             .thenReturn(Optional.of(processed));
         return processed;
     }
 
     private ProcessedOrder registerTradeWithApprovedOrder(Trade trade) {
-        var processed = processedOrder(trade.orderId(), trade.side());
+        var processed = processedOrder(trade.orderId(), trade.side(), OrderType.MARKET);
         processed.setDecision(OrderDecision.APPROVED);
         if (trade.side() == OrderSide.BUY) {
             processed.setReservedCash(BUY_RESERVATION);
@@ -337,10 +341,10 @@ class OrderProcessingServiceTest {
         return processed;
     }
 
-    private ProcessedOrder processedOrder(UUID orderId, OrderSide side) {
+    private ProcessedOrder processedOrder(UUID orderId, OrderSide side, OrderType type) {
         var portfolio = new Portfolio(userId, "Trading", new BigDecimal("100.00"));
         ReflectionTestUtils.setField(portfolio, "id", portfolioId);
-        return new ProcessedOrder(orderId, userId, portfolio, QUANTITY, ASSET, side,
+        return new ProcessedOrder(orderId, userId, portfolio, QUANTITY, ASSET, side, type,
             BigDecimal.ZERO, BigInteger.ZERO, false, null, List.of(), null, null);
     }
 

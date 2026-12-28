@@ -2,6 +2,7 @@ package com.tradebrim.portfolio.repository;
 
 import com.tradebrim.portfolio.domain.Portfolio;
 import com.tradebrim.portfolio.enums.OrderSide;
+import com.tradebrim.portfolio.enums.OrderType;
 import com.tradebrim.portfolio.support.PostgresTestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -31,14 +32,14 @@ class ProcessedOrderRepositoryIT {
         var portfolio = createPortfolio();
 
         var inserted = orders.insertIfNotExists(orderId, portfolio.getUserId(), portfolio.getId(),
-            BigInteger.TWO, "AAPL", "BUY").orElseThrow();
+            BigInteger.TWO, "AAPL", "BUY", OrderType.MARKET.name()).orElseThrow();
         assertThat(inserted.getId()).isEqualTo(orderId);
         assertThat(inserted.getDecision()).isNull();
         assertThat(inserted.getReservedCash()).isZero();
         assertThat(inserted.getReservedQuantity()).isZero();
         assertThat(inserted.isExecuted()).isFalse();
         assertThat(orders.insertIfNotExists(orderId, portfolio.getUserId(), portfolio.getId(),
-            BigInteger.ONE, "MSFT", "SELL")).isEmpty();
+            BigInteger.ONE, "MSFT", "SELL", OrderType.MARKET.name())).isEmpty();
 
         entityManager.clear();
         var stored = orders.findById(orderId).orElseThrow();
@@ -47,6 +48,7 @@ class ProcessedOrderRepositoryIT {
         assertThat(stored.getQuantity()).isEqualTo(BigInteger.TWO);
         assertThat(stored.getAsset()).isEqualTo("AAPL");
         assertThat(stored.getSide()).isEqualTo(OrderSide.BUY);
+        assertThat(stored.getType()).isEqualTo(OrderType.MARKET);
     }
 
     @Test
@@ -54,7 +56,7 @@ class ProcessedOrderRepositoryIT {
         var orderId = UUID.randomUUID();
         var portfolio = createPortfolio();
         orders.insertIfNotExists(orderId, portfolio.getUserId(), portfolio.getId(),
-            BigInteger.ONE, "AAPL", "BUY").orElseThrow();
+            BigInteger.ONE, "AAPL", "BUY", OrderType.MARKET.name()).orElseThrow();
 
         assertThat(orders.testAndSetExecuted(orderId)).isEqualTo(1);
         assertThat(orders.testAndSetExecuted(orderId)).isZero();
