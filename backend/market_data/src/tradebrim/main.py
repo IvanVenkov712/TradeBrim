@@ -1,7 +1,8 @@
 import asyncio
 import csv
+import logging
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from faststream import FastStream
 from faststream.kafka import KafkaBroker
@@ -10,6 +11,7 @@ import yfinance as yf
 from tradebrim.events.price_updated import PriceUpdatedEvent
 from tradebrim.config import ROOT_DIR, config
 
+logger = logging.getLogger(__name__)
 broker = KafkaBroker(config["kafka"]["url"])
 app = FastStream(broker)
 
@@ -29,7 +31,19 @@ async def csv_loop():
     previous_timestamp = None
     csv_path = ROOT_DIR / csv_config["path"]
     with csv_path.open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
+        reader = csv.DictReader(file)
+        for row in reader:
+            try:
+                price = Decimal(row["price"] or "")
+            except InvalidOperation:
+                price = None
+            if price is None or not price.is_finite() or price <= 0:
+                logger.warning(
+                    "Skipping invalid price at CSV line %d for %s",
+                    reader.line_num, row["ticker"],
+                )
+                continue
+
             timestamp = datetime.fromisoformat(row["timestamp"])
             if previous_timestamp is not None:
                 delta = (timestamp - previous_timestamp).total_seconds()
@@ -38,7 +52,7 @@ async def csv_loop():
             await publish_price_updated(
                 PriceUpdatedEvent(
                     asset=row["ticker"],
-                    price=Decimal(row["price"]),
+                    price=price,
                     timestamp=timestamp,
                 )
             )
