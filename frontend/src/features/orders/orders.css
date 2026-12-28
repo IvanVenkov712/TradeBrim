@@ -1,0 +1,17 @@
+.ticket[hidden] { display: none }
+.ticket select { min-width: 0 }
+.ticket strong, .order-info, .ticket p { overflow-wrap: anywhere }
+.order-info { display: grid; justify-items: start; gap: 12px; padding: 24px; border-top: 1px solid var(--border) }
+.pagination { padding: 12px 16px }
+.pagination :disabled { color: var(--muted) }
+.history td { text-align: left; padding: 16px 24px; border-block: 1px solid var(--border); color: var(--text); white-space: normal; overflow-wrap: anywhere }
+.history td.numeric { text-align: right }
+.history .state { white-space: normal }
+.PENDING_APPROVAL, .PENDING_EXECUTION { color: var(--warning) }
+.EXECUTED { color: var(--positive) }
+.REJECTED, .order-error { color: var(--negative) }
+.panel-title select { width: auto; max-width: 50%; font-size: 13px }
+@media (max-width: 640px) {
+  .history td, .history th { padding: 12px 6px; font-size: 12px }
+  .history { table-layout: fixed; white-space: normal }
+}
