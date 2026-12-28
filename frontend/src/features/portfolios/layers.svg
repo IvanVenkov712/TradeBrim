@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 164" fill="none">
+  <defs>
+    <pattern id="grid" width="72" height="36" patternUnits="userSpaceOnUse" x="30" y="12">
+      <path d="M0 0L72 36M0 36L72 0" stroke="#36c8b3" stroke-opacity=".26" stroke-width=".8"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="edges"><ellipse cx="210" cy="90" rx="210" ry="76" fill="url(#fade)"/></mask>
+    <linearGradient id="edge">
+      <stop stop-color="#106968"/><stop offset=".49" stop-color="#138779"/>
+      <stop offset=".51" stop-color="#074f53"/><stop offset="1" stop-color="#0b353f"/>
+    </linearGradient>
+    <linearGradient id="top" x2="1" y2="1">
+      <stop stop-color="#29dfb8"/><stop offset="1" stop-color="#0e786f"/>
+    </linearGradient>
+    <g id="layer" stroke-linejoin="round">
+      <path d="M151 62v8q0 3 6 6l46 23q7 3 14 0l46-23q6-3 6-6v-8" fill="url(#edge)" stroke="#22a592"/>
+      <path d="M157 57l46-23q7-3 14 0l46 23q12 6 0 12l-46 23q-7 3-14 0l-46-23q-12-6 0-12Z" stroke="#65f6d5"/>
+    </g>
+  </defs>
+  <g mask="url(#edges)">
+    <path d="M0 0h420v164H0z" fill="url(#grid)"/>
+    <path d="M30 84l72 36 144-72 72 36 72-36M138 30l144 72-72 36" stroke="#21c7aa"/>
+  </g>
+  <g fill="#24cfb0">
+    <circle cx="102" cy="120" r="2.5"/><circle cx="318" cy="84" r="2.5"/>
+    <circle cx="282" cy="102" r="2"/><circle cx="138" cy="30" r="2"/>
+  </g>
+  <use href="#layer" y="40" fill="#103a42" opacity=".58"/>
+  <use href="#layer" y="20" fill="#11645f" opacity=".86"/>
+  <use href="#layer" fill="url(#top)"/>
+  <g transform="matrix(.86 .43 -.86 .43 210 63)" fill="#cafff1">
+    <rect x="-21" y="-2" width="10" height="21" rx="2"/>
+    <rect x="-5" y="-13" width="10" height="32" rx="2"/>
+    <rect x="11" y="-25" width="10" height="44" rx="2"/>
+  </g>
+</svg>
