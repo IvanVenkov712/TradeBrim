@@ -8,9 +8,11 @@ import com.tradebrim.order.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -56,6 +59,22 @@ public class OrderController {
             direction = Sort.Direction.DESC
         ) Pageable pageable
     ) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Page offset exceeds the maximum supported value"
+            );
+        }
+
+        Sort sort = pageable.getSort();
+        if (sort.getOrderFor("id") == null) {
+            pageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                sort.and(Sort.by(Sort.Direction.ASC, "id"))
+            );
+        }
+
         UUID userId = UUID.fromString(jwt.getSubject());
         return orderService.search(userId, filter, pageable);
     }
