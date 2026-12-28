@@ -8,6 +8,7 @@ import com.tradebrim.portfolio.enums.OrderDecision;
 import com.tradebrim.portfolio.enums.OrderRejectionReason;
 import com.tradebrim.portfolio.enums.OrderSide;
 import com.tradebrim.portfolio.enums.OrderType;
+import com.tradebrim.portfolio.exception.IdempotencyConflictException;
 import com.tradebrim.portfolio.exception.InvalidTradeException;
 import com.tradebrim.portfolio.exception.TradeForExecutedOrderException;
 import com.tradebrim.portfolio.messaging.event.OrderApprovedEvent;
@@ -78,9 +79,12 @@ public class OrderProcessingService {
     public void processCreatedOrder(Order order) {
         Optional<ProcessedOrder> processedOrderOpt = processedOrderRepository.insertIfNotExists(
             order.id(), order.userId(), order.portfolioId(), order.quantity(), order.asset(),
-            order.side().name()
+            order.side().name(), order.type().name()
         );
         if (processedOrderOpt.isEmpty()) {
+            if (!matchesSaved(order)) {
+                throw new IdempotencyConflictException("Received order does not match saved");
+            }
             return;
         }
         ProcessedOrder processedOrder = processedOrderOpt.get();
@@ -97,6 +101,19 @@ public class OrderProcessingService {
         } else if (order.side() == OrderSide.SELL) {
             processSellOrder(processedOrder, order);
         }
+    }
+
+    boolean matchesSaved(Order order) {
+        ProcessedOrder saved = processedOrderRepository.findById(order.id())
+            .orElseThrow();
+
+        return order.userId().equals(saved.getUserId()) &&
+            order.portfolioId().equals(saved.getPortfolio().getId()) &&
+            order.asset().equals(saved.getAsset()) &&
+            order.quantity().equals(saved.getQuantity()) &&
+            order.side() == saved.getSide() &&
+            order.type() == saved.getType();
+
     }
 
     @Transactional

@@ -2,6 +2,7 @@ package com.tradebrim.portfolio.domain;
 
 import com.tradebrim.portfolio.enums.OrderDecision;
 import com.tradebrim.portfolio.enums.OrderSide;
+import com.tradebrim.portfolio.enums.OrderType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -52,6 +53,10 @@ public class ProcessedOrder {
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private OrderSide side;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private OrderType type;
 
     @Column(nullable = false)
     @Setter
