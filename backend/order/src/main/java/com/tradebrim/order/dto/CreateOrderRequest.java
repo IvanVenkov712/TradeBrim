@@ -22,7 +22,7 @@ public record CreateOrderRequest(
     BigInteger quantity,
 
     @NotNull
-    @Size(min = 1, max = 64)
+    @Size(min = 1, max = 255)
     String asset,
 
     @NotNull
