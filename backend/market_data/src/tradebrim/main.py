@@ -65,7 +65,7 @@ async def csv_loop():
     csv_config = config["csv"]
     replay_multiplier = csv_config["replay-speed"]
     if replay_multiplier <= 0:
-        raise ValueError("csv.replay-multiplier must be positive")
+        raise ValueError("csv.replay-speed must be positive")
 
     previous_timestamp = None
     csv_path = ROOT_DIR / csv_config["path"]
