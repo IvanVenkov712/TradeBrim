@@ -12,10 +12,12 @@ See [trading rules](trading-rules.md) for order eligibility, price selection and
 
 ## Idempotency and recovery
 
+The producer is responsible for assigning a distinct `eventId` to each new event across all event types and producers. Order, Portfolio and Execution use `UUID.randomUUID()` for every new event that carries an ID. Preserve the original ID, key and payload when redelivering the same event. Market data updates use source timestamps per asset and carry no `eventId`.
+
 | Identifier | Scope and retry behavior |
 | --- | --- |
 | Idempotency-Key | One creation request per trader and key. Retry identical fields to retrieve the current order. Changed fields return 409. |
-| eventId | Each order consumer registers the ID with its local changes in one transaction. Failure rolls back both. Redelivery after success skips business processing, so reusing an ID for corrected data can hide the correction. |
+| eventId | Order, Portfolio and Execution each deduplicate incoming order events by `eventId` alone. Each service registers the ID and applies its local changes in one transaction. Failure rolls back both. After commit, the service skips any event with that ID without comparing its type or payload. |
 | orderId | A fresh event ID can still refer to an existing order. Portfolio skips another reservation and decision. Execution preserves a matching fill and fails conflicting approvals. Order checks transitions and stored details. |
 | tradeId | Portfolio prevents repeated settlement. Order compares the recorded fill including numeric price. Portfolio's duplicate trade check for the same order does not compare the price. |
 
