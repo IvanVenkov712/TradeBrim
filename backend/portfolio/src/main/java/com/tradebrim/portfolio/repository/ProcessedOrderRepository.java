@@ -14,7 +14,7 @@ public interface ProcessedOrderRepository extends JpaRepository<ProcessedOrder, 
     @Query(value = """
         WITH inserted AS (
             INSERT INTO processed_orders (id, user_id, portfolio_id, quantity, asset, side, type, reserved_cash, reserved_quantity, executed, decision, created_at, updated_at)
-            VALUES (:id, :userId, :portfolioId, :quantity, :asset, :side, type, 0, 0, FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            VALUES (:id, :userId, :portfolioId, :quantity, :asset, :side, :type, 0, 0, FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             ON CONFLICT (id) DO NOTHING
             RETURNING *
         )
