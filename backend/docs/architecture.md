@@ -6,6 +6,8 @@ flowchart LR
     Gateway --> Auth
     Gateway --> Order
     Gateway --> Portfolio
+    Gateway --> Execution
+    Gateway --> MarketData
     MarketData[Market Data] --> Prices[Kafka market-data]
     Prices --> Portfolio
     Prices --> Execution
@@ -18,9 +20,9 @@ flowchart LR
     Portfolio -->|Cash shortfall| Alerts[Kafka portfolio-events]
 ```
 
-[Gateway](../gateway/README.md) forwards the original path, query and bearer token. See [identity and access](system-rules.md#identity-and-access) for authentication and authorization. [Execution's trade API](../execution/docs/rest-api.md) has no gateway route.
+[Gateway](../gateway/README.md) forwards the original path, query and bearer token. See [identity and access](system-rules.md#identity-and-access) for authentication and authorization. The gateway also exposes the [trade API](../execution/docs/rest-api.md) and the [market quote API](../market_data/README.md#quote-api).
 
-Each trading service owns its PostgreSQL schema. Liquibase applies migrations. Kafka carries order and price data between services. [Market Data](../market_data/README.md) publishes CSV or live prices.
+Auth, Order, Portfolio, and Execution each use a separate PostgreSQL database in Compose. Liquibase applies migrations. Kafka carries order and price data between services. [Market Data](../market_data/README.md) publishes CSV or live prices.
 
 ## Order lifecycle
 

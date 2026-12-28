@@ -44,10 +44,13 @@ Replace the example portfolio UUID with a portfolio you can use if you want to e
   "side": "BUY",
   "type": "MARKET",
   "state": "PENDING_APPROVAL",
+  "rejectionReason": null,
   "createdAt": "2026-01-15T10:00:00Z",
   "updatedAt": "2026-01-15T10:00:00Z"
 }
 ```
+
+A rejected order includes the recorded `rejectionReason` when available. See [order transitions and rejection reasons](trading-policies.md).
 
 Creation submits `OrderCreatedEvent` asynchronously. The HTTP response confirms persistence of the order. Kafka delivery is tracked separately. [Known publishing risk](known-risks.md#lost-order-creation-event-after-a-kafka-send-failure)
 

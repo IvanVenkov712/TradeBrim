@@ -1,5 +1,7 @@
 # TradeBrim frontend MVP plan
 
+This document records the original frontend proposal. The current build includes gateway routes for market quotes and trades, a browser app served by Compose, and order rejection reasons. See the [frontend guide](README.md) for current setup and the [gateway route reference](../backend/gateway/docs/ROUTING.md) for current API access.
+
 The first usable workflow is to sign in, create a simulated USD portfolio, submit a whole-share market order, follow its status, inspect the fill and revisit holdings. Use Portfolio as the landing page and Orders as the activity history. A separate dashboard and execution feed would duplicate these views.
 
 This proposal follows [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md) and the [MVP scope](../README.md). For trading behavior, use the [implemented trading rules](../backend/docs/trading-rules.md). They resolve the README's open pricing question. Portfolio settles at the actual fill price even when this produces negative cash.

@@ -12,7 +12,7 @@ This scenario can leave an already executed order in an incorrect state if `Orde
 
 ## Standard Solution: Kafka Partitioning
 
-All order lifecycle events are published to a single topic (`order-events`), using `orderId` as the Kafka message key. With consistent key serialization, compatible partitioning strategies, and an unchanged partition assignment for the key, all events for a given order are written to the same partition.
+All order lifecycle events are published to a single topic (`orders`), using `orderId` as the Kafka message key. With consistent key serialization, compatible partitioning strategies, and an unchanged partition assignment for the key, all events for a given order are written to the same partition.
 
 Example:
 
@@ -60,4 +60,4 @@ A custom event reordering mechanism is unnecessary for the MVP. Instead, avoid u
 - [Spring Kafka — Handling Exceptions](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html)
 - [Spring Kafka — Non-Blocking Retry Pattern](https://docs.spring.io/spring-kafka/reference/retrytopic/how-the-pattern-works.html)
 
-This document describes the architectural solution rather than confirming the project's current Kafka configuration.
+For the implemented topic, consumer groups, retry settings, and dead-letter behavior, see [Kafka contracts and recovery](../backend/docs/kafka-events.md#delivery-and-recovery).

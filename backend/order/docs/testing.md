@@ -20,7 +20,7 @@ Start with the stage closest to the changed behavior and continue through the bo
 2. **HTTP component tests.** Exercise order creation, lookup by ID, and search through Spring MVC with the security filters enabled. Check request validation, JWT identity, the `TRADER` role, and the HTTP response for an idempotency conflict. Verify ownership against persisted orders in the PostgreSQL suite.
 3. **PostgreSQL integration tests.** Check persistence and constraints with PostgreSQL Testcontainers. Apply Liquibase migrations for schema and constraint checks. Use separate transactions for competing writes, then reload the committed state to verify that stale updates are rejected. For event-processing failures, check that the processed-event record and order changes roll back together and that the event can be retried.
 4. **Application and Kafka integration tests.** Check application startup with PostgreSQL and Kafka. For event flows, send approval, rejection, or execution events through the broker, then verify the committed order state. For order creation, read `OrderCreatedEvent` with a separate consumer group and verify that an HTTP retry does not publish a second event.
-5. **Cross-service checks (planned).** Add these checks when Order, Portfolio, and Order Execution are ready to run together. Submit an order over HTTP and verify that a Portfolio rejection ends at `REJECTED`, or that approval and subsequent execution reach `PENDING_EXECUTION` and `EXECUTED`. Check the order ID and event payloads at the service boundaries. Portfolio settlement has its own verification.
+5. **Cross-service checks.** Start Order, Portfolio, and Execution together with the [Compose deployment](../../../docs/deployment.md) and follow the [browser walkthrough](../../../README.md#try-a-trading-session). Submit an order over HTTP and verify that a Portfolio rejection ends at `REJECTED`, or that approval and subsequent execution reach `PENDING_EXECUTION` and `EXECUTED`. Check the order ID and event payloads at the service boundaries. Portfolio settlement has its own verification.
 6. **Regression verification.** Run the relevant suites using the commands below. Use Maven `verify` to run Surefire and Failsafe together. Report which stages ran, their results, and any gaps.
 
 ## Running the tests
@@ -31,7 +31,7 @@ Use `-Dtest=ClassName` to select a Surefire class and `-Dit.test=ClassName` to s
 
 The component tests run without external infrastructure. The Testcontainers suites require a running Docker-compatible container runtime. `OrderPostgresIT` and `OrderStateTransitionIT` start PostgreSQL only. `OrderKafkaIT` starts PostgreSQL and Kafka and uses a test JWT.
 
-`OrderApplicationTests` starts PostgreSQL and Kafka and activates the `test` profile, which loads `classpath:test_keys/public.pem`. On a fresh checkout, put a readable X.509 RSA public key at `src/test/resources/test_keys/public.pem`, or pass `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"` to the Maven Wrapper. Both `test` and `verify` include this startup check. The test only loads the public key and can run without an Auth Service.
+`OrderApplicationTests` starts PostgreSQL and Kafka and activates the `test` profile, which loads `classpath:test_keys/public.pem`. To override the bundled test key, pass `"-Dapp.jwt.public-key-path=file:/path/to/public.pem"` to the Maven Wrapper. Both `test` and `verify` include this startup check. The test only loads the public key and can run without an Auth Service.
 
 Run both PostgreSQL suites with:
 
