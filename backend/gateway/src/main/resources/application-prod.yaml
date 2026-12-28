@@ -1,6 +1,7 @@
 AUTH_SERVICE_URL: http://auth-service:8080
 PORTFOLIO_SERVICE_URL: http://portfolio-service:8080
 ORDER_SERVICE_URL: http://order-service:8080
+EXECUTION_SERVICE_URL: http://execution-service:8080
 JWT_PUBLIC_KEY_LOCATION: file:/keys/public.pem
 
 logging:

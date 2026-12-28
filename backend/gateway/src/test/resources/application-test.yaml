@@ -1,4 +1,5 @@
 AUTH_SERVICE_URL: http://localhost:9081
 PORTFOLIO_SERVICE_URL: http://localhost:9082
 ORDER_SERVICE_URL: http://localhost:9083
+EXECUTION_SERVICE_URL: http://localhost:9084
 JWT_PUBLIC_KEY_LOCATION: classpath:test-public.pem

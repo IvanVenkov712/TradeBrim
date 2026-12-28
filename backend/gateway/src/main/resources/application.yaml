@@ -23,14 +23,19 @@ spring:
             - id: auth-service
               uri: ${AUTH_SERVICE_URL}
               predicates:
-                - Path=/auth/**,/users/**
+                - Path=/api/auth/**,/api/users/**
 
             - id: order-service
               uri: ${ORDER_SERVICE_URL}
               predicates:
-                - Path=/orders/**
+                - Path=/api/orders/**
 
             - id: portfolio-service
               uri: ${PORTFOLIO_SERVICE_URL}
               predicates:
-                - Path=/portfolios/**
+                - Path=/api/portfolios/**
+
+            - id: execution-service
+              uri: ${EXECUTION_SERVICE_URL}
+              predicates:
+                - Path=/api/trades/**
