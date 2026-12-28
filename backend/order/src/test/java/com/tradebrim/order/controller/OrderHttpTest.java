@@ -264,6 +264,6 @@ class OrderHttpTest {
 
     private OrderResponse orderResponse() {
         return new OrderResponse(orderId, traderId, portfolioId, BigInteger.TWO, "AAPL", OrderSide.BUY,
-            OrderType.MARKET, OrderState.PENDING_APPROVAL, CREATED_AT, CREATED_AT);
+            OrderType.MARKET, OrderState.PENDING_APPROVAL, null, CREATED_AT, CREATED_AT);
     }
 }

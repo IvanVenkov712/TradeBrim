@@ -10,6 +10,18 @@ export const states = {
   REJECTED: 'Rejected',
   CANCELED: 'Canceled',
 }
+const rejectionMessages = new Map([
+  ['INSUFFICIENT_CASH', 'Your portfolio has too little available cash for this purchase.'],
+  ['INSUFFICIENT_POSITION', 'You have fewer shares available to sell than you requested.'],
+  ['UNKNOWN_MARKET_PRICE', 'The market price was unavailable when the order was reviewed.'],
+  ['PORTFOLIO_NOT_FOUND', 'The selected portfolio could not be found.'],
+  ['UNSUPPORTED_ORDER_TYPE', 'This order type is unsupported.'],
+])
+
+export function rejectionMessage(reason?: string | null) {
+  return rejectionMessages.get(reason ?? '') ?? 'The reason for rejection is unavailable.'
+}
+
 export type Order = {
   id: string
   portfolioId: string
@@ -18,6 +30,7 @@ export type Order = {
   quantity: LosslessNumber
   type: string
   state: keyof typeof states
+  rejectionReason?: string | null
   createdAt: string
   updatedAt: string
 }

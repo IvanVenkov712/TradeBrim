@@ -6,7 +6,7 @@ import { Market } from '../market/Market'
 import { Page, Panel } from '../../shared/UI'
 import { usd } from '../portfolios/portfolio'
 import { Ticket } from './Ticket'
-import { lookup, pending, refreshBalances, states, useBooks, type Order, type Results, type Fill } from './orderApi'
+import { lookup, pending, refreshBalances, rejectionMessage, states, useBooks, type Order, type Results, type Fill } from './orderApi'
 import './orders.css'
 
 function date(value: string) {
@@ -123,7 +123,7 @@ export function OrderDetail() {
           <p>Submitted {date(order.createdAt)}</p>
           <p>Last updated {date(order.updatedAt)}</p>
           {pending(order) && <p>Submission recorded. Execution remains unconfirmed.</p>}
-          {order.state === 'REJECTED' && <p>The order was rejected. No reason was supplied.</p>}
+          {order.state === 'REJECTED' && <p>{rejectionMessage(order.rejectionReason)}</p>}
           {order.state === 'EXECUTED' && <>
             <h2>Execution</h2>
             {fill ? <p>{String(fill.executionQuantity)} shares at {usd(new Big(String(fill.executionPrice)))} USD per share</p>

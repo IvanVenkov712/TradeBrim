@@ -1,6 +1,7 @@
 package com.tradebrim.order.dto;
 
 import com.tradebrim.order.domain.Order;
+import com.tradebrim.order.enums.OrderRejectionReason;
 import com.tradebrim.order.enums.OrderSide;
 import com.tradebrim.order.enums.OrderState;
 import com.tradebrim.order.enums.OrderType;
@@ -20,6 +21,7 @@ public record OrderResponse (
     OrderSide side,
     OrderType type,
     OrderState state,
+    OrderRejectionReason rejectionReason,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -33,6 +35,7 @@ public record OrderResponse (
             order.getSide(),
             order.getType(),
             order.getState(),
+            order.getRejectionReason(),
             order.getCreatedAt(),
             order.getUpdatedAt()
         );
