@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!src/
+!src/**
+!config/
+!config/application.yml
+!data/
+!data/prices.csv
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
