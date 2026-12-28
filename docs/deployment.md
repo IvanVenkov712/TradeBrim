@@ -1,6 +1,6 @@
 # Deploy TradeBrim with Docker Compose
 
-Run commands from the repository root on a single host with Docker Engine running Linux containers, Compose v2 with --wait support, and OpenSSL. Docker builds the Java and Python services. The [Compose file](../docker-compose.yml) deploys eight containers. The frontend directory has no runnable client in this checkout.
+Run commands from the repository root on a single host with Docker Engine running Linux containers, Compose v2 with --wait support, and OpenSSL. Docker builds the Java and Python services. The [Compose file](../docker-compose.yml) deploys nine containers. Open http://localhost:3000 (override the host port with FRONTEND_PORT). Nginx serves the SPA and forwards /api requests to gateway:8080 on the Compose network.
 
 ## Prepare the host
 
@@ -52,10 +52,10 @@ docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 docker compose logs --tail 100 market-data-service execution-service
 ~~~
 
-Look for tradebrim_auth, tradebrim_order, tradebrim_portfolio and tradebrim_execution. Check logs for successful price publication and consumer startup. Follow the [auth API](../backend/auth/docs/API.md) through http://localhost:8080 to register and log in. Set $token to the returned access token in PowerShell.
+Look for tradebrim_auth, tradebrim_order, tradebrim_portfolio and tradebrim_execution. Check logs for successful price publication and consumer startup. Follow the [auth API](../backend/auth/docs/API.md) through http://localhost:3000 to register and log in. Set $token to the returned access token in PowerShell.
 
 ~~~powershell
-Invoke-RestMethod http://localhost:8080/api/users/me -Headers @{Authorization = "Bearer $token"}
+Invoke-RestMethod http://localhost:3000/api/users/me -Headers @{Authorization = "Bearer $token"}
 ~~~
 
 Expect the logged-in user's profile. Gateway also routes /api/orders/** to order, /api/portfolios/** to portfolio and /api/trades/** to execution. Market data communicates through Kafka.
