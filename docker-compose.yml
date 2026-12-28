@@ -1,3 +1,13 @@
+x-db-env: &db-env
+  DB_USERNAME: shop
+  DB_PASSWORD: shop
+
+x-kafka-env: &kafka-env
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+
+x-public-key: &public-key
+  ./backend/auth/keys/public.pem:/keys/public.pem:ro
+
 services:
   postgres:
     image: postgres:latest
@@ -11,6 +21,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
       
   kafka:
     image: apache/kafka:4.4.0
@@ -38,6 +53,78 @@ services:
 
     volumes:
       - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:29092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  auth-service:
+    build: ./backend/auth
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/tradebrim_auth
+      JWT_PRIVATE_KEY_PATH: /keys/private.pem
+      JWT_PUBLIC_KEY_PATH: /keys/public.pem
+    volumes:
+      - *public-key
+      - ./backend/auth/keys/private.pem:/keys/private.pem:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order-service:
+    build: ./backend/order
+    environment:
+      <<: [*db-env, *kafka-env]
+      DB_URL: jdbc:postgresql://postgres:5432/tradebrim_order
+      JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
+    volumes:
+      - *public-key
+    depends_on: &dependencies
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  portfolio-service:
+    build: ./backend/portfolio
+    environment:
+      <<: [*db-env, *kafka-env]
+      DB_URL: jdbc:postgresql://postgres:5432/tradebrim_portfolio
+      PUBLIC_KEY_PATH: file:/keys/public.pem
+    volumes:
+      - *public-key
+    depends_on: *dependencies
+
+  execution-service:
+    build: ./backend/execution
+    environment:
+      <<: [*db-env, *kafka-env]
+      DB_URL: jdbc:postgresql://postgres:5432/tradebrim_execution
+      JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
+    volumes:
+      - *public-key
+    depends_on: *dependencies
+
+  market-data-service:
+    build: ./backend/market_data
+    environment: *kafka-env
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  gateway:
+    build: ./backend/gateway
+    ports:
+      - "8080:8080"
+    volumes:
+      - *public-key
+    depends_on:
+      - auth-service
+      - order-service
+      - portfolio-service
+      - execution-service
 
 volumes:
   postgres_data:
