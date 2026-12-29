@@ -29,7 +29,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -61,8 +60,6 @@ class OrderProcessingServiceTest {
     @Mock
     private EventPublisher eventPublisher;
     @Mock
-    private ApplicationEventPublisher applicationEvents;
-    @Mock
     private PortfolioService portfolios;
     @Mock
     private PositionService positions;
@@ -79,7 +76,7 @@ class OrderProcessingServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new OrderProcessingService(eventPublisher, applicationEvents, portfolios, positions,
+        service = new OrderProcessingService(eventPublisher, portfolios, positions,
             prices, processedOrders, appliedTrades);
         ReflectionTestUtils.setField(service, "reservationBuffer", new BigDecimal("0.05"));
     }
@@ -208,7 +205,7 @@ class OrderProcessingServiceTest {
         service.applyTrade(trade);
 
         verifyBuySettlement();
-        verifyNoInteractions(applicationEvents);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -219,7 +216,7 @@ class OrderProcessingServiceTest {
 
         verifyBuySettlement();
         var signal = ArgumentCaptor.forClass(PortfolioCashShortfallDetectedEvent.class);
-        verify(applicationEvents).publishEvent(signal.capture());
+        verify(eventPublisher).publish(signal.capture());
         assertThat(signal.getValue().tradeId()).isEqualTo(trade.tradeId());
         assertThat(signal.getValue().cashBalance()).isEqualByComparingTo("-1.75");
         assertThat(signal.getValue().shortfallAmount()).isEqualByComparingTo("1.75");
@@ -239,7 +236,7 @@ class OrderProcessingServiceTest {
         verify(portfolios).tryAddCash(portfolioId, EXECUTION_TOTAL);
         verify(positions).tryReleaseReservedQuantity(portfolioId, ASSET, QUANTITY);
         verify(positions).tryWithdrawQuantity(portfolioId, ASSET, QUANTITY);
-        verifyNoInteractions(prices, applicationEvents);
+        verifyNoInteractions(prices, eventPublisher);
     }
 
     @ParameterizedTest
@@ -250,7 +247,7 @@ class OrderProcessingServiceTest {
 
         assertThatThrownBy(() -> service.applyTrade(trade)).isInstanceOf(InvalidTradeException.class);
 
-        verifyNoInteractions(portfolios, positions, applicationEvents);
+        verifyNoInteractions(portfolios, positions, eventPublisher);
     }
 
     @Test
@@ -262,7 +259,7 @@ class OrderProcessingServiceTest {
 
         assertThatThrownBy(() -> service.applyTrade(trade)).isInstanceOf(InvalidTradeException.class);
 
-        verifyNoInteractions(portfolios, positions, applicationEvents);
+        verifyNoInteractions(portfolios, positions, eventPublisher);
     }
 
     @Test
@@ -274,7 +271,7 @@ class OrderProcessingServiceTest {
 
         assertThatThrownBy(() -> service.applyTrade(trade)).isInstanceOf(TradeForExecutedOrderException.class);
 
-        verifyNoInteractions(portfolios, positions, applicationEvents);
+        verifyNoInteractions(portfolios, positions, eventPublisher);
     }
 
     @Test
@@ -291,7 +288,7 @@ class OrderProcessingServiceTest {
         service.applyTrade(trade);
 
         verify(processedOrders, never()).testAndSetExecuted(trade.orderId());
-        verifyNoInteractions(portfolios, positions, prices, eventPublisher, applicationEvents);
+        verifyNoInteractions(portfolios, positions, prices, eventPublisher);
     }
 
     private Trade prepareBuySettlement(String balance) {

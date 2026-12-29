@@ -11,6 +11,7 @@ import com.tradebrim.execution.exception.PriceNotFoundException;
 import com.tradebrim.execution.messaging.event.MarketPriceUpdatedEvent;
 import com.tradebrim.execution.messaging.event.OrderApprovedEvent;
 import com.tradebrim.execution.messaging.event.OrderExecutedEvent;
+import com.tradebrim.execution.repository.OutboxRepository;
 import org.apache.commons.lang3.NotImplementedException;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -34,6 +35,7 @@ import org.springframework.kafka.listener.RetryListener;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -41,7 +43,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -64,6 +65,10 @@ class ExecutionKafkaTests {
     private static final Duration WAIT = Duration.ofSeconds(30);
     private static final Instant PRICE_TIME = Instant.parse("2026-01-02T10:00:00Z");
 
+    @Autowired
+    private OutboxRepository outbox;
+    @Autowired
+    private ObjectMapper mapper;
     @Autowired
     private KafkaTemplate<String, Object> kafka;
     @Autowired
@@ -165,7 +170,6 @@ class ExecutionKafkaTests {
                 order.quantity(), order.quantity(), new BigDecimal(expectedPrice)
             ));
 
-        kafka.flush();
         assertThat(executionEvents()).filteredOn(trade -> trade.orderId().equals(order.id()))
             .singleElement().usingRecursiveComparison().withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
             .isEqualTo(stored);
@@ -207,33 +211,20 @@ class ExecutionKafkaTests {
         assertThat(processedEventCount(approval.eventId())).isZero();
         assertThat(jdbc.sql("select count(*) from approved_orders where id = :id")
             .param("id", orderId).query(Long.class).single()).isZero();
-        kafka.flush();
         assertThat(executionEvents()).noneMatch(trade -> trade.orderId().equals(orderId));
     }
 
     private List<TradeDto> executionEvents() {
-        var partitions = List.of(new TopicPartition(ORDERS, 0), new TopicPartition(ORDERS, 1));
-        List<ConsumerRecord<String, Object>> records = new ArrayList<>();
-        try (var consumer = observer("orders")) {
-            consumer.assign(partitions);
-            consumer.seekToBeginning(partitions);
-            var endOffsets = consumer.endOffsets(partitions, WAIT);
-            // Read a bounded snapshot so the absence of an event does not depend on a quiet period.
-            await().pollInSameThread().atMost(WAIT).until(() -> {
-                consumer.poll(Duration.ofMillis(200)).forEach(records::add);
-                return partitions.stream().allMatch(partition ->
-                    consumer.position(partition, WAIT) >= endOffsets.get(partition));
-            });
-            return records.stream()
-                .filter(record -> record.offset() < endOffsets.get(new TopicPartition(record.topic(), record.partition()))
-                    && record.value() instanceof OrderExecutedEvent)
-                .map(record -> {
-                    var event = (OrderExecutedEvent) record.value();
-                    assertThat(record.key()).isEqualTo(event.trade().orderId().toString());
-                    return event.trade();
-                })
-                .toList();
-        }
+        return outbox.findAll().stream()
+            .map(row -> {
+                var event = mapper.treeToValue(row.getPayload(), OrderExecutedEvent.class);
+                assertThat(row.getId()).isEqualTo(event.eventId());
+                assertThat(row.getTopic()).isEqualTo(ORDERS);
+                assertThat(row.getType()).isEqualTo("order-executed");
+                assertThat(row.getKey()).isEqualTo(event.trade().orderId().toString());
+                return event.trade();
+            })
+            .toList();
     }
 
     private Consumer<String, Object> observer(String clientId) {

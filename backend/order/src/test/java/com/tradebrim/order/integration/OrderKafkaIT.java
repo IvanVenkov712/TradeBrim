@@ -2,6 +2,7 @@ package com.tradebrim.order.integration;
 
 import com.tradebrim.order.TestcontainersConfiguration;
 import com.tradebrim.order.domain.Order;
+import com.tradebrim.order.domain.Outbox;
 import com.tradebrim.order.dto.CreateOrderRequest;
 import com.tradebrim.order.dto.OrderDto;
 import com.tradebrim.order.dto.Trade;
@@ -14,11 +15,11 @@ import com.tradebrim.order.messaging.event.OrderExecutedEvent;
 import com.tradebrim.order.messaging.event.OrderRejectedEvent;
 import com.tradebrim.order.repository.OrderExecutionRepository;
 import com.tradebrim.order.repository.OrderRepository;
+import com.tradebrim.order.repository.OutboxRepository;
 import com.tradebrim.order.repository.ProcessedEventRepository;
 import com.tradebrim.order.service.OrderEventService;
 import com.tradebrim.order.service.OrderService;
 import org.apache.kafka.clients.admin.NewTopic;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.Test;
@@ -39,13 +40,13 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -69,11 +70,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 @MockitoBean(types = {RSAPublicKey.class, JwtDecoder.class})
 class OrderKafkaIT {
-    private static final String ORDERS = "orders";
     private static final String ORDERS_DLT = "orders.order.DLT";
     private static final Duration WAIT = Duration.ofSeconds(30);
     private static final Duration KAFKA_TIMEOUT = Duration.ofSeconds(5);
 
+    @Autowired
+    private OutboxRepository outbox;
+    @Autowired
+    private ObjectMapper mapper;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -217,32 +221,29 @@ class OrderKafkaIT {
     }
 
     @Test
-    void publishesOrderCreatedOnceAcrossEquivalentHttpRequests() throws Exception {
+    void storesOrderCreatedOnceAcrossEquivalentHttpRequests() throws Exception {
         var owner = UUID.randomUUID();
         var portfolio = UUID.randomUUID();
         var key = UUID.randomUUID();
         createOverHttp(owner, portfolio, key).andExpect(status().isOk());
         var order = orders.findByUserIdAndIdempotencyKey(owner, key).orElseThrow();
         assertThat(order.getState()).isEqualTo(PENDING_APPROVAL);
-        kafka.flush();
-        var initialRecords = createdRecordsFor(owner);
-        assertThat(initialRecords).hasSize(1);
-        var initial = initialRecords.getFirst();
-        assertThat(initial.key()).isEqualTo(order.getId().toString());
-        assertThat(initial.value()).isInstanceOfSatisfying(OrderCreatedEvent.class, event -> {
-            assertThat(event.eventId()).isNotNull();
-            assertThat(event.order()).isEqualTo(OrderDto.of(order));
-        });
+        var records = createdRecordsFor(owner);
+        assertThat(records).hasSize(1);
+        var initial = records.getFirst();
+        assertThat(initial.getTopic()).isEqualTo("orders");
+        assertThat(initial.getType()).isEqualTo("order-created");
+        assertThat(initial.getKey()).isEqualTo(order.getId().toString());
+        var event = mapper.treeToValue(initial.getPayload(), OrderCreatedEvent.class);
+        assertThat(event.eventId()).isEqualTo(initial.getId());
+        assertThat(event.order()).isEqualTo(OrderDto.of(order));
 
         createOverHttp(owner, portfolio, key)
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(order.getId().toString()));
 
-        kafka.flush();
-        assertThat(createdRecordsFor(owner)).singleElement().satisfies(record -> {
-            assertThat(record.partition()).isEqualTo(initial.partition());
-            assertThat(record.offset()).isEqualTo(initial.offset());
-        });
+        assertThat(createdRecordsFor(owner)).singleElement()
+            .usingRecursiveComparison().isEqualTo(initial);
     }
 
     private Order createPendingOrder() {
@@ -276,26 +277,9 @@ class OrderKafkaIT {
                 """.formatted(portfolio)));
     }
 
-    private List<ConsumerRecord<String, Object>> createdRecordsFor(UUID owner) {
-        var created = new ArrayList<ConsumerRecord<String, Object>>();
-        try (var consumer = consumers.createConsumer("order-test-" + UUID.randomUUID(), "created")) {
-            var partitions = consumer.partitionsFor(ORDERS, KAFKA_TIMEOUT).stream()
-                .map(info -> new TopicPartition(info.topic(), info.partition()))
-                .toList();
-            assertThat(partitions).isNotEmpty();
-            consumer.assign(partitions);
-            consumer.seekToBeginning(partitions);
-            var ends = consumer.endOffsets(partitions, KAFKA_TIMEOUT);
-            await().pollInSameThread().atMost(WAIT).until(() -> {
-                for (var record : consumer.poll(Duration.ofMillis(250))) {
-                    if (record.value() instanceof OrderCreatedEvent event && owner.equals(event.order().userId())) {
-                        created.add(record);
-                    }
-                }
-                return partitions.stream().allMatch(partition ->
-                    consumer.position(partition, KAFKA_TIMEOUT) >= ends.get(partition));
-            });
-        }
-        return created;
+    private List<Outbox> createdRecordsFor(UUID owner) {
+        return outbox.findAll().stream()
+            .filter(row -> owner.toString().equals(row.getPayload().path("order").path("userId").asString()))
+            .toList();
     }
 }
