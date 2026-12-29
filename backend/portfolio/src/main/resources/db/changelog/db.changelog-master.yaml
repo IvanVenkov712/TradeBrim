@@ -26,3 +26,6 @@ databaseChangeLog:
   - include:
       file: migrations/009-add-processed-order-type.sql
       relativeToChangelogFile: true
+  - include:
+      file: migrations/010-create-outbox.sql
+      relativeToChangelogFile: true

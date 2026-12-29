@@ -22,4 +22,10 @@ public record OrderApprovedEvent(
     public String key() {
         return order.id().toString();
     }
+
+    @Override
+    public String type() {
+        return "OrderApproved";
+    }
+
 }

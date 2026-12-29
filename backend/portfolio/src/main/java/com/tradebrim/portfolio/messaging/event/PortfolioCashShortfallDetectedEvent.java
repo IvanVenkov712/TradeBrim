@@ -33,4 +33,9 @@ public record PortfolioCashShortfallDetectedEvent(
     public String key() {
         return portfolioId.toString();
     }
+
+    @Override
+    public String type() {
+        return "PortfolioCashShortfallDetected";
+    }
 }
