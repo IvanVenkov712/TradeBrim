@@ -18,6 +18,22 @@ INSERT INTO accounts VALUES
     ('tradebrim_portfolio', :'portfolio_user', :'portfolio_pass'),
     ('tradebrim_execution', :'execution_user', :'execution_pass');
 
+\getenv debezium_password DEBEZIUM_DB_PASSWORD
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM accounts WHERE login = 'debezium')
+       OR EXISTS (SELECT FROM pg_roles WHERE rolname = 'debezium'
+                  AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls
+                       OR EXISTS (SELECT FROM pg_auth_members WHERE member = pg_roles.oid))) THEN
+        RAISE EXCEPTION 'debezium must be a dedicated replication role';
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'debezium') THEN
+        CREATE ROLE debezium;
+    END IF;
+END $$;
+ALTER ROLE debezium LOGIN REPLICATION PASSWORD :'debezium_password';
+
 DO $$
 BEGIN
     IF EXISTS (
@@ -45,15 +61,20 @@ SELECT format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db_name, login)
 FROM accounts
 \gexec
 
+GRANT CONNECT ON DATABASE tradebrim_order, tradebrim_portfolio, tradebrim_execution TO debezium;
+
 \connect tradebrim_auth
 \set service_user :auth_user
 \ir permissions.sql
 \connect tradebrim_order
 \set service_user :order_user
 \ir permissions.sql
+\ir debezium.sql
 \connect tradebrim_portfolio
 \set service_user :portfolio_user
 \ir permissions.sql
+\ir debezium.sql
 \connect tradebrim_execution
 \set service_user :execution_user
 \ir permissions.sql
+\ir debezium.sql

@@ -35,6 +35,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
       PGHOST: postgres
       PGDATABASE: postgres
       PGUSER: ${DB_USERNAME:?Set DB_USERNAME}
@@ -88,7 +89,10 @@ services:
     ports:
       - "127.0.0.1:8083:8083"
     environment:
-      BOOTSTRAP_SERVERS: kafka:9092
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      BOOTSTRAP_SERVERS: kafka:29092
       GROUP_ID: tradebrim-connect
 
       CONFIG_STORAGE_TOPIC: connect-configs
@@ -99,8 +103,11 @@ services:
       OFFSET_STORAGE_REPLICATION_FACTOR: 1
       STATUS_STORAGE_REPLICATION_FACTOR: 1
 
-    depends_on:
-      - kafka
+    depends_on: &dependencies
+      postgres-init:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
 
   auth-service:
     build: ./backend/auth
@@ -127,11 +134,7 @@ services:
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
       - *public-key
-    depends_on: &dependencies
-      postgres-init:
-        condition: service_completed_successfully
-      kafka:
-        condition: service_healthy
+    depends_on: *dependencies
 
   portfolio-service:
     build: ./backend/portfolio

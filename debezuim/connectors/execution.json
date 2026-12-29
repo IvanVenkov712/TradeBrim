@@ -2,18 +2,18 @@
   "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
   "tasks.max": "1",
 
-  "database.hostname": "execution-db",
+  "database.hostname": "postgres",
   "database.port": "5432",
   "database.user": "debezium",
-  "database.password": "example",
-  "database.dbname": "execution",
+  "database.password": "${env:DEBEZIUM_DB_PASSWORD}",
+  "database.dbname": "tradebrim_execution",
 
   "topic.prefix": "execution",
 
   "plugin.name": "pgoutput",
   "slot.name": "execution_outbox_slot",
   "publication.name": "execution_outbox_pub",
-  "publication.autocreate.mode": "filtered",
+  "publication.autocreate.mode": "disabled",
 
   "table.include.list": "public.outbox",
   "snapshot.mode": "initial",
