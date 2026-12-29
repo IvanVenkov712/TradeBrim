@@ -109,10 +109,27 @@ services:
       kafka:
         condition: service_healthy
 
-  debezium-init:
-    image: curlimages/curl:8.12.1
+  outbox-ready:
+    image: postgres:latest
     depends_on:
-      - debezium
+      postgres-init:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: debezium
+      PGPASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
+      PGCONNECT_TIMEOUT: 5
+    volumes:
+      - ./debezium/wait-outbox.sh:/wait-outbox.sh:ro
+    entrypoint: ["/bin/sh", "/wait-outbox.sh"]
+
+  debezium-init:
+    build: ./debezium
+    depends_on:
+      debezium:
+        condition: service_started
+      outbox-ready:
+        condition: service_completed_successfully
     volumes:
       - ./debezium:/config:ro
     entrypoint: ["/bin/sh", "/config/init.sh"]
