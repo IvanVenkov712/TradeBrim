@@ -23,6 +23,6 @@ The producer is responsible for assigning a distinct `eventId` to each new event
 
 See [Order conflicts](../order/docs/trading-policies.md#repeated-and-conflicting-events), [Portfolio transactions](../portfolio/docs/architecture.md#transactions-and-idempotency) and [Execution repeats](../execution/docs/trading-policies.md#repeat-approvals).
 
-Order creation, Portfolio decisions and Execution fills submit Kafka sends during local database transactions. A record can be visible before rollback or a send can fail after commit. A retry can return a stored result without republishing the missing event. The shortfall notification is sent after settlement commits and can also be lost.
+Each trading service commits the outgoing event and its business change together. Rollback removes both. A broker outage delays delivery, and the original event survives an application crash after commit. Matching HTTP retries and duplicate inputs can reuse stored results while Debezium relays the original row. See the [transactional outbox](transactional-outbox.md) for recovery and replay risks.
 
 When investigating a stalled order, correlate the order ID with the decision and reservation, the trade ID, the recorded order state and the settlement flag. Check each consumer group's offsets and dead-letter topic separately. Preserve the original event ID, key and payload on redelivery. A dead-letter record alone authorizes neither a second fill nor release of reserved resources.

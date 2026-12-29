@@ -1,5 +1,7 @@
 # Local development
 
+For downstream delivery, run the [Debezium relay](../../../docs/deployment.md#trading-event-delivery) against this service database and the same Kafka cluster. A standalone service can accumulate committed outbox rows while the relay is offline.
+
 Run the commands from the Order Service directory, which contains `mvnw` and `mvnw.cmd`.
 
 ## Prerequisites
@@ -68,6 +70,6 @@ Expect HTTP `200` with a page of the trader's orders. On an empty database, `con
 | Startup fails while loading the public key | Check `JWT_PUBLIC_KEY_PATH`, the working directory, and the key format. |
 | HTTP `401` | Check the configured public key, token validity, and that `sub` contains the trader's UUID. |
 | HTTP `403` | Check that the authenticated token contains the `TRADER` role. |
-| Kafka connection errors or orders remain pending | Check broker reachability and topic setup. Inspect the publisher logs and confirm that Portfolio is producing decisions. |
+| Kafka connection errors or orders remain pending | Check broker reachability and topic setup. Check the creation and decision rows and both [connector tasks](../../docs/transactional-outbox.md#stalled-orders-and-recovery). |
 
 See [Testing](testing.md) for running the existing tests and their infrastructure requirements.

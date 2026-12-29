@@ -45,7 +45,7 @@ Use the actual execution price and quantity for settlement. Validate the executi
 
 An executed BUY may leave a negative cash balance if its actual cost exceeds the portfolio's total cash. Portfolio settles the valid execution and blocks new BUY approvals while cash is negative. SELL orders may still reserve and sell available owned units.
 
-After a BUY settlement commits with a negative cash balance, Portfolio logs the shortfall and publishes `PortfolioCashShortfallDetectedEvent` to `portfolio-events`, keyed by portfolio ID. The event includes `eventId`, `portfolioId`, `orderId`, `tradeId`, the resulting `cashBalance`, its absolute value as `shortfallAmount`, and `currency` (`USD`). A process crash or Kafka send failure after commit can leave a settled BUY without a corresponding event until an outbox is in place.
+When a BUY leaves negative cash, Portfolio records `PortfolioCashShortfallDetectedEvent` in the settlement transaction. Debezium routes it to `portfolio-events` keyed by portfolio ID. The payload includes `eventId`, `portfolioId`, `orderId`, `tradeId`, `cashBalance`, `shortfallAmount` (absolute deficit) and `currency` (`USD`). A crash after commit leaves the alert available for delivery. See the [transactional outbox](../../docs/transactional-outbox.md).
 
 ## Processing failures and deferred work
 

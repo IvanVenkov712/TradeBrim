@@ -52,7 +52,7 @@ Replace the example portfolio UUID with a portfolio you can use if you want to e
 
 A rejected order includes the recorded `rejectionReason` when available. See [order transitions and rejection reasons](trading-policies.md).
 
-Creation submits `OrderCreatedEvent` asynchronously. The HTTP response confirms persistence of the order. Kafka delivery is tracked separately. [Known publishing risk](known-risks.md#lost-order-creation-event-after-a-kafka-send-failure)
+A successful creation confirms that PostgreSQL committed the order and its `OrderCreatedEvent` outbox row. The order can remain pending while Debezium catches up. Reuse the same idempotency key after a lost response. [Delivery and recovery](known-risks.md#order-creation-delivery)
 
 ### Retry and conflict
 

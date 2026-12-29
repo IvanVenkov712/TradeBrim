@@ -45,6 +45,6 @@ Liquibase manages the `orders`, `processed_events`, and `order_executions` table
 
 The implemented trading flow covers full market-order execution. Partial fills, cancellation, Limit and Stop execution rules, and state-transition history are planned.
 
-### Outbox events (planned)
+### Transactional outbox
 
-Order creation currently submits the Kafka send asynchronously while the PostgreSQL transaction is open. If the broker reports a send failure asynchronously, the order can still commit. An HTTP retry with the same key returns the stored order without submitting another event. The planned Transactional Outbox would persist the order and its outgoing event in one database transaction so a relay can send and retry the event independently of the HTTP request. [Known risk and impact](docs/known-risks.md#lost-order-creation-event-after-a-kafka-send-failure)
+Implemented. The first successful insert stores `OrderCreatedEvent` with the order. A matching HTTP retry reuses the order while Debezium handles delivery. [Recovery and remaining risks](docs/known-risks.md#order-creation-delivery)

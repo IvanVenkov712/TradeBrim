@@ -1,7 +1,7 @@
 # TradeBrim
 
 TradeBrim is a paper trading simulator for stocks. Follow historical prices as they replay, buy or sell shares with virtual dollars, and see how each trade changes your cash and holdings.
-
+ The trading MVP now uses a [transactional outbox](backend/docs/transactional-outbox.md) for order creation, decisions, fills and cash shortfall alerts.
 **Project status.** The current build includes a browser interface for accounts, portfolios, market quotes, and order history. It simulates full market-order fills. The bundled feed replays a CSV, with Yahoo Finance quotes available as an optional input. All trades are simulated.
 
 ## Try a trading session

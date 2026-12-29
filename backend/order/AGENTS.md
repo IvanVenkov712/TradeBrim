@@ -15,7 +15,7 @@
 - Preserve HTTP idempotency based on `(user_id, idempotency_key)` and event idempotency based on `eventId`.
 - Treat semantically identical repeated events as safe duplicates. Detect conflicting order data, rejection reasons, or trade identifiers instead of silently ignoring them.
 - Record processed events and their resulting database changes within the same transaction. Roll back on unexpected processing failures.
-- Do not implement partial fills, cancellation, Limit/Stop orders, or Transactional Outbox unless explicitly requested.
+- Do not implement partial fills, cancellation, or Limit/Stop orders unless explicitly requested.
 
 ## Testing and verification
 

@@ -1,5 +1,7 @@
 # Docker deployment
 
+For downstream delivery, run the [Debezium relay](../../../docs/deployment.md#trading-event-delivery) against this service database and the same Kafka cluster. A standalone service can accumulate committed outbox rows while the relay is offline.
+
 Run the commands from `backend/order` on a Docker host configured for Linux containers. The build uses the Maven Wrapper and Java 21. The runtime image runs the Spring Boot JAR as UID and GID `10001` with the `prod` profile active.
 
 ## Prepare the dependencies

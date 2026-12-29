@@ -28,12 +28,12 @@ Order events share the `orders` topic and use the order ID as the Kafka key. Mar
 - Each approved `MARKET` order, `BUY` or `SELL`, fills in one trade for the full approved quantity in whole shares.
 - The trade uses the latest positive price stored for the asset at execution time. Execution looks up that price independently of Portfolio's reservation.
 - Approval processing deduplicates by event ID and by order ID. An equivalent approval with a new event ID records that ID and preserves the original trade. Conflicting execution details for the same order and a new event ID fail processing.
-- PostgreSQL commits the successful event registration, the local order update, and the trade in one transaction. Kafka publication is asynchronous and is submitted during that transaction.
+- PostgreSQL commits the processed ID, order update, trade and `OrderExecutedEvent` outbox row together.
 
 ## Documented MVP limitations
 
 - A missing usable price raises `PriceNotFoundException` and rolls back approval processing. The Kafka listener applies its retry and dead-letter policy. Any age of stored positive price is accepted. Waiting for market data, automatic recovery after dead-letter publication, and a dedicated execution-failure business event are deferred.
-- PostgreSQL commits and Kafka sends have independent outcomes. A send can fail after a trade commits, and a published event can be visible before a database rollback. Transactional Outbox and reconciliation are deferred.
+- **Resolved.** The [transactional outbox](../docs/transactional-outbox.md) prevents a rolled-back fill reaching Kafka or a committed trade losing its event on a process crash. Reconciliation of downstream state remains open.
 - Limit and Stop orders, partial fills, cancellation, liquidity, order book matching, and slippage are outside the MVP.
 - Producers must preserve the payload when reusing an event ID for redelivery. Reusing the ID for a different payload can hide a conflict. [Known risks](docs/known-risks.md)
 
