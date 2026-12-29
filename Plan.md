@@ -172,7 +172,8 @@ The browser-based market-order MVP runs as microservices. The [transactional out
 - [x] Configure logical replication, per-database publications and Debezium routing in Compose.
 - [x] Gate connector registration on database readiness and check connector and task status at startup.
 - [x] Update service integration assertions to inspect stored outgoing events.
-- [ ] Verify the complete relay through interruption, restart and replay across services.
+- [x] Verify [Compose startup and delivery after an Execution connector pause](backend/docs/transactional-outbox.md#local-verification).
+- [ ] Verify recovery after a worker crash and duplicate replay across services.
 - [ ] Define retention and safe cleanup for outbox rows. Reconciliation remains open.
 
 ### Original proposed stages

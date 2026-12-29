@@ -40,9 +40,23 @@ Each [connector](../../debezium/connectors) captures only `public.outbox` in its
 2. Check [Compose startup and connector status](../../docs/deployment.md#trading-event-delivery). Inspect service logs for rollback, Connect task traces for errors and PostgreSQL replication slots for lag. A stored row alone cannot establish Kafka delivery.
 3. Compare the original event ID with the Kafka record, consumer offsets, processed IDs and [dead-letter records](kafka-events.md#delivery-and-recovery). Restore the failed component and preserve offsets and slots. Replaying a retained row can repeat delivery. Follow [recovery rules](system-rules.md#idempotency-and-recovery) before intervening in business state.
 
+## Local verification
+
+On 2026-12-29, a local Compose run using existing volumes at `f0f50b3` exposed a startup blocker. PostgreSQL initialization exited with code 3 because `/permissions.sql` was missing. After mounting both included scripts (`permissions.sql` and `debezium.sql`) read-only, `postgres-init`, `outbox-ready` and `debezium-init` exited with code 0. The order, portfolio and execution connectors and their tasks reported `RUNNING`.
+
+The check used a dedicated trader and a new USD 100,000 portfolio. Pause the Execution **connector** with `PUT /connectors/execution/pause`, wait for its task to reach `PAUSED`, then submit a market BUY for one AAPL share. Keep the Execution application running. Resume the connector with `PUT /connectors/execution/resume` after inspecting the trade and outbox.
+
+| Observation | Order state | Cash (USD) | Reserved (USD) | AAPL units | Trades |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Paused, 10 seconds after submission | `PENDING_EXECUTION` | 100,000.00 | 366.93 | No position | 1 |
+| 12 seconds after resume | `EXECUTED` | 99,650.54 | 0 | 1 | 1 |
+| Five seconds later | `EXECUTED` | 99,650.54 | 0 | 1 | 1 |
+
+Amounts are rounded for display. The paused database contained one execution row in `outbox`. After resume, the Kafka record on `orders` used order ID `3b0acad1-2744-4a01-b1c8-267aad30304b` as key and `__TypeId__=order-executed`. Its JSON matched the stored payload, including event ID `a3320549-ed50-4593-9542-f14343748d7c` and execution price `349.4599914550781`. The observed result was one cash debit and one position update.
+
 ## Remaining work
 
 - **Duplicate delivery.** A restart or fresh snapshot can replay events. Preserve the original ID and key. Consumers still need idempotency and [per-order sequencing](../../docs/order-event-ordering.md).
 - **Storage.** Rows accumulate indefinitely. An inactive slot can also retain WAL. Monitor both. Safe cleanup requires a retention policy and proof that the relay has advanced beyond the selected committed rows.
 - **Settlement.** Dead-lettered inputs, missing prices and cross-service reconciliation require separate recovery. The shortfall topic currently has no backend subscriber.
-- **Verification.** Service integration suites inspect database output. For an end-to-end check, pause a connector, commit an operation, resume it and compare the Kafka key, type header, event ID and JSON with the stored row. Repeat across restart and confirm that replay causes no second business change.
+- **Verification.** Repeat with a worker crash and deliberate duplicate replay. Check that the same event ID produces no second business change.
