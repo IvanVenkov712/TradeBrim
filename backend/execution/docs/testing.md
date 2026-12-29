@@ -16,7 +16,7 @@ Use `*Test.java` for focused tests that can run without Docker, PostgreSQL, Kafk
 
 Run startup and core execution first, then idempotency and rollback, then REST and cross-service checks. The coverage column identifies scenarios with existing automation and checks that still need to be performed.
 
-Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, order IDs, and asset symbols per scenario, except where a scenario deliberately reuses them. For broker checks, use a separate consumer group to observe output and correlate records by order ID. Wait for the intended price to be stored before submitting an approval because `market-data` and `orders` are separate streams. Read database state after processing has completed and the transaction has committed or rolled back.
+Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, order IDs, and asset symbols per scenario, except where a scenario deliberately reuses them. For broker checks, start Debezium and use a separate consumer group to observe output and correlate records by order ID. Wait for the intended price to be stored before submitting an approval because `market-data` and `orders` are separate streams. Read database state after processing has completed and the transaction has committed or rolled back.
 
 ### 1. Startup, prices, and execution
 
@@ -24,7 +24,7 @@ Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, or
 | --- | --- | --- | --- |
 | Startup | Run the application context test against clean PostgreSQL and Kafka containers. | Liquibase applies the migrations, Hibernate validates the schema, and the context starts. | Existing |
 | Price ordering | Publish updates for one asset with source timestamps `T2`, `T1`, then `T2` again, where `T1 < T2`. Use a different price in each event. | The price from the first `T2` remains stored. Price updates alone create zero trades and zero execution events. | Existing |
-| Market buy and sell | Store two prices for the same asset, then submit separate approved `BUY` and `SELL` market orders for 7 shares each. | Each order produces one committed trade for 7 shares at the newer stored price. Each `OrderExecutedEvent` on `orders` uses its `orderId` as the key and matches the committed trade. | Existing |
+| Market buy and sell | Store two prices for the same asset, then submit separate approved `BUY` and `SELL` market orders for 7 shares each. | Each order produces one committed trade for 7 shares at the newer stored price. Each stored `OrderExecutedEvent` for `orders` uses its `orderId` as the key and matches the committed trade. | Existing |
 | Old available price | Store a price with an old source timestamp and submit a market approval for that asset. | The trade executes at the stored price and produces an execution event. | Existing |
 | Missing price | Submit a market approval for an asset with no price. | Processing raises `PriceNotFoundException`. The approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
 | Unsupported order type | Submit a `LIMIT` approval for an asset with a stored price. | Processing fails and the approval reaches the configured dead-letter topic. There are zero trade, approved order, and processed-event rows for this approval and zero execution events. | Existing |
@@ -32,7 +32,7 @@ Use an isolated PostgreSQL database and Kafka broker. Assign fresh event IDs, or
 
 ### 2. Idempotency and transactions
 
-These scenarios are automated in `ExecutionPostgresTests`. The suite runs the approval service against PostgreSQL with the production Liquibase migrations and replaces the Kafka publisher with a mock to verify publication calls. The concurrent cases wait for PostgreSQL to report that one transaction is blocked by the other before allowing the first transaction to commit.
+These scenarios are automated in `ExecutionPostgresTests`. The suite runs the approval service against PostgreSQL with the production Liquibase migrations and replaces the event publisher with a mock to verify publication calls. The concurrent cases wait for PostgreSQL to report that one transaction is blocked by the other before allowing the first transaction to commit.
 
 | Scenario | Steps | Expected result |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ These scenarios are automated in `ExecutionPostgresTests`. The suite runs the ap
 | Reapproval | After the price changes, send an equivalent approval for the same `orderId` with a new `eventId`. | Both event IDs are registered. One trade remains with the original ID, price, and quantity. Only the original execution event is published. |
 | Conflicting approval | Send a new `eventId` for an executed order, changing the approved quantity from 7 to 8. | A supported approval with conflicting order data raises `IdempotencyConflictException`. The conflicting event ID has no successful processing record. The original trade stays intact and no second execution event is published. [Documented event ID reuse behavior](known-risks.md#reuse-of-an-event-id-for-a-different-order-approval) |
 | Concurrent approvals | Start two calls to the approval service in separate transactions for the same order. Repeat with the same event ID and with distinct event IDs. Keep the approved order data identical. | After both transactions finish, the order has one approved order row, one trade, and one execution publication. Each distinct event ID is registered once. |
-| Rollback and retry | Inject a synchronous failure after the trade is saved in the service and before any Kafka send. Once the failed transaction ends, restore the publisher and retry the same approval. | The failed attempt leaves no committed processed-event, approved order, or trade row and no execution event. The retry commits one trade and one processed-event row and publishes one execution event. |
+| Rollback and retry | Inject a synchronous failure after the trade is saved in the service and at the publisher boundary. Once the failed transaction ends, restore the publisher and retry the same approval. | The failed attempt leaves no committed processed-event, approved order, or trade row and no execution event. The retry commits one trade and one processed-event row and publishes one execution event. |
 
-Use the synchronous fault in the rollback scenario to verify the local database transaction. Cross-system publication guarantees and missing-price recovery are deferred MVP work. [MVP limitations](../README.md#documented-mvp-limitations)
+The synchronous fault checks local rollback. Verify connector recovery separately using the [transactional outbox](../../docs/transactional-outbox.md). Missing-price recovery remains deferred.
 
 ### 3. REST and cross-service integration
 
@@ -70,7 +70,7 @@ See [shared test commands](../../docs/testing.md#execution) for focused and full
 | PostgreSQL transaction scenarios | `.\mvnw.cmd "-Dtest=ExecutionPostgresTests" test` | `./mvnw -Dtest=ExecutionPostgresTests test` |
 | Trade REST API | `.\mvnw.cmd "-Dtest=TradeApiTests" test` | `./mvnw -Dtest=TradeApiTests test` |
 
-Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) В· [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
+Surefire writes reports to `target/surefire-reports`. A separate Failsafe suite would require Maven configuration. [Surefire test selection](https://maven.apache.org/surefire/maven-surefire-plugin/examples/inclusion-exclusion.html) Р’В· [Failsafe setup](https://maven.apache.org/surefire/maven-failsafe-plugin/usage.html)
 
 The startup test activates the `test` profile, which loads the public key from `src/test/resources/test_keys/public.pem`. It can run without a live Auth Service. [Local development](local-development.md)
 
@@ -81,7 +81,7 @@ The startup test activates the `test` profile, which loads the public key from `
 | `OrderExecutionServiceTest` | Full market execution for both sides, trade publication, missing prices, unsupported types, equivalent reapprovals, and conflicting approvals. |
 | `OrderExecutionEventServiceTest` | Event ID registration before execution, suppression of redelivered events, forwarding of approvals with distinct event IDs, and propagation of execution failures. |
 | `ExecutionApplicationTests.contextLoads` | The Spring application context starts with PostgreSQL and Kafka provided by Testcontainers. |
-| `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution events match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. The missing-price scenario also verifies the retry count, minimum backoff, and original record metadata in the dead-letter topic. |
+| `ExecutionKafkaTests` | Kafka price updates preserve timestamp ordering and create no trades. Approved market buys and sells execute in full at the latest stored price, including an old available price. Execution outbox rows match committed trades. Missing prices and unsupported order types reach the dead-letter topic without committing execution state or publishing an execution event. The missing-price scenario also verifies the retry count, minimum backoff, and original record metadata in the dead-letter topic. |
 | `ExecutionPostgresTests` | Committed state for redelivered and equivalent approvals, conflicting approvals, competing transactions with matching or distinct event IDs, and rollback of flushed changes followed by successful retry. |
 | `TradeApiTests` | Spring MVC requests with signed JWTs and PostgreSQL trade fixtures verify authentication, the trader role, ownership, filters, sorting, and pagination. The tests generate signing keys and run without Auth Service or Kafka. |
 

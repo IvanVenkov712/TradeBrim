@@ -2,6 +2,8 @@
 
 The Portfolio Service owns TradeBrim portfolios, USD cash balances, asset positions, and order reservations. It approves market orders against available resources and settles trades reported by Order Execution. It exposes portfolio data over HTTP, exchanges trading events over Kafka, and stores its state in PostgreSQL.
 
+Portfolio stores each decision with its reservation outcome and any cash shortfall with settlement. Debezium relays both through the [transactional outbox](../docs/transactional-outbox.md).
+
 Local development requires Java 21, PostgreSQL, Kafka, and the Auth Service public key. See the [local development guide](docs/local-development.md) for configuration and startup.
 
 ## Documentation

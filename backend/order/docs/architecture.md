@@ -30,9 +30,9 @@ Liquibase applies migrations on startup and Hibernate validates the resulting sc
 
 ### HTTP requests
 
-Creation inserts a pending order with PostgreSQL `ON CONFLICT (user_id, idempotency_key) DO NOTHING`, then loads the row by that pair. The database serializes competing inserts for the same key. The winning insert submits `OrderCreatedEvent`. A matching retry returns the existing order in its current state, and changed order fields produce HTTP `409`. Lookup and search run in read-only transactions and scope results to the JWT subject. [Order service](../src/main/java/com/tradebrim/order/service/OrderService.java)
+Creation inserts a pending order with PostgreSQL `ON CONFLICT (user_id, idempotency_key) DO NOTHING`, then loads the row by that pair. The database serializes competing inserts for the same key. The winning insert records `OrderCreatedEvent`. A matching retry returns the existing order in its current state, and changed order fields produce HTTP `409`. Lookup and search run in read-only transactions and scope results to the JWT subject. [Order service](../src/main/java/com/tradebrim/order/service/OrderService.java)
 
-The Kafka send runs asynchronously while the creation transaction is open. An immediate send exception propagates and rolls back creation. A later send failure is logged and the database write can still commit. Kafka publication and database commit are separate operations. [Lost order creation event](known-risks.md#lost-order-creation-event-after-a-kafka-send-failure)
+The winning transaction stores the order and its [transactional outbox](../../docs/transactional-outbox.md) row together. A failed insert of the event rolls back creation. Debezium can relay a committed event even if the HTTP process exits immediately after commit.
 
 ### Incoming events
 

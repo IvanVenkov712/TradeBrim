@@ -21,4 +21,9 @@ public record OrderRejectedEvent(
     public String key() {
         return orderId.toString();
     }
+
+    @Override
+    public String type() {
+        return "order-rejected";
+    }
 }

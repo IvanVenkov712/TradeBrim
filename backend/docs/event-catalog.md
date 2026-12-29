@@ -23,4 +23,6 @@ Portfolio publishes [PortfolioCashShortfallDetectedEvent](kafka-events.md#portfo
 
 ## Delivery
 
+For trading events, the producer owns the [outbox row](transactional-outbox.md) and Debezium writes the Kafka record after commit.
+
 See [Kafka contracts](kafka-events.md#orders) for keys and type headers and [delivery and recovery](kafka-events.md#delivery-and-recovery) for consumer groups, retries and dead-letter topics.

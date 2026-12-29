@@ -17,6 +17,7 @@ import com.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import com.tradebrim.portfolio.messaging.event.PriceUpdatedEvent;
 import com.tradebrim.portfolio.repository.AppliedTradeRepository;
 import com.tradebrim.portfolio.repository.MarketPriceRepository;
+import com.tradebrim.portfolio.repository.OutboxRepository;
 import com.tradebrim.portfolio.repository.PortfolioRepository;
 import com.tradebrim.portfolio.repository.PositionRepository;
 import com.tradebrim.portfolio.repository.ProcessedOrderRepository;
@@ -24,18 +25,17 @@ import com.tradebrim.portfolio.service.PricesService;
 import com.tradebrim.portfolio.support.TestcontainersConfiguration;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.ListConsumerGroupOffsetsSpec;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.JacksonMapperUtils;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -44,10 +44,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.StreamSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -56,7 +54,6 @@ import static org.awaitility.Awaitility.await;
 @Import(TestcontainersConfiguration.class)
 @MockitoBean(types = {RSAPublicKey.class, JwtDecoder.class})
 class KafkaTradingIT {
-    private static final String ORDERS = "orders";
     private static final String MARKET_DATA = "market-data";
     private static final String MARKET_DATA_GROUP = "portfolio-service-market-data";
     private static final Duration WAIT = Duration.ofSeconds(30);
@@ -65,9 +62,11 @@ class KafkaTradingIT {
     private final String asset = "ASSET-" + UUID.randomUUID();
 
     @Autowired
-    private KafkaTemplate<String, Object> kafka;
+    private OutboxRepository outbox;
     @Autowired
-    private ConsumerFactory<String, Object> consumers;
+    private ObjectMapper mapper;
+    @Autowired
+    private KafkaTemplate<String, Object> kafka;
     @Autowired
     private KafkaAdmin kafkaAdmin;
     @Autowired
@@ -84,7 +83,7 @@ class KafkaTradingIT {
     private PricesService prices;
 
     @Test
-    void publishesApprovedOrderAndPersistsCashReservation() throws Exception {
+    void storesApprovedOrderAndPersistsCashReservation() throws Exception {
         var portfolio = createPortfolio("30.00");
         var order = buyOrder(portfolio);
         seedMarketPrice();
@@ -102,7 +101,7 @@ class KafkaTradingIT {
     }
 
     @Test
-    void publishesRejectedOrderAndPersistsDecisionWithoutReservingCash() throws Exception {
+    void storesRejectedOrderAndPersistsDecisionWithoutReservingCash() throws Exception {
         var portfolio = createPortfolio("26.24");
         var order = buyOrder(portfolio);
         seedMarketPrice();
@@ -185,18 +184,17 @@ class KafkaTradingIT {
     }
 
     private <T extends OrderEvent> T readDecision(UUID orderId, Class<T> eventType) {
-        try (var consumer = consumers.createConsumer("portfolio-test-" + UUID.randomUUID(), "decisions")) {
-            consumer.subscribe(List.of(ORDERS));
-            return await().pollInSameThread().atMost(WAIT).until(() -> {
-                var records = consumer.poll(Duration.ofMillis(250));
-                return StreamSupport.stream(records.spliterator(), false)
-                    .filter(record -> orderId.toString().equals(record.key()))
-                    .map(ConsumerRecord::value)
-                    .filter(eventType::isInstance)
-                    .map(eventType::cast)
-                    .findFirst();
-            }, Optional::isPresent).orElseThrow();
-        }
+        var decisions = await().atMost(WAIT).until(() -> outbox.findAll().stream()
+            .filter(row -> orderId.toString().equals(row.getKey()))
+            .toList(), rows -> !rows.isEmpty());
+        assertThat(decisions).hasSize(1);
+        var row = decisions.getFirst();
+        var decision = mapper.treeToValue(row.getPayload(), eventType);
+        assertThat(row.getId()).isEqualTo(decision.eventId());
+        assertThat(row.getType()).isEqualTo(decision.type());
+        assertThat(row.getTopic()).isEqualTo("orders");
+        assertThat(decision.key()).isEqualTo(row.getKey());
+        return decision;
     }
 
     private void assertCash(Portfolio portfolio, String cash, String reservedCash) {

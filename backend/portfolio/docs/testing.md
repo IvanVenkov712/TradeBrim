@@ -43,7 +43,7 @@ The JPA test slice starts a disposable PostgreSQL instance through Testcontainer
 | --- | --- |
 | First BUY at $14.00 per unit with a cached price of $12.50 | Two units debit $28.00 and create a position. Settlement releases the order's $26.25 reservation and preserves the other BUY reservation. |
 | SELL at $14.00 per unit with a cached price of $12.50 | Two units credit $28.00 and reduce the position by two. Settlement releases only the executed SELL's reserved units. |
-| Valid BUY that leaves negative cash | Settlement commits with a balance of в€’$1.75 and emits an internal Spring event with a $1.75 shortfall. A subsequent BUY is rejected with `INSUFFICIENT_CASH`, and a SELL can reserve the available units. |
+| Valid BUY that leaves negative cash | Settlement commits with a balance of РІв‚¬вЂ™$1.75 and stores a $1.75 shortfall in the outbox. A subsequent BUY is rejected with `INSUFFICIENT_CASH`, and a SELL can reserve the available units. |
 | SELL execution quantity differs from the approved quantity | The service rejects the execution and preserves the balance, position, and reservations. The order stays unexecuted. |
 
 ## Concurrency, idempotency, and rollback
@@ -55,7 +55,7 @@ The JPA test slice starts a disposable PostgreSQL instance through Testcontainer
 | `TradeSettlementIT` | Redeliver `OrderExecutedEvent` with the same `eventId`, then send a new `eventId` for the same trade ID | The trade settles once. The balance, position, and reservation remain at their post-settlement values after each redelivery. |
 | `TradeSettlementIT` | Inject a failure after the BUY position write, then retry the same `OrderExecutedEvent` | PostgreSQL rolls back the cash debit, position update, reservation release, execution flag, processed-event record, and applied-trade record. The retry commits with the same `eventId` and trade ID. |
 
-These PostgreSQL tests verify database behavior, calls to the mocked decision publisher, and the internal Spring shortfall signal. Kafka delivery and atomicity between PostgreSQL and Kafka are outside their scope.
+The approval slice mocks the event publisher. Settlement checks the stored shortfall row. Both suites leave connector delivery to a separate environment.
 
 ### Run the approval and settlement scenarios
 
@@ -107,7 +107,7 @@ The agreed behavior for a repeat with the same trade ID and order ID but a diffe
 
 `OrderEventHandlerTest` checks dispatch of `OrderCreatedEvent` and `OrderExecutedEvent` to `OrderEventProcessingService`, including the default handler for other events on the shared topic. `MarketDataEventHandlerTest` checks that the price listener passes the event's asset, price, and timestamp to `PricesService`.
 
-`KafkaTradingIT` starts Kafka and PostgreSQL with Testcontainers and uses the application listeners and publisher. A separate consumer group reads the published order decisions. The test context supplies mock JWT beans, so running this suite requires Docker and the container images but no local Auth Service key.
+`KafkaTradingIT` starts Kafka and PostgreSQL with Testcontainers, uses Kafka inputs and reads outgoing decisions through `OutboxRepository`. The context supplies mock JWT beans.
 
 | Kafka input | Verified outcome |
 | --- | --- |
@@ -116,7 +116,7 @@ The agreed behavior for a repeat with the same trade ID and order ID but a diffe
 | `OrderExecutedEvent` for an approved BUY | PostgreSQL records the applied trade and execution flag, debits the actual execution cost, releases the cash reservation, and creates the position. |
 | Newer `PriceUpdatedEvent` followed by an older event for the same asset | The test waits for PostgreSQL to store the newer price, sends the older update, and waits for the market data consumer group's committed offset to pass that record before checking that the newer price is still stored. The two event timestamps differ by one nanosecond. |
 
-The approval and rejection tests check Kafka delivery and committed PostgreSQL state independently. The current publisher and database transaction provide separate guarantees, so these assertions establish the result in each system during successful processing. [Transactions and idempotency](architecture.md#transactions-and-idempotency)
+These checks cover committed state and outgoing rows. Verify Kafka output separately with the [transactional outbox](../../docs/transactional-outbox.md).
 
 ### Run the Kafka scenarios
 

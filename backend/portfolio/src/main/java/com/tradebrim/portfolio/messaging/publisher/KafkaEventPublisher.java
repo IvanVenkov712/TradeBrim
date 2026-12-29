@@ -8,7 +8,6 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-@Component
 @RequiredArgsConstructor
 @Slf4j
 public class KafkaEventPublisher implements EventPublisher {

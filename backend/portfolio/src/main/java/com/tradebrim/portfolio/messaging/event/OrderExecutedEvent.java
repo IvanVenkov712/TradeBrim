@@ -20,4 +20,9 @@ public record OrderExecutedEvent (
     public String key() {
         return trade.orderId().toString();
     }
+
+    @Override
+    public String type() {
+        return "order-executed";
+    }
 }

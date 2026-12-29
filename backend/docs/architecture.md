@@ -30,4 +30,4 @@ Follow the [trading rules](trading-rules.md) from creation through settlement. T
 
 ## Consistency
 
-See [idempotency and recovery](system-rules.md#idempotency-and-recovery) for transaction boundaries, duplicate handling and missing publications.
+The arrows show logical producers. Order, Portfolio and Execution write to their own [transactional outbox](transactional-outbox.md). Debezium reads committed changes and routes them to Kafka. See [idempotency and recovery](system-rules.md#idempotency-and-recovery) for consumer behavior.

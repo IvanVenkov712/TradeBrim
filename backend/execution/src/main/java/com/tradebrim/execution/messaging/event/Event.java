@@ -14,4 +14,6 @@ public interface Event {
 
     /** @return the Kafka record key */
     String key();
+
+    String type();
 }

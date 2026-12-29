@@ -111,7 +111,7 @@ The Execution listener reads JSON as `MarketPriceUpdatedEvent` regardless of Kaf
 
 ## portfolio-events
 
-After a BUY settles with negative cash, Portfolio publishes PortfolioCashShortfallDetectedEvent with string key `portfolioId` and `__TypeId__` set to `portfolio-cash-shortfall-detected`. The amount equals the absolute cash deficit in USD. Publication happens after commit and can fail independently. There is no subscriber in this backend.
+Portfolio stores the shortfall alert in the BUY settlement transaction. Debezium routes it after commit with string key `portfolioId` and `__TypeId__` set to `portfolio-cash-shortfall-detected`. The amount equals the absolute cash deficit in USD. No backend service subscribes to this topic.
 
 ```json
 {
@@ -127,6 +127,8 @@ After a BUY settles with negative cash, Portfolio publishes PortfolioCashShortfa
 
 ## Delivery and recovery
 
+The [transactional outbox](transactional-outbox.md) supplies `orders` and `portfolio-events`. Market Data and consumer dead-letter records follow separate publication paths.
+
 | Consumer | orders group | market-data group | Dead-letter suffix |
 | --- | --- | --- | --- |
 | [Order](../order/src/main/resources/application.yaml) | order-service | none | .order.DLT |
@@ -139,4 +141,4 @@ For retryable failures the default is three retries at two-second intervals afte
 
 Append the consuming service's suffix to the source topic, for example `market-data.execution.DLT`. Provision at least as many partitions as the source. Recovery preserves the partition and key, adds source and exception headers and can retain undecodable bytes. A failed dead-letter send fails recovery. Replay requires separate handling.
 
-Order skips previously processed IDs even if content changes. See [ID reuse](../order/docs/known-risks.md#reuse-of-an-event-id-for-a-different-event) and [creation send failures](../order/docs/known-risks.md#lost-order-creation-event-after-a-kafka-send-failure). Consumer retries cover incoming records only.
+Order skips previously processed IDs even if content changes. See [ID reuse](../order/docs/known-risks.md#reuse-of-an-event-id-for-a-different-event) and [creation delivery](../order/docs/known-risks.md#order-creation-delivery). Consumer retries cover incoming records only.

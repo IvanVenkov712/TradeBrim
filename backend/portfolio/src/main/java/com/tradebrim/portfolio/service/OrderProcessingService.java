@@ -35,7 +35,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderProcessingService {
     private final EventPublisher eventPublisher;
-    private final ApplicationEventPublisher applicationEventPublisher;
     private final PortfolioService portfolioService;
     private final PositionService positionService;
     private final PricesService pricesService;
@@ -226,7 +225,7 @@ public class OrderProcessingService {
             trade.portfolioId(), trade.asset(), trade.executionQuantity()
         );
         if (cashBalance.signum() < 0) {
-            applicationEventPublisher.publishEvent(new PortfolioCashShortfallDetectedEvent(
+            eventPublisher.publish(new PortfolioCashShortfallDetectedEvent(
                 UUID.randomUUID(), trade.portfolioId(), trade.orderId(), trade.tradeId(),
                 cashBalance, cashBalance.abs(), "USD"
             ));

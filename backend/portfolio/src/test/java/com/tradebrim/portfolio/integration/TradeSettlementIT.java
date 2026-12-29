@@ -15,8 +15,9 @@ import com.tradebrim.portfolio.messaging.event.OrderCreatedEvent;
 import com.tradebrim.portfolio.messaging.event.OrderExecutedEvent;
 import com.tradebrim.portfolio.messaging.event.OrderRejectedEvent;
 import com.tradebrim.portfolio.messaging.event.PortfolioCashShortfallDetectedEvent;
-import com.tradebrim.portfolio.messaging.publisher.EventPublisher;
+import com.tradebrim.portfolio.messaging.publisher.OutboxEventPublisher;
 import com.tradebrim.portfolio.repository.AppliedTradeRepository;
+import com.tradebrim.portfolio.repository.OutboxRepository;
 import com.tradebrim.portfolio.repository.PortfolioRepository;
 import com.tradebrim.portfolio.repository.PositionRepository;
 import com.tradebrim.portfolio.repository.ProcessedEventRepository;
@@ -32,12 +33,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.context.event.ApplicationEvents;
-import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -47,22 +46,23 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @DataJpaTest(properties = "app.order-rules.reservation-buffer=0.05")
 @Import({
-    PostgresTestcontainersConfiguration.class,
+    PostgresTestcontainersConfiguration.class, OutboxEventPublisher.class, ObjectMapper.class,
     OrderEventProcessingService.class, OrderProcessingService.class, IdempotencyService.class,
     PortfolioService.class, PositionService.class, PricesService.class
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@RecordApplicationEvents
 class TradeSettlementIT {
     private final String asset = "ASSET-" + UUID.randomUUID();
 
+    @Autowired
+    private OutboxRepository outbox;
+    @Autowired
+    private ObjectMapper mapper;
     @Autowired
     private OrderEventProcessingService orderEvents;
     @Autowired
@@ -79,8 +79,6 @@ class TradeSettlementIT {
     private PricesService prices;
     @MockitoSpyBean
     private PositionService positionService;
-    @MockitoBean
-    private EventPublisher eventPublisher;
 
     @Test
     void settlesFirstBuyAtExecutionPriceAndKeepsOtherCashReservation() {
@@ -117,7 +115,7 @@ class TradeSettlementIT {
     }
 
     @Test
-    void settlesBuyWithCashShortfallThenRejectsBuyAndAllowsSell(ApplicationEvents events) {
+    void settlesBuyWithCashShortfallThenRejectsBuyAndAllowsSell() {
         var portfolio = createPortfolio("26.25");
         storeMarketPrice();
         var buy = reserve(portfolio, OrderSide.BUY, 2);
@@ -128,8 +126,13 @@ class TradeSettlementIT {
         assertCash(portfolio, "-1.75", "0");
         assertPosition(portfolio, 2, 0);
         assertThat(processedOrders.findById(buy.id()).orElseThrow().isExecuted()).isTrue();
-        assertThat(events.stream(PortfolioCashShortfallDetectedEvent.class).toList())
-            .singleElement().satisfies(shortfall -> {
+        assertThat(outbox.findAll())
+            .filteredOn(row -> portfolio.getId().toString().equals(row.getKey()))
+            .singleElement().satisfies(row -> {
+                assertThat(row.getTopic()).isEqualTo("portfolio-events");
+                assertThat(row.getType()).isEqualTo("portfolio-cash-shortfall-detected");
+                var shortfall = mapper.treeToValue(row.getPayload(), PortfolioCashShortfallDetectedEvent.class);
+                assertThat(row.getId()).isEqualTo(shortfall.eventId());
                 assertThat(shortfall.portfolioId()).isEqualTo(portfolio.getId());
                 assertThat(shortfall.orderId()).isEqualTo(buy.id());
                 assertThat(shortfall.tradeId()).isEqualTo(trade.tradeId());
@@ -141,9 +144,9 @@ class TradeSettlementIT {
         var nextBuy = submit(portfolio, OrderSide.BUY, 1);
         assertThat(processedOrders.findById(nextBuy.id()).orElseThrow().getDecision())
             .isEqualTo(OrderDecision.REJECTED);
-        verify(eventPublisher).publish(argThat(event -> event instanceof OrderRejectedEvent rejected
-            && rejected.orderId().equals(nextBuy.id())
-            && rejected.rejectionReason() == OrderRejectionReason.INSUFFICIENT_CASH));
+        var rejected = decisionFor(nextBuy.id(), OrderRejectedEvent.class);
+        assertThat(rejected.orderId()).isEqualTo(nextBuy.id());
+        assertThat(rejected.rejectionReason()).isEqualTo(OrderRejectionReason.INSUFFICIENT_CASH);
         var sell = reserve(portfolio, OrderSide.SELL, 2);
 
         assertPendingReservation(sell, "0", 2);
@@ -185,9 +188,9 @@ class TradeSettlementIT {
             assertThat(appliedTrades.existsById(trade.tradeId())).isTrue();
             assertThat(processedOrders.findById(buy.id()).orElseThrow().isExecuted()).isTrue();
         }
-        verify(eventPublisher).publish(argThat(published -> published instanceof OrderApprovedEvent approved
-            && approved.order().equals(buy)));
-        verifyNoMoreInteractions(eventPublisher);
+        assertThat(decisionFor(buy.id(), OrderApprovedEvent.class).order()).isEqualTo(buy);
+        assertThat(outbox.findAll()).filteredOn(row -> portfolio.getId().toString().equals(row.getKey()))
+            .isEmpty();
     }
 
     @Test
@@ -219,6 +222,14 @@ class TradeSettlementIT {
         assertThat(processedOrders.findById(buy.id()).orElseThrow().isExecuted()).isTrue();
         assertThat(processedEvents.existsById(event.eventId())).isTrue();
         assertThat(appliedTrades.existsById(trade.tradeId())).isTrue();
+    }
+
+    private <T> T decisionFor(UUID orderId, Class<T> type) {
+        var rows = outbox.findAll().stream()
+            .filter(row -> orderId.toString().equals(row.getKey()))
+            .toList();
+        assertThat(rows).hasSize(1);
+        return mapper.treeToValue(rows.getFirst().getPayload(), type);
     }
 
     private Portfolio createPortfolio(String cash) {

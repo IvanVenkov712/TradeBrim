@@ -1,5 +1,7 @@
 # Local development
 
+For downstream delivery, run the [Debezium relay](../../../docs/deployment.md#trading-event-delivery) against this service database and the same Kafka cluster. A standalone service can accumulate committed outbox rows while the relay is offline.
+
 Run commands from `backend/execution`. Use JDK 21 or later and the included Maven Wrapper. For the `dev` profile, have a PostgreSQL database, a Kafka broker, and the public key for the Auth Service instance that issues your tokens. The key must be an RSA X.509 public key in PEM format, with a `BEGIN PUBLIC KEY` header.
 
 ## Database and broker

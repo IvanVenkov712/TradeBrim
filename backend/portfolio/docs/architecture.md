@@ -40,10 +40,10 @@ PostgreSQL constraints enforce unique portfolio names per user, unique positions
 - **Approval.** Register the event ID, claim the order ID, conditionally reserve cash or units, and record the decision in one database transaction. Conditional updates put the availability check and reservation in the same SQL statement, so competing orders cannot reserve the same available resources.
 - **Settlement.** Register the event ID and claim the trade ID in the transaction that validates the order, sets its executed flag, updates balances and positions, and releases its reservation. An exception rolls back those database changes together.
 - **Redelivery.** Conflict-safe inserts suppress repeated event, order, and trade IDs. A duplicate order ID under a fresh event ID produces no additional reservation or decision. A separate trade ID for an already executed order fails the conditional update of that order's executed flag.
-- **Publication.** The Kafka publisher submits decision events asynchronously during approval processing. A decision can reach Kafka before the database transaction commits, and a send failure can leave a committed decision absent from Kafka. Redelivery of an already committed order will skip publication. The transactional outbox is deferred.
+- **Publication.** Each new decision writes an approval or rejection to the [transactional outbox](../../docs/transactional-outbox.md) within the decision transaction. A negative BUY balance writes the shortfall alert within settlement. Failure to store either event rolls back its transaction.
 
 See the [trading and settlement policies](trading-policies.md) for approval rules, settlement validation, and processing failures.
 
-## Kafka publication logs
+## Publication diagnostics
 
-The Kafka publisher logs the full `OrderApprovedEvent` at `INFO` on successful sends and at `ERROR` on failed sends. The event includes the user ID, portfolio ID, asset, side, and quantity, which help trace orders during testing and debugging. Broader access to these logs can expose user-linked order details, and longer log retention can preserve those details after the source records are removed. Revisit which fields are logged if access or retention expands.
+Correlate the order UUID with `outbox.aggregateid` for decisions. Shortfalls use the portfolio UUID as key and carry the order and trade IDs in the payload. Check the Portfolio connector and task for delivery failures. Restrict access to stored payloads because they include trader and portfolio data.

@@ -50,13 +50,7 @@ Use `pom.xml` and the existing configuration as the source of truth for dependen
 
 ## Current Scope: Transactional Outbox
 
-**Transactional outbox is explicitly deferred to a later development stage.**
-
-- Do not implement an outbox table, outbox publisher, polling job, CDC integration, or alternative outbox infrastructure at this stage.
-- Retain the existing event publishing approach unless the user explicitly requests a change.
-- Database transactions and Kafka publication are not currently guaranteed to be atomic. Acknowledge this limitation when relevant; do not claim end-to-end atomicity or exactly-once processing.
-- Keep database transaction boundaries and event publishing responsibilities clear so that an outbox can be introduced later without unnecessary redesign.
-- During reviews, identify outbox-related failure windows as known limitations, not as requirements to implement outbox now. Continue addressing unrelated correctness and consistency problems.
+Preserve the [transactional outbox](../docs/transactional-outbox.md) for decisions and shortfalls. Keep event persistence inside the transaction that changes business state.
 
 ## Code and Architecture Guidelines
 
@@ -85,5 +79,5 @@ Use `pom.xml` and the existing configuration as the source of truth for dependen
 - Be direct and technically precise. Explain non-obvious trade-offs and challenge decisions when they create meaningful risks.
 - Prioritize understanding and targeted guidance over generating large amounts of code unnecessarily.
 - Inspect the relevant existing code and README before proposing changes. Distinguish current implementation from intended behavior; do not assume unfinished workflows already exist.
-- Keep changes within the requested scope. Do not implement deferred features such as short selling, partial fills, or transactional outbox without explicit approval.
+- Keep changes within the requested scope. Do not implement deferred features such as short selling or partial fills without explicit approval.
 - When asked for a review, focus on more important and immediate issues. Do not spend time on some theoretical risks unless explicitly requested.

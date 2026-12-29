@@ -163,6 +163,21 @@ Order Management owns `ORDERS`. Order Execution owns `TRADES`. The dashed line s
 
 ## 5. Development roadmap
 
+### Current milestone: durable trading events
+
+The browser-based market-order MVP runs as microservices. The [transactional outbox](backend/docs/transactional-outbox.md) milestone covers the following implementation tasks.
+
+- [x] Add Liquibase outbox tables and transactional publishers to Order, Portfolio and Execution.
+- [x] Persist creation, reservation decisions, fills and negative-cash alerts with their business changes.
+- [x] Configure logical replication, per-database publications and Debezium routing in Compose.
+- [x] Gate connector registration on database readiness and check connector and task status at startup.
+- [x] Update service integration assertions to inspect stored outgoing events.
+- [x] Verify [Compose startup and delivery after an Execution connector pause](backend/docs/transactional-outbox.md#local-verification).
+- [ ] Verify recovery after a worker crash and duplicate replay across services.
+- [ ] Define retention and safe cleanup for outbox rows. Reconciliation remains open.
+
+### Original proposed stages
+
 | Stage | Scope |
 | --- | --- |
 | 1. MVP | CSV replay, manual market orders, the order lifecycle, virtual balances and positions, and the basic UI. |

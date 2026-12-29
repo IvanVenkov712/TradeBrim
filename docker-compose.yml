@@ -1,7 +1,3 @@
-x-db-env: &db-env
-  DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
-  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-
 x-kafka-env: &kafka-env
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?Set kafka address}
 
@@ -19,13 +15,45 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USERNAME}"]
       interval: 5s
       timeout: 3s
       retries: 20
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
       
+  postgres-init:
+    image: postgres:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
+      PGHOST: postgres
+      PGDATABASE: postgres
+      PGUSER: ${DB_USERNAME:?Set DB_USERNAME}
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      AUTH_DB_USERNAME: ${AUTH_DB_USERNAME:?Set AUTH_DB_USERNAME}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
+      ORDER_DB_USERNAME: ${ORDER_DB_USERNAME:?Set ORDER_DB_USERNAME}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}
+      PORTFOLIO_DB_USERNAME: ${PORTFOLIO_DB_USERNAME:?Set PORTFOLIO_DB_USERNAME}
+      PORTFOLIO_DB_PASSWORD: ${PORTFOLIO_DB_PASSWORD:?Set PORTFOLIO_DB_PASSWORD}
+      EXECUTION_DB_USERNAME: ${EXECUTION_DB_USERNAME:?Set EXECUTION_DB_USERNAME}
+      EXECUTION_DB_PASSWORD: ${EXECUTION_DB_PASSWORD:?Set EXECUTION_DB_PASSWORD}
+    volumes:
+      - ./docker/postgres/init.sql:/init.sql:ro
+      - ./docker/postgres/permissions.sql:/permissions.sql:ro
+      - ./docker/postgres/debezium.sql:/debezium.sql:ro
+    command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
+
   kafka:
     image: apache/kafka:4.4.0
     ports:
@@ -58,10 +86,62 @@ services:
       timeout: 10s
       retries: 12
 
+  debezium:
+    image: quay.io/debezium/connect:3.8
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: tradebrim-connect
+
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+
+    depends_on: &dependencies
+      postgres-init:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+
+  outbox-ready:
+    image: postgres:latest
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: debezium
+      PGPASSWORD: ${DEBEZIUM_DB_PASSWORD:?Set DEBEZIUM_DB_PASSWORD}
+      PGCONNECT_TIMEOUT: 5
+    volumes:
+      - ./debezium/wait-outbox.sh:/wait-outbox.sh:ro
+    entrypoint: ["/bin/sh", "/wait-outbox.sh"]
+
+  debezium-init:
+    build: ./debezium
+    depends_on:
+      debezium:
+        condition: service_started
+      outbox-ready:
+        condition: service_completed_successfully
+    volumes:
+      - ./debezium:/config:ro
+    entrypoint: ["/bin/sh", "/config/init.sh"]
+    restart: "no"
+
   auth-service:
     build: ./backend/auth
     environment:
-      <<: *db-env
+      DB_USERNAME: ${AUTH_DB_USERNAME:?Set AUTH_DB_USERNAME}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_auth
       JWT_PRIVATE_KEY_PATH: /keys/private.pem
       JWT_PUBLIC_KEY_PATH: /keys/public.pem
@@ -69,27 +149,27 @@ services:
       - *public-key
       - ./backend/auth/keys/private.pem:/keys/private.pem:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
 
   order-service:
     build: ./backend/order
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${ORDER_DB_USERNAME:?Set ORDER_DB_USERNAME}
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_order
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
       - *public-key
-    depends_on: &dependencies
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    depends_on: *dependencies
 
   portfolio-service:
     build: ./backend/portfolio
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${PORTFOLIO_DB_USERNAME:?Set PORTFOLIO_DB_USERNAME}
+      DB_PASSWORD: ${PORTFOLIO_DB_PASSWORD:?Set PORTFOLIO_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_portfolio
       PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
@@ -99,7 +179,9 @@ services:
   execution-service:
     build: ./backend/execution
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${EXECUTION_DB_USERNAME:?Set EXECUTION_DB_USERNAME}
+      DB_PASSWORD: ${EXECUTION_DB_PASSWORD:?Set EXECUTION_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_execution
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:

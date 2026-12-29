@@ -18,7 +18,7 @@ PowerShell:
 Copy-Item .env.example .env
 ~~~
 
-Set DB_USERNAME to a dedicated PostgreSQL username and DB_PASSWORD to a strong secret. Set the following values for container networking.
+Set `DB_USERNAME` and `DB_PASSWORD` for PostgreSQL administration. Set separate `*_DB_USERNAME` and `*_DB_PASSWORD` pairs for `AUTH`, `ORDER`, `PORTFOLIO` and `EXECUTION`. Supply `DEBEZIUM_DB_PASSWORD` for the dedicated replication login. Set the following values for container networking.
 
 ~~~dotenv
 DB_HOST=postgres
@@ -54,9 +54,24 @@ docker compose up -d --build --wait --wait-timeout 240
 docker compose ps -a
 ~~~
 
-PostgreSQL runs [init.sql](../docker/postgres/init.sql) on first initialization of an empty data directory. Auth waits for PostgreSQL. Order, portfolio and execution wait for both PostgreSQL and Kafka. Market data waits for Kafka and uses prices.csv packaged in its image. The gateway starts after its five upstream containers have started. PostgreSQL, Kafka, and the frontend have Compose health checks. Use the checks below to verify the API services and quote feed.
+The `postgres-init` job runs [init.sql](../docker/postgres/init.sql) after PostgreSQL becomes healthy. Auth waits for initialization. Order, Portfolio and Execution wait for initialization and Kafka, then apply their Liquibase migrations. Market data waits for Kafka and uses prices.csv packaged in its image. The gateway starts after its five upstream containers have started. PostgreSQL, Kafka, and the frontend have Compose health checks. Use the checks below to verify the API services and quote feed.
 
 ## Verify the deployment
+
+## Trading event delivery
+
+Compose enables logical WAL. [Database provisioning](../docker/postgres/debezium.sql) configures publications and grants for existing tables and installs a trigger for tables created later by Liquibase. [outbox-ready](../debezium/wait-outbox.sh) waits up to 120 seconds across all three databases for publication membership and SELECT access. [debezium-init](../debezium/init.sh) registers the three configurations and checks each connector and its single task for `RUNNING`. It prints failure traces and attempts one restart per failed connector including failed tasks. Both jobs should exit with code 0.
+
+~~~sh
+docker compose logs outbox-ready debezium-init
+for service in order portfolio execution; do
+    curl -fsS "http://localhost:8083/connectors/$service/status"
+done
+~~~
+
+If migrations exceed the wait window, inspect the application and initialization logs, correct the cause and rerun `docker compose up -d outbox-ready debezium-init`. For a pending order, follow the [outbox recovery steps](../backend/docs/transactional-outbox.md#stalled-orders-and-recovery). Include Connect offsets and logical replication state in recovery planning. Recreating connectors with missing offsets can replay retained events.
+
+## Verify the stack
 
 Expect healthy infrastructure and running application containers. Check the four database names and Kafka connectivity.
 

@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * Reports that Portfolio accepted the order and reserved the required cash or units.
- * Kafka publication is asynchronous and may occur before the reservation transaction commits.
+ * Debezium publishes the outbox entry after the reservation transaction commits.
  *
  * @param eventId the event ID
  * @param order the approved order
@@ -22,4 +22,10 @@ public record OrderApprovedEvent(
     public String key() {
         return order.id().toString();
     }
+
+    @Override
+    public String type() {
+        return "order-approved";
+    }
+
 }
