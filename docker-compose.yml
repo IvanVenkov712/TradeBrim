@@ -50,6 +50,8 @@ services:
       EXECUTION_DB_PASSWORD: ${EXECUTION_DB_PASSWORD:?Set EXECUTION_DB_PASSWORD}
     volumes:
       - ./docker/postgres/init.sql:/init.sql:ro
+      - ./docker/postgres/permissions.sql:/permissions.sql:ro
+      - ./docker/postgres/debezium.sql:/debezium.sql:ro
     command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
 
   kafka:
