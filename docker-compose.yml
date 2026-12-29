@@ -1,7 +1,3 @@
-x-db-env: &db-env
-  DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
-  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-
 x-kafka-env: &kafka-env
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?Set kafka address}
 
@@ -19,7 +15,6 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USERNAME}"]
       interval: 5s
@@ -34,6 +29,28 @@ services:
       - -c
       - max_wal_senders=10
       
+  postgres-init:
+    image: postgres:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: postgres
+      PGUSER: ${DB_USERNAME:?Set DB_USERNAME}
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      AUTH_DB_USERNAME: ${AUTH_DB_USERNAME:?Set AUTH_DB_USERNAME}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
+      ORDER_DB_USERNAME: ${ORDER_DB_USERNAME:?Set ORDER_DB_USERNAME}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}
+      PORTFOLIO_DB_USERNAME: ${PORTFOLIO_DB_USERNAME:?Set PORTFOLIO_DB_USERNAME}
+      PORTFOLIO_DB_PASSWORD: ${PORTFOLIO_DB_PASSWORD:?Set PORTFOLIO_DB_PASSWORD}
+      EXECUTION_DB_USERNAME: ${EXECUTION_DB_USERNAME:?Set EXECUTION_DB_USERNAME}
+      EXECUTION_DB_PASSWORD: ${EXECUTION_DB_PASSWORD:?Set EXECUTION_DB_PASSWORD}
+    volumes:
+      - ./docker/postgres/init.sql:/init.sql:ro
+    command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
+
   kafka:
     image: apache/kafka:4.4.0
     ports:
@@ -88,7 +105,8 @@ services:
   auth-service:
     build: ./backend/auth
     environment:
-      <<: *db-env
+      DB_USERNAME: ${AUTH_DB_USERNAME:?Set AUTH_DB_USERNAME}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_auth
       JWT_PRIVATE_KEY_PATH: /keys/private.pem
       JWT_PUBLIC_KEY_PATH: /keys/public.pem
@@ -96,27 +114,31 @@ services:
       - *public-key
       - ./backend/auth/keys/private.pem:/keys/private.pem:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
 
   order-service:
     build: ./backend/order
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${ORDER_DB_USERNAME:?Set ORDER_DB_USERNAME}
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_order
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
       - *public-key
     depends_on: &dependencies
-      postgres:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       kafka:
         condition: service_healthy
 
   portfolio-service:
     build: ./backend/portfolio
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${PORTFOLIO_DB_USERNAME:?Set PORTFOLIO_DB_USERNAME}
+      DB_PASSWORD: ${PORTFOLIO_DB_PASSWORD:?Set PORTFOLIO_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_portfolio
       PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
@@ -126,7 +148,9 @@ services:
   execution-service:
     build: ./backend/execution
     environment:
-      <<: [*db-env, *kafka-env]
+      <<: *kafka-env
+      DB_USERNAME: ${EXECUTION_DB_USERNAME:?Set EXECUTION_DB_USERNAME}
+      DB_PASSWORD: ${EXECUTION_DB_PASSWORD:?Set EXECUTION_DB_PASSWORD}
       DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/tradebrim_execution
       JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
     volumes:
