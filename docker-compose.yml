@@ -25,6 +25,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
       
   kafka:
     image: apache/kafka:4.4.0
@@ -57,6 +65,25 @@ services:
       interval: 10s
       timeout: 10s
       retries: 12
+
+  debezium:
+    image: quay.io/debezium/connect:3.8
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: tradebrim-connect
+
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+
+    depends_on:
+      - kafka
 
   auth-service:
     build: ./backend/auth
