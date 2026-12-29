@@ -109,6 +109,15 @@ services:
       kafka:
         condition: service_healthy
 
+  debezium-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - debezium
+    volumes:
+      - ./debezium:/config:ro
+    entrypoint: ["/bin/sh", "/config/init.sh"]
+    restart: "no"
+
   auth-service:
     build: ./backend/auth
     environment:
