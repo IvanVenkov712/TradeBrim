@@ -1,35 +1,33 @@
 package com.tradebrim.portfolio.messaging.publisher;
 
-import com.tradebrim.portfolio.exception.EventPublishException;
+import com.tradebrim.portfolio.domain.Outbox;
 import com.tradebrim.portfolio.messaging.event.Event;
 import com.tradebrim.portfolio.repository.OutboxRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
+@Service
 @RequiredArgsConstructor
 public class OutboxEventPublisher implements EventPublisher {
 
-    private final OutboxRepository outboxRepository;
+    private final OutboxRepository repository;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(Event event) {
-        try {
-            int rows = outboxRepository.saveFromEvent(
-                event.eventId(),
-                event.topic(),
-                event.key(),
-                event.type(),
-                event
-            );
-            if (rows == 0) {
-                throw new EventPublishException("There were no affected rows");
-            }
-        } catch (Exception e) {
-            throw new EventPublishException("Event was not published", e);
-        }
 
+        Outbox outboxEvent = new Outbox(
+            event.eventId(),
+            event.topic(),
+            event.key(),
+            event.type(),
+            objectMapper.valueToTree(event)
+        );
 
+        repository.save(outboxEvent);
     }
 }

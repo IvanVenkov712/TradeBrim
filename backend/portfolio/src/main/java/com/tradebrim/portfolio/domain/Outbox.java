@@ -1,52 +1,68 @@
 package com.tradebrim.portfolio.domain;
 
-import com.tradebrim.portfolio.messaging.event.Event;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "outbox")
-@NoArgsConstructor
-public class Outbox {
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Outbox implements Persistable<UUID> {
+
     @Id
-    UUID id;
+    private UUID id;
 
-    @Column(nullable = false, name = "aggregatetype")
-    String aggregateType;
+    @Column(name = "aggregatetype", nullable = false)
+    private String topic;
 
-    @Column(nullable = false, name = "aggregateid")
-    String aggregateId;
+    @Column(name = "aggregateid", nullable = false)
+    private String key;
 
     @Column(nullable = false)
-    String type;
+    private String type;
 
-    @Column(nullable = false,
-        columnDefinition = "JSONB"
-    )
-    Object payload;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private JsonNode payload;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false, name = "created_at")
+    @Column(nullable = false)
     private Instant createdAt;
+
+    @Transient
+    private boolean isNew = true;
 
     public Outbox(
         UUID id,
-        String aggregateType,
-        String aggregateId,
+        String topic,
+        String key,
         String type,
-        Object payload
+        JsonNode payload
     ) {
         this.id = id;
-        this.aggregateType = aggregateType;
-        this.aggregateId = aggregateId;
+        this.topic = topic;
+        this.key = key;
         this.type = type;
         this.payload = payload;
+        this.createdAt = Instant.now();
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostPersist
+    @PostLoad
+    private void markNotNew() {
+        isNew = false;
     }
 }
