@@ -23,6 +23,6 @@ public record OrderExecutedEvent (
 
     @Override
     public String type() {
-        return "OrderExecuted";
+        return "order-executed";
     }
 }

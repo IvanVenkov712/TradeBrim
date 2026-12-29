@@ -36,6 +36,6 @@ public record PortfolioCashShortfallDetectedEvent(
 
     @Override
     public String type() {
-        return "PortfolioCashShortfallDetected";
+        return "portfolio-cash-shortfall-detected";
     }
 }

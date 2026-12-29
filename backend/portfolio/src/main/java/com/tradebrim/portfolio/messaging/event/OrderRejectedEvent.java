@@ -24,6 +24,6 @@ public record OrderRejectedEvent(
 
     @Override
     public String type() {
-        return "OrderRejected";
+        return "order-rejected";
     }
 }

@@ -25,7 +25,7 @@ public record OrderApprovedEvent(
 
     @Override
     public String type() {
-        return "OrderApproved";
+        return "order-approved";
     }
 
 }
