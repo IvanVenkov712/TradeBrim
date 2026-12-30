@@ -36,6 +36,15 @@ public class SecurityConfig {
                 ).permitAll()
                 .anyExchange().authenticated()
             )
+            .authorizeExchange(auth -> auth
+                .pathMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/login",
+                    "/api/auth/register"
+                ).permitAll()
+                .pathMatchers(HttpMethod.GET, "/ws").permitAll()
+                .anyExchange().authenticated()
+            )
             .oauth2ResourceServer(oauth2 ->
                 oauth2.jwt(Customizer.withDefaults())
             )

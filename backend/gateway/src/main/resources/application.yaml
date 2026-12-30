@@ -44,3 +44,8 @@ spring:
               uri: ${EXECUTION_SERVICE_URL}
               predicates:
                 - Path=/api/trades/**
+
+            - id: realtime-service
+              uri: ${REALTIME_SERVICE_URL}
+              predicates:
+                - Path=/ws
