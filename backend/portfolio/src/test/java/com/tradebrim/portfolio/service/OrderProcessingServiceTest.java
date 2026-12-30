@@ -218,6 +218,7 @@ class OrderProcessingServiceTest {
         var signal = ArgumentCaptor.forClass(PortfolioCashShortfallDetectedEvent.class);
         verify(eventPublisher).publish(signal.capture());
         assertThat(signal.getValue().tradeId()).isEqualTo(trade.tradeId());
+        assertThat(signal.getValue().userId()).isEqualTo(trade.userId());
         assertThat(signal.getValue().cashBalance()).isEqualByComparingTo("-1.75");
         assertThat(signal.getValue().shortfallAmount()).isEqualByComparingTo("1.75");
     }
@@ -357,6 +358,7 @@ class OrderProcessingServiceTest {
         assertThat(processed.getReservedQuantity()).isZero();
         assertThat(publishedDecision()).isInstanceOfSatisfying(OrderRejectedEvent.class, rejected -> {
             assertThat(rejected.orderId()).isEqualTo(order.id());
+            assertThat(rejected.userId()).isEqualTo(order.userId());
             assertThat(rejected.rejectionReason()).isEqualTo(reason);
         });
     }

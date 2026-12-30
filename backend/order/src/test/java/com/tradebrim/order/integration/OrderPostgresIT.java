@@ -253,7 +253,7 @@ class OrderPostgresIT {
     void concurrentApprovalAndRejectionCommitOnlyOneDecision() throws Exception {
         var order = createOrder();
         var approval = new OrderApprovedEvent(UUID.randomUUID(), OrderDto.of(order));
-        var rejection = new OrderRejectedEvent(UUID.randomUUID(), order.getId(), INSUFFICIENT_CASH);
+        var rejection = new OrderRejectedEvent(UUID.randomUUID(), order.getId(), order.getUserId(), INSUFFICIENT_CASH);
         var start = new CyclicBarrier(2);
         try (var workers = Executors.newFixedThreadPool(2)) {
             var approved = workers.submit(() -> {

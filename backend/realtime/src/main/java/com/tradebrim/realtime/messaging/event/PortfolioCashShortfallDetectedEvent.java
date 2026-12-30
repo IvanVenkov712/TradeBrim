@@ -8,6 +8,7 @@ import java.util.UUID;
  *
  * @param eventId the event ID
  * @param portfolioId the portfolio with negative cash, used as the Kafka key
+ * @param userId the user who placed the order
  * @param orderId the settled order's ID
  * @param tradeId the applied trade's ID
  * @param cashBalance the resulting negative cash balance
@@ -17,6 +18,7 @@ import java.util.UUID;
 public record PortfolioCashShortfallDetectedEvent(
     UUID eventId,
     UUID portfolioId,
+    UUID userId,
     UUID orderId,
     UUID tradeId,
     BigDecimal cashBalance,

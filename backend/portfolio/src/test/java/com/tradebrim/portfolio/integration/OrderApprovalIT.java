@@ -262,6 +262,7 @@ class OrderApprovalIT {
                 assertThat(captor.getAllValues()).filteredOn(OrderRejectedEvent.class::isInstance)
                     .singleElement().isInstanceOfSatisfying(OrderRejectedEvent.class, rejected -> {
                         assertThat(rejected.orderId()).isEqualTo(loser.id());
+                        assertThat(rejected.userId()).isEqualTo(loser.userId());
                         assertThat(rejected.rejectionReason()).isEqualTo(reason);
                     });
             });
@@ -316,6 +317,7 @@ class OrderApprovalIT {
         var event = publishedEvent();
         assertThat(event).isInstanceOfSatisfying(OrderRejectedEvent.class, rejected -> {
             assertThat(rejected.orderId()).isEqualTo(order.id());
+            assertThat(rejected.userId()).isEqualTo(order.userId());
             assertThat(rejected.rejectionReason()).isEqualTo(reason);
         });
         assertProcessedOrder(order, OrderDecision.REJECTED, "0", 0);

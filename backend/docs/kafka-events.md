@@ -63,12 +63,15 @@ Portfolio reports approval using the same order fields. Portfolio can send back 
 
 ### OrderRejectedEvent
 
-Portfolio reports a rejection as an alternative to approval. Supply one of the [supported rejection reasons](../order/docs/trading-policies.md#order-lifecycle).
+Order Service validates `userId` before deduplication. Replaying older rejections without this field fails validation.
+
+The required `userId` identifies the user who placed the order, including when portfolio ownership validation fails. Portfolio reports a rejection as an alternative to approval. Supply one of the [supported rejection reasons](../order/docs/trading-policies.md#order-lifecycle).
 
 ```json
 {
   "eventId": "33333333-3333-4333-8333-333333333333",
   "orderId": "b146d338-0276-4442-93a7-b94ca638cae8",
+  "userId": "5fa8459f-796f-47d3-b53a-2d60a919a299",
   "rejectionReason": "INSUFFICIENT_CASH"
 }
 ```
@@ -117,6 +120,7 @@ Portfolio stores the shortfall alert in the BUY settlement transaction. Debezium
 {
   "eventId": "55555555-5555-4555-8555-555555555555",
   "portfolioId": "1ceff0fb-fce0-4b46-9df5-86363cf67fea",
+  "userId": "5fa8459f-796f-47d3-b53a-2d60a919a299",
   "orderId": "b146d338-0276-4442-93a7-b94ca638cae8",
   "tradeId": "7ef7a2c6-2232-49cf-9589-6d3eaca02677",
   "cashBalance": -1.25,

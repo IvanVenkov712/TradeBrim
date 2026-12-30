@@ -61,7 +61,7 @@ public class OrderProcessingService {
         order.setDecision(OrderDecision.REJECTED);
         eventPublisher.publish(
             new OrderRejectedEvent(
-                UUID.randomUUID(), order.getId(), reason
+                UUID.randomUUID(), order.getId(), order.getUserId(), reason
             )
         );
     }
@@ -226,7 +226,7 @@ public class OrderProcessingService {
         );
         if (cashBalance.signum() < 0) {
             eventPublisher.publish(new PortfolioCashShortfallDetectedEvent(
-                UUID.randomUUID(), trade.portfolioId(), trade.orderId(), trade.tradeId(),
+                UUID.randomUUID(), trade.portfolioId(), trade.userId(), trade.orderId(), trade.tradeId(),
                 cashBalance, cashBalance.abs(), "USD"
             ));
         }

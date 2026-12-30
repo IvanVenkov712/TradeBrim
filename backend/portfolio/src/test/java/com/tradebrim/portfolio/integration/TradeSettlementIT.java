@@ -136,6 +136,7 @@ class TradeSettlementIT {
                 assertThat(shortfall.portfolioId()).isEqualTo(portfolio.getId());
                 assertThat(shortfall.orderId()).isEqualTo(buy.id());
                 assertThat(shortfall.tradeId()).isEqualTo(trade.tradeId());
+                assertThat(shortfall.userId()).isEqualTo(trade.userId());
                 assertThat(shortfall.cashBalance()).isEqualByComparingTo("-1.75");
                 assertThat(shortfall.shortfallAmount()).isEqualByComparingTo("1.75");
                 assertThat(shortfall.currency()).isEqualTo("USD");
@@ -146,6 +147,7 @@ class TradeSettlementIT {
             .isEqualTo(OrderDecision.REJECTED);
         var rejected = decisionFor(nextBuy.id(), OrderRejectedEvent.class);
         assertThat(rejected.orderId()).isEqualTo(nextBuy.id());
+        assertThat(rejected.userId()).isEqualTo(nextBuy.userId());
         assertThat(rejected.rejectionReason()).isEqualTo(OrderRejectionReason.INSUFFICIENT_CASH);
         var sell = reserve(portfolio, OrderSide.SELL, 2);
 

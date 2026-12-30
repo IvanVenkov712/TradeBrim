@@ -56,7 +56,7 @@ class OrderEventServiceTest {
 
     @Test
     void delegatesRejectionOnlyWhenEventIsRegistered() {
-        var event = new OrderRejectedEvent(UUID.randomUUID(), UUID.randomUUID(), INSUFFICIENT_CASH);
+        var event = new OrderRejectedEvent(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), INSUFFICIENT_CASH);
         when(idempotency.registerEvent(event)).thenReturn(true, false);
 
         service.processOrderRejectedEvent(event);

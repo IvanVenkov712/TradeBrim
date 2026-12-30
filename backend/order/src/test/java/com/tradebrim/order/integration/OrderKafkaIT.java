@@ -119,7 +119,7 @@ class OrderKafkaIT {
     @Test
     void processesRejectionFromKafka() throws Exception {
         var order = createPendingOrder();
-        var rejection = new OrderRejectedEvent(UUID.randomUUID(), order.getId(), INSUFFICIENT_CASH);
+        var rejection = new OrderRejectedEvent(UUID.randomUUID(), order.getId(), order.getUserId(), INSUFFICIENT_CASH);
 
         send(rejection);
 

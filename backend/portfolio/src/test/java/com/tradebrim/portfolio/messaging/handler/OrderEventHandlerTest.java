@@ -41,7 +41,7 @@ class OrderEventHandlerTest {
 
         dispatcher.invoke(new GenericMessage<>(new OrderApprovedEvent(UUID.randomUUID(), null)));
         dispatcher.invoke(new GenericMessage<>(new OrderRejectedEvent(
-            UUID.randomUUID(), UUID.randomUUID(), OrderRejectionReason.INSUFFICIENT_CASH
+            UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), OrderRejectionReason.INSUFFICIENT_CASH
         )));
         dispatcher.invoke(new GenericMessage<>("unmatched payload"));
 

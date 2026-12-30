@@ -24,7 +24,7 @@ class IdempotencyServiceTest {
     @CsvSource({"1, true", "0, false"})
     void reportsWhetherEventIdWasInserted(int insertedRows, boolean registered) {
         var service = new IdempotencyService(processedEvents);
-        var event = new OrderRejectedEvent(UUID.randomUUID(), UUID.randomUUID(), INSUFFICIENT_CASH);
+        var event = new OrderRejectedEvent(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), INSUFFICIENT_CASH);
         when(processedEvents.insertIfNotExists(event.eventId())).thenReturn(insertedRows);
 
         assertThat(service.registerEvent(event)).isEqualTo(registered);

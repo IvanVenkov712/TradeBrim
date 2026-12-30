@@ -110,6 +110,7 @@ class KafkaTradingIT {
 
         var rejected = readDecision(order.id(), OrderRejectedEvent.class);
         assertThat(rejected.orderId()).isEqualTo(order.id());
+        assertThat(rejected.userId()).isEqualTo(order.userId());
         assertThat(rejected.rejectionReason()).isEqualTo(OrderRejectionReason.INSUFFICIENT_CASH);
         await().atMost(WAIT).untilAsserted(() -> {
             var storedOrder = processedOrders.findById(order.id()).orElseThrow(AssertionError::new);

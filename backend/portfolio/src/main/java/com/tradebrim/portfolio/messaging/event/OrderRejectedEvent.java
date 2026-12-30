@@ -10,11 +10,13 @@ import java.util.UUID;
  *
  * @param eventId the event ID
  * @param orderId the rejected order's ID
+ * @param userId the user who placed the order
  * @param rejectionReason the reason the order could not be approved
  */
 public record OrderRejectedEvent(
    @NotNull UUID eventId,
    @NotNull UUID orderId,
+   UUID userId,
    @NotNull OrderRejectionReason rejectionReason
 ) implements OrderEvent {
     @Override
