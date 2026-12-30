@@ -34,14 +34,6 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/api/auth/register"
                 ).permitAll()
-                .anyExchange().authenticated()
-            )
-            .authorizeExchange(auth -> auth
-                .pathMatchers(
-                    HttpMethod.POST,
-                    "/api/auth/login",
-                    "/api/auth/register"
-                ).permitAll()
                 .pathMatchers(HttpMethod.GET, "/ws").permitAll()
                 .anyExchange().authenticated()
             )
