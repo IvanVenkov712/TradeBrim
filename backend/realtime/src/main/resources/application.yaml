@@ -1,3 +1,32 @@
 spring:
   application:
     name: realtime
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  kafka:
+    consumer:
+      group-id: realtime-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.value.delegate.class]": com.tradebrim.realtime.messaging.KafkaValueDeserializer
+        "[spring.json.trusted.packages]": com.tradebrim.realtime.messaging.event
+        "[spring.json.type.mapping]": >-
+          order-created:com.tradebrim.realtime.messaging.event.OrderCreatedEvent,
+          order-approved:com.tradebrim.realtime.messaging.event.OrderApprovedEvent,
+          order-rejected:com.tradebrim.realtime.messaging.event.OrderRejectedEvent,
+          order-executed:com.tradebrim.realtime.messaging.event.OrderExecutedEvent,
+          portfolio-cash-shortfall-detected:com.tradebrim.realtime.messaging.event.PortfolioCashShortfallDetectedEvent
+
+app:
+  jwt:
+    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+    issuer: tradebrim-auth-service
+    audience: tradebrim-api
+  kafka:
+    error-handling:
+      backoff:
+        interval-ms: 2000
+        max-attempts: 3

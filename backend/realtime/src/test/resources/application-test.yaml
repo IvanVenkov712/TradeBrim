@@ -1,0 +1,3 @@
+app:
+  jwt:
+    public-key-path: classpath:test_keys/public.pem
