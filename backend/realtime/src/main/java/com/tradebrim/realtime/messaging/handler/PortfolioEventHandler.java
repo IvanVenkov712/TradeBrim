@@ -28,7 +28,7 @@ public class PortfolioEventHandler {
         PortfolioCashShortfallDetectedEvent event
     ) {
         messaging.convertAndSendToUser(
-            event.userId().toString(), "/queue/orders", event
+            event.userId().toString(), "/queue/portfolio", event
         );
     }
 
