@@ -195,6 +195,17 @@ services:
       kafka:
         condition: service_healthy
 
+  realtime-service:
+    build: ./backend/realtime
+    environment:
+      <<: *kafka-env
+      JWT_PUBLIC_KEY_PATH: file:/keys/public.pem
+    volumes:
+      - *public-key
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   frontend:
     build: ./frontend
     ports:
