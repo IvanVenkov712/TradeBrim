@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @KafkaListener(
     topics = "orders",
-    groupId = "portfolio-service"
+    groupId = "realtime-service"
 )
 public class OrderEventHandler {
     private final SimpMessagingTemplate messaging;
@@ -66,7 +66,7 @@ public class OrderEventHandler {
         OrderRejectedEvent event
     ) {
         messaging.convertAndSendToUser(
-            event.order().userId().toString(), "/queue/orders", event
+            event.userId().toString(), "/queue/orders", event
         );
     }
 
