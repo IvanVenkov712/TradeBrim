@@ -1,5 +1,7 @@
 package com.tradebrim.realtime.messaging.event;
 
+import jakarta.validation.constraints.NotNull;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -18,7 +20,7 @@ import java.util.UUID;
 public record PortfolioCashShortfallDetectedEvent(
     UUID eventId,
     UUID portfolioId,
-    UUID userId,
+    @NotNull UUID userId,
     UUID orderId,
     UUID tradeId,
     BigDecimal cashBalance,

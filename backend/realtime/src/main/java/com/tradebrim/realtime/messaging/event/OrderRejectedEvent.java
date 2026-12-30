@@ -16,7 +16,7 @@ import java.util.UUID;
 public record OrderRejectedEvent(
     @NotNull UUID eventId,
     @NotNull UUID orderId,
-    UUID userId,
+    @NotNull UUID userId,
     @NotNull OrderRejectionReason rejectionReason
 ) {
 }
