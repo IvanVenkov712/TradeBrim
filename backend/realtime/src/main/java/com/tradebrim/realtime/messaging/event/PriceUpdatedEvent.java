@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter;
  * @param price the reported price per unit
  * @param timestamp the source timestamp used to order updates for the asset
  */
-public record MarketPriceUpdatedEvent(
+public record PriceUpdatedEvent(
     @NotBlank String asset,
     @NotNull @PositiveOrZero BigDecimal price,
     @NotNull Instant timestamp
@@ -27,12 +27,12 @@ public record MarketPriceUpdatedEvent(
         DateTimeFormatter.ISO_DATE_TIME.withZone(ZoneOffset.UTC);
 
     @JsonCreator
-    public static MarketPriceUpdatedEvent fromJson(
+    public static PriceUpdatedEvent fromJson(
         @JsonProperty("asset") String asset,
         @JsonProperty("price") BigDecimal price,
         @JsonProperty("timestamp") String timestamp
     ) {
-        return new MarketPriceUpdatedEvent(
+        return new PriceUpdatedEvent(
             asset, price, timestamp == null ? null : TIMESTAMP_FORMAT.parse(timestamp, Instant::from)
         );
     }
