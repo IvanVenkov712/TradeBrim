@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class MarketDataHandler {
+public class MarketDataEventHandler {
 
     private final SimpMessagingTemplate messaging;
 
@@ -27,8 +27,6 @@ public class MarketDataHandler {
         @Valid
         PriceUpdatedEvent event
     ) {
-        messaging.convertAndSend(
-            "/topic/prices/" + event.asset(), event
-        );
+        messaging.convertAndSend("/topic/prices/" + event.asset(), event);
     }
 }
