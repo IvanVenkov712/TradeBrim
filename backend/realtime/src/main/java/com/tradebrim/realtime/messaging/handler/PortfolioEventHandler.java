@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @KafkaListener(
-    topics = "orders",
-    groupId = "portfolio-service"
+    topics = "portfolio-events",
+    groupId = "realtime-service"
 )
 public class PortfolioEventHandler {
     private final SimpMessagingTemplate messaging;
