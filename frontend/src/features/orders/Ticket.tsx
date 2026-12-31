@@ -1,3 +1,5 @@
+import Big from 'big.js'
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../auth/session'
@@ -12,7 +14,10 @@ function restore(storage: string): Intent | null {
   }
 }
 
-export function Ticket({ asset }: { asset: string }) {
+export function Ticket({ asset, price }: { asset: string; price?: string }) {
+  const [shares, setShares] = useState('')
+  const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
+  const estimate = price && /^[1-9][0-9]*$/.test(shares) ? new Big(price).times(shares).toFixed(2) : null
   const storage = 'tradebrim.pending.' + useSession().username
   const [intent, setIntent] = useState(() => restore(storage))
   const [uncertain, setUncertain] = useState(!!intent)
@@ -32,7 +37,7 @@ export function Ticket({ asset }: { asset: string }) {
     setError('')
     setIntent({
       portfolioId: String(fields.get('portfolio')), asset, quantity,
-      side: fields.get('side') === 'BUY' ? 'BUY' : 'SELL', key: crypto.randomUUID(),
+      side, key: crypto.randomUUID(),
     })
   }
 
@@ -72,6 +77,11 @@ export function Ticket({ asset }: { asset: string }) {
   return (
     <Panel title={intent ? 'Review market order' : 'Market order'}>
       <form className="ticket" hidden={!!intent} onSubmit={review}>
+        <div className="sides" role="group" aria-label="Order side">
+          <button type="button" aria-pressed={side === 'BUY'} onClick={() => setSide('BUY')}><ArrowUpRight size={16}/> Buy</button>
+          <button type="button" aria-pressed={side === 'SELL'} onClick={() => setSide('SELL')}><ArrowDownRight size={16}/> Sell</button>
+        </div>
+        <div className="row">Asset <strong>{asset || '—'}</strong></div>
         <Field label="Portfolio">
           <select name="portfolio" required>
             <option value="">Choose portfolio</option>
@@ -80,10 +90,11 @@ export function Ticket({ asset }: { asset: string }) {
         </Field>
         {books.isError && <p role="alert">Portfolio list unavailable. <button type="button" onClick={() => books.refetch()}>Retry</button></p>}
         {books.data?.length === 0 && <Link to="/portfolios">Create a portfolio</Link>}
-        <Field label="Asset"><input value={asset} readOnly placeholder="Select an asset" /></Field>
-        <Field label="Side"><select name="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></Field>
-        <Field label="Shares"><input name="quantity" required inputMode="numeric" /></Field>
-        <button disabled={!asset || !books.data?.length} className="primary">Review order</button>
+        <Field label="Shares"><input name="quantity" required inputMode="numeric" placeholder="Whole shares"
+          value={shares} onChange={event => setShares(event.target.value)} /></Field>
+        <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed() : '—'}</strong></div>
+        <div className="row">Est. value <strong>{estimate ? '$' + estimate : '—'}</strong></div>
+        <button disabled={!asset || !books.data?.length} className="primary">Review {side.toLowerCase()} order</button>
       </form>
       {intent && <div className="ticket">
         <strong>{intent.side === 'BUY' ? 'Buy' : 'Sell'} · {intent.quantity} shares · {intent.asset}</strong>

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import Big from 'big.js'
@@ -6,7 +6,7 @@ import { Realtime } from '../../realtime'
 import { Market } from '../market/Market'
 import { Page, Panel } from '../../shared/UI'
 import { usd } from '../portfolios/portfolio'
-import { Ticket } from './Ticket'
+
 import { lookup, pending, refreshBalances, rejectionMessage, states, useBooks, type Order, type Results, type Fill } from './orderApi'
 import './orders.css'
 
@@ -141,13 +141,9 @@ export function OrderDetail() {
 }
 
 export function Trade() {
-  const [asset, setAsset] = useState('')
   return (
     <Page title="Trade">
-      <div className="trading">
-        <Market selected={asset} select={setAsset} />
-        <Ticket asset={asset} />
-      </div>
+      <Market />
     </Page>
   )
 }

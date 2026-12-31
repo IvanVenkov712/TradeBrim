@@ -1,21 +1,18 @@
 import { parse } from 'lossless-json'
 import { Realtime } from '../../realtime'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react'
 import Big from 'big.js'
 import { api, client } from '../auth/session'
-import { Panel } from '../../shared/UI'
+import { Ticket } from '../orders/Ticket'
+import { PriceChart } from './PriceChart'
+import { newer, timestamp, type Instrument, type Quote } from './quote'
 import './market.css'
 
-type Quote = { asset: string; price: string; timestamp: string }
-type Snapshot = { source: string; status: string; quotes: Quote[] }
+type Snapshot = { source: string; status: string; quotes: Instrument[] }
 
 const marketKey = ['market', 'assets']
-
-function newer(previous: Quote | undefined, incoming: Quote) {
-  return previous && Date.parse(previous.timestamp) > Date.parse(incoming.timestamp) ? previous : incoming
-}
 
 async function snapshot({ signal }: { signal: AbortSignal }): Promise<Snapshot> {
   const response = await api('market/assets', { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) })
@@ -32,11 +29,9 @@ const statuses: Record<string, string> = {
   disconnected: 'Disconnected', failed: 'Feed unavailable',
 }
 
-function timestamp(date: Date) {
-  return date.toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' })
-}
-
-export function Market({ selected, select }: { selected: string; select: (asset: string) => void }) {
+export function Market() {
+  const [selected, select] = useState('')
+  const strip = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState('')
   const connection = useContext(Realtime)
   const market = useQuery({
@@ -66,43 +61,44 @@ export function Market({ selected, select }: { selected: string; select: (asset:
   }, [connection, symbols])
   const replay = data?.source === 'csv'
   const matches = data?.quotes.filter(q => q.asset.toLowerCase().includes(search.trim().toLowerCase()))
-  const refresh = <button className="quote-refresh" disabled={isFetching} onClick={() => market.refetch()}>
-    <RefreshCw size={15} /> Refresh
-  </button>
+  const quote = data?.quotes.find(q => q.asset === selected) ?? data?.quotes[0]
+  function scroll(direction: number) {
+    if (strip.current) strip.current.scrollBy({ left: direction * strip.current.clientWidth })
+  }
 
   return (
-    <Panel title="Market data" action={refresh}>
-      <div className="quotes">
-        {market.isPending && <p role="status">Loading prices…</p>}
-        {isError && <p role="alert">Update failed. {data ? 'Showing the last successful snapshot.' : 'Prices unavailable.'}</p>}
-        {data && <>
-          <div className="row">
-            <strong>{replay ? 'CSV replay' : 'Yahoo Finance'}</strong>
-            <span>{isError ? 'Offline' : statuses[data.status] ?? 'Unknown feed status'}</span>
-          </div>
-          <p>Last checked {timestamp(new Date(dataUpdatedAt))} UTC</p>
-          <input type="search" aria-label="Search by symbol" placeholder="Search by symbol"
-            value={search} onChange={event => setSearch(event.target.value)} />
-          {matches?.length ? (
-            <table>
-              <thead><tr><th>Asset</th><th>Last price (USD)</th><th>Source time (UTC)</th></tr></thead>
-              <tbody>{matches.map(({ asset, price, timestamp: time }) => {
-                const age = dataUpdatedAt - Date.parse(time)
-                return (
-                  <tr key={asset} className={selected === asset ? 'chosen' : ''}>
-                    <td><button aria-pressed={selected === asset} onClick={() => select(asset)}>{asset}</button></td>
-                    <td>{new Big(price).toFixed()}</td>
-                    <td><time dateTime={time}>{timestamp(new Date(time))}</time>
-                      {!replay && (age > 60000 || age < 0) && <small>Check quote time</small>}
-                    </td>
-                  </tr>
-                )
-              })}</tbody>
-            </table>
-          ) : <p>{data.quotes.length ? 'No matching symbols.' : 'No prices published yet.'}</p>}
-          <p>{replay ? 'Recorded prices follow the simulation clock.' : 'Prices may be delayed.'} Select a symbol to fill the order ticket.</p>
-        </>}
-      </div>
-    </Panel>
+    <div className="trading">
+      <section className="markets" aria-label="Market prices">
+        <div className="market-tools">
+          <label><Search size={16} /><input type="search" aria-label="Search by symbol" placeholder="Find symbol"
+            value={search} onChange={event => setSearch(event.target.value)} /></label>
+          <button aria-label="Previous symbols" onClick={() => scroll(-1)}><ChevronLeft size={18} /></button>
+          <button aria-label="Next symbols" onClick={() => scroll(1)}><ChevronRight size={18} /></button>
+        </div>
+        <div className="symbols" ref={strip}>
+          {market.isPending && <p role="status">Loading prices...</p>}
+          {matches?.map(q => (
+            <button key={q.asset} aria-pressed={quote?.asset === q.asset} onClick={() => select(q.asset)}
+              title={timestamp(new Date(q.timestamp)) + ' UTC'}>
+              <strong>{q.asset}</strong><span>${new Big(q.price).toFixed()}</span>
+            </button>
+          ))}
+          {data && !matches?.length && <p role="status">{data.quotes.length ? 'No matching symbols.' : 'No prices published yet.'}</p>}
+        </div>
+      </section>
+      <section className="instrument" aria-label="Price chart">
+        {quote ? <PriceChart key={quote.asset} points={[...(quote.history ?? []), quote]} /> :
+          <p className="empty">{isError ? 'Prices unavailable.' : 'Waiting for market prices...'}</p>}
+        <div className="feed">
+          {data && <span>{replay ? 'CSV replay' : 'Yahoo Finance'} &middot; {statuses[data.status] ?? 'Unknown feed status'}</span>}
+          {isError && <span role="alert">Refresh failed. {data && 'Showing last known prices.'}</span>}
+          {data && !replay && <span>{quote && Math.abs(dataUpdatedAt - Date.parse(quote.timestamp)) > 60000 ? 'Check quote time' : 'Prices may be delayed'}</span>}
+          <button disabled={isFetching} onClick={() => market.refetch()} aria-label="Refresh prices">
+            <RefreshCw size={14} /> Refresh
+          </button>
+        </div>
+      </section>
+      <Ticket asset={quote?.asset ?? ''} price={quote?.price} />
+    </div>
   )
 }

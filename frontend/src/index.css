@@ -137,14 +137,11 @@ input, select {
   min-width: 0;
   padding: 10px 12px;
 }
-.trading { display: grid; grid-template-columns: 1fr 360px; gap: 20px }
-.trading .panel-title { border-bottom: 1px solid var(--border) }
 .account { display: grid; justify-items: center; align-content: center; min-height: 100dvh; gap: 24px; padding: 20px }
 .account section { width: min(100%, 392px); min-width: 0 }
 .account h1 { margin: 0 }
 .account p, .ticket p, dialog p { font-size: 13px }
 @media (max-width: 960px) {
-  .trading { grid-template-columns: 1fr }
   .ticket { padding: 20px }
 }
 @media (max-width: 640px) {
