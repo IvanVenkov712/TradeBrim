@@ -129,7 +129,7 @@ export function PortfolioDetail() {
       {portfolio.data && <>
         <section className="panel summary">
           <Cash portfolio={portfolio.data} />
-          <p>USD · Reserved cash is held for pending purchases and included in total cash.</p>
+          <p>USD</p>
         </section>
         <Panel title="Positions">
           {positions.isPending && <p role="status">Loading positions…</p>}
@@ -143,7 +143,6 @@ export function PortfolioDetail() {
                   <td>{BigInt(position.quantity.toString()).toLocaleString('en-US')}</td></tr>
               ))}</tbody>
             </table>
-            <p>Total shares include any shares reserved for sale. The service does not report reserved or available shares.</p>
           </>}
         </Panel>
       </>}

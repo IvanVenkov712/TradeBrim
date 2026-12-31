@@ -155,7 +155,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
             <button disabled={disabled} onClick={() => send('BUY')}><ArrowUpRight size={16}/> Buy</button>
             <button disabled={disabled} onClick={() => send('SELL')}><ArrowDownRight size={16}/> Sell</button>
           </div>
-          <p>Orders submit immediately at market. Execution price may vary.</p>
         </>}
         {receipt && <Receipt id={receipt} />}
       </div>
