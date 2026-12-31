@@ -4,6 +4,8 @@ TradeBrim is a paper trading simulator for stocks. Follow historical prices as t
  The trading MVP now uses a [transactional outbox](backend/docs/transactional-outbox.md) for order creation, decisions, fills and cash shortfall alerts.
 **Project status.** The current build includes a browser interface for accounts, portfolios, market quotes, and order history. It simulates full market-order fills. The bundled feed replays a CSV, with Yahoo Finance quotes available as an optional input. All trades are simulated.
 
+See [Realtime and WebSocket/STOMP connections](backend/realtime/README.md) for local setup, authentication, subscriptions and event payloads.
+
 ## Try a trading session
 
 1. Start the stack with [Docker Compose](docs/deployment.md) and open [TradeBrim on localhost](http://localhost:3000).
