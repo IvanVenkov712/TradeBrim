@@ -1,14 +1,15 @@
 import { parse } from 'lossless-json'
 import { Realtime } from '../../realtime'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react'
 import Big from 'big.js'
 import { api, client } from '../auth/session'
 import { Ticket } from '../orders/Ticket'
-import { PriceChart } from './PriceChart'
 import { newer, timestamp, type Instrument, type Quote } from './quote'
 import './market.css'
+
+const PriceChart = lazy(() => import('./PriceChart'))
 
 type Snapshot = { source: string; status: string; quotes: Instrument[] }
 
@@ -87,11 +88,15 @@ export function Market() {
         </div>
       </section>
       <section className="instrument" aria-label="Price chart">
-        {quote ? <PriceChart key={quote.asset} points={[...(quote.history ?? []), quote]} /> :
-          <p className="empty">{isError ? 'Prices unavailable.' : 'Waiting for market prices...'}</p>}
+        {quote ? (
+          <Suspense fallback={<p className="empty" role="status">Loading chart...</p>}>
+            <PriceChart key={quote.asset} quote={quote} />
+          </Suspense>
+        ) :
+          <p className="empty" role="status">{market.isPending ? "Loading chart..." : isError ? 'Prices unavailable.' : 'No quotes available.'}</p>}
         <div className="feed">
           {data && <span>{replay ? 'CSV replay' : 'Yahoo Finance'} &middot; {statuses[data.status] ?? 'Unknown feed status'}</span>}
-          {isError && <span role="alert">Refresh failed. {data && 'Showing last known prices.'}</span>}
+          {isError && <span role="alert">Refresh failed. {data?.quotes.length ? 'Showing last known prices.' : ''}</span>}
           {data && !replay && <span>{quote && Math.abs(dataUpdatedAt - Date.parse(quote.timestamp)) > 60000 ? 'Check quote time' : 'Prices may be delayed'}</span>}
           <button disabled={isFetching} onClick={() => market.refetch()} aria-label="Refresh prices">
             <RefreshCw size={14} /> Refresh
