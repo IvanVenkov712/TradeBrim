@@ -8,6 +8,8 @@ The trading MVP uses a [transactional outbox](backend/docs/transactional-outbox.
 
 See [Realtime and WebSocket/STOMP connections](backend/realtime/README.md) for local setup, authentication, subscriptions and event payloads.
 
+![TradeBrim with the AMZN chart and a market order for 25 shares in the myFirst portfolio](docs/screenshots/trade-amzn-market-order.png)
+
 ## Try a trading session
 
 ### Sign in and fund a portfolio
@@ -26,7 +28,9 @@ See [Realtime and WebSocket/STOMP connections](backend/realtime/README.md) for l
 
 ### Check the execution
 
-Open **Orders** and select the asset symbol in the matching row. Use the status filter to narrow the history. You can also open the order link on **Trade** immediately after submitting.
+Open **Orders** and use **All statuses** to filter the history. Match the portfolio, side, quantity and submission time, then select the asset symbol to open **Order details**. You can also open the order link on **Trade** immediately after submitting.
+
+![Order history for myFirst showing executed AMZN trades and a rejected sale of 10 shares](docs/screenshots/order-history.png)
 
 - **Awaiting approval** means the simulator is checking the order. **Approved ? awaiting execution** means it has reserved cash or shares. Wait for an update or select **Refresh**.
 - **Executed** means the entire quantity filled. Check **Execution** for the price per share. Portfolio balances can update a little later.
@@ -45,6 +49,20 @@ Open the portfolio link in **Order details** or select **Portfolios** ? **Practi
 To sell one share, return to **Trade**, select **AAPL** and **Practice**, enter `1` in **Shares** and select **Sell**. This submits immediately. You can sell only shares you own that are free of other reservations. Check **Orders** for the fill, then reopen **Practice** to verify the remaining share and the sale proceeds. Select **Sign out** when finished.
 
 See the [trading rules](backend/docs/trading-rules.md) for buying power, rejection and settlement.
+
+### Read a portfolio after selling
+
+Check **Total shares** for each asset. A row can stay visible after you sell the last share. In **myFirst**, both AAPL and AMZN show zero shares. With no cash reserved, the full $9,993.18 is available to trade.
+
+![Cash balances and zero remaining shares of AAPL and AMZN in myFirst](docs/screenshots/portfolio-cash-and-positions.png)
+
+### Customize the trading screen
+
+Use **Toggle sidebar** at the bottom of the sidebar to give the chart more room. Under **Appearance**, choose the moon for dark mode, the sun for light mode or the monitor to follow your system settings.
+
+| Dark mode | Light mode |
+| --- | --- |
+| ![GOOG chart and market order in dark mode with the sidebar collapsed](docs/screenshots/trade-goog-dark.png) | ![GOOG chart and market order in light mode with the sidebar collapsed](docs/screenshots/trade-goog-light.png) |
 
 ## Technical documentation
 
