@@ -5,7 +5,7 @@
 !config/
 !config/application.yml
 !data/
-!data/prices.csv
+!data/**
 **/__pycache__/
 **/*.py[cod]
 **/.env

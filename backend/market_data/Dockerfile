@@ -11,7 +11,7 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY config/application.yml ./config/application.yml
-COPY data/prices.csv ./data/prices.csv
+COPY data/ ./data/
 
 USER 10001:10001
 
