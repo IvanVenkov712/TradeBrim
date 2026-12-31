@@ -1,10 +1,12 @@
-import Big from 'big.js'
+﻿import Big from 'big.js'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useSession } from '../auth/session'
 import { Field, Panel } from '../../shared/UI'
-import { place, useBooks, type Intent } from './orderApi'
+import { usd } from '../portfolios/portfolio'
+import { place, rejectionMessage, states, useBooks, type Intent } from './orderApi'
+import { useOrderDetail } from './useOrderDetail'
 
 function restore(storage: string): Intent | null {
   try {
@@ -14,101 +16,140 @@ function restore(storage: string): Intent | null {
   }
 }
 
+function lastPortfolio(key: string) {
+  try {
+    return localStorage.getItem(key) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function Receipt({ id }: { id: string }) {
+  const detail = useOrderDetail(id)
+  const order = detail.data
+  return (
+    <div className="receipt" role="status">
+      {order && <>
+        <Link to={'/orders/' + id}>{order.side === 'BUY' ? 'Buy' : 'Sell'} &middot; {String(order.quantity)} {String(order.quantity) === '1' ? 'share' : 'shares'} &middot; {order.asset}</Link>
+        <strong className={'state ' + order.state}>{states[order.state] ?? 'Status unavailable'}</strong>
+        {order.state === 'REJECTED' && <p>{rejectionMessage(order.rejectionReason)}</p>}
+      </>}
+      {detail.isError && <p>Order status refresh failed. <button onClick={() => detail.refetch()}>Retry</button></p>}
+    </div>
+  )
+}
+
 export function Ticket({ asset, price }: { asset: string; price?: string }) {
-  const [shares, setShares] = useState('')
-  const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
-  const estimate = price && /^[1-9][0-9]*$/.test(shares) ? new Big(price).times(shares).toFixed(2) : null
-  const storage = 'tradebrim.pending.' + useSession().username
+  const { username } = useSession()
+  const storage = 'tradebrim.pending.' + username
+  const preference = 'tradebrim.portfolio.' + username
   const [intent, setIntent] = useState(() => restore(storage))
-  const [uncertain, setUncertain] = useState(!!intent)
+  const [selected, setSelected] = useState(() => intent?.portfolioId ?? lastPortfolio(preference))
+  const [shares, setShares] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [receipt, setReceipt] = useState('')
   const lock = useRef(false)
   const books = useBooks()
-  const navigate = useNavigate()
-  const name = books.data?.find(book => book.id === intent?.portfolioId)?.name
+  const portfolio = books.data?.find(book => book.id === selected) ??
+    (books.data?.length === 1 ? books.data[0] : undefined)
+  const valid = /^[1-9][0-9]*$/.test(shares)
+  const estimate = price && valid ? usd(new Big(price).times(shares).round(2)) : null
+  const disabled = busy || !portfolio || !asset.trim() || asset.length > 255 || !valid
 
-  function review(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const quantity = String(fields.get('quantity')).trim()
-    if (!/^[1-9][0-9]*$/.test(quantity)) return setError('Enter a positive whole number of shares.')
-    if (!asset.trim() || asset.length > 255) return setError('Select a valid market symbol.')
+  function choose(id: string) {
+    setSelected(id)
     setError('')
-    setIntent({
-      portfolioId: String(fields.get('portfolio')), asset, quantity,
-      side, key: crypto.randomUUID(),
-    })
-  }
-
-  function edit() {
-    sessionStorage.removeItem(storage)
-    setUncertain(false)
-    setIntent(null)
-    setError('')
-  }
-
-  async function submit() {
-    if (!intent || lock.current) return
     try {
-      sessionStorage.setItem(storage, JSON.stringify(intent))
+      localStorage.setItem(preference, id)
+    } catch {
+      // The in-memory selection still works when storage is disabled.
+    }
+  }
+
+  async function submit(order: Intent) {
+    if (lock.current) return
+    try {
+      sessionStorage.setItem(storage, JSON.stringify(order))
     } catch {
       return setError('Enable session storage to safely retry orders.')
     }
     lock.current = true
     setBusy(true)
+    setIntent(order)
     setError('')
+    setReceipt('')
     try {
-      const result = await place(intent)
+      const result = await place(order)
+      sessionStorage.removeItem(storage)
+      setIntent(null)
       if (typeof result === 'string') {
         setError(result)
       } else {
-        sessionStorage.removeItem(storage)
-        navigate('/orders/' + result.id)
+        setShares('')
+        setReceipt(result.id)
       }
     } catch {
-      setUncertain(true)
+      // Keep the original payload and key until the outcome is known.
+      setIntent(order)
     } finally {
       lock.current = false
       setBusy(false)
     }
   }
 
+  function send(side: Intent['side']) {
+    if (disabled || intent || !portfolio) return
+    void submit({ portfolioId: portfolio.id, asset, quantity: shares, side, key: crypto.randomUUID() })
+  }
+
   return (
-    <Panel title={intent ? 'Review market order' : 'Market order'}>
-      <form className="ticket" hidden={!!intent} onSubmit={review}>
-        <div className="sides" role="group" aria-label="Order side">
-          <button type="button" aria-pressed={side === 'BUY'} onClick={() => setSide('BUY')}><ArrowUpRight size={16}/> Buy</button>
-          <button type="button" aria-pressed={side === 'SELL'} onClick={() => setSide('SELL')}><ArrowDownRight size={16}/> Sell</button>
-        </div>
+    <Panel title="Market order">
+      <div className="ticket">
         <div className="row">Asset <strong>{asset || '—'}</strong></div>
         <Field label="Portfolio">
-          <select name="portfolio" required>
-            <option value="">Choose portfolio</option>
+          <select name="portfolio" disabled={!!intent || !books.data?.length}
+            value={portfolio?.id ?? ''} onChange={event => choose(event.target.value)}>
+            <option value="" disabled>{books.isPending ? 'Loading portfolios…' : 'Choose portfolio'}</option>
             {books.data?.map(book => <option key={book.id} value={book.id}>{book.name}</option>)}
           </select>
         </Field>
-        {books.isError && <p role="alert">Portfolio list unavailable. <button type="button" onClick={() => books.refetch()}>Retry</button></p>}
+        {books.isError && <p role="alert">Portfolio list unavailable. <button onClick={() => books.refetch()}>Retry</button></p>}
         {books.data?.length === 0 && <Link to="/portfolios">Create a portfolio</Link>}
-        <Field label="Shares"><input name="quantity" required inputMode="numeric" placeholder="Whole shares"
-          value={shares} onChange={event => setShares(event.target.value)} /></Field>
+        <Field label="Shares"><input name="quantity" inputMode="numeric" placeholder="Whole shares"
+          disabled={!!intent} value={shares} onFocus={event => event.target.select()}
+          onChange={event => { setShares(event.target.value); setError('') }} /></Field>
+        <div className="quantities" role="group" aria-label="Set shares">
+          {[1, 5, 10, 25].map(count => <button key={count} disabled={!!intent}
+            onClick={() => { setShares(String(count)); setError('') }}>{count}</button>)}
+        </div>
+        {shares && !valid && <p role="alert">Enter a positive whole number of shares.</p>}
         <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed() : '—'}</strong></div>
-        <div className="row">Est. value <strong>{estimate ? '$' + estimate : '—'}</strong></div>
-        <button disabled={!asset || !books.data?.length} className="primary">Review {side.toLowerCase()} order</button>
-      </form>
-      {intent && <div className="ticket">
-        <strong>{intent.side === 'BUY' ? 'Buy' : 'Sell'} · {intent.quantity} shares · {intent.asset}</strong>
-        <p>{name ?? 'Portfolio name unavailable'}</p>
-        <p>Market price is determined at execution and may differ from the displayed price.</p>
-        {uncertain && <p role="alert">Submission unconfirmed. Check <Link to="/orders">history</Link> or retry this exact order. Starting over could duplicate it.</p>}
-        <button className="primary" disabled={busy || (!name && !uncertain)} onClick={submit}>
-          {busy ? 'Submitting…' : uncertain ? 'Retry same order' : 'Submit market order'}
-        </button>
-        <button disabled={busy} onClick={() => {
-          if (!uncertain || window.confirm('The order may already exist. Discard its retry information?')) edit()
-        }}>{uncertain ? 'Discard retry' : 'Edit order'}</button>
-      </div>}
-      {error && <p role="alert" className="order-error">{error}</p>}
+        <div className="row">Est. value <strong>{estimate ?? '—'}</strong></div>
+        {intent ? <>
+          <strong>{intent.side === 'BUY' ? 'Buy' : 'Sell'} &middot; {intent.quantity} shares &middot; {intent.asset}</strong>
+          <p>{books.data?.find(book => book.id === intent.portfolioId)?.name ?? 'Portfolio name unavailable'}</p>
+          {busy ? <p role="status">Submitting order…</p> : <>
+            <p role="alert">Submission unconfirmed. Check <Link to="/orders">history</Link> or retry this exact order.</p>
+            <button className="primary" onClick={() => submit(intent)}>Retry same order</button>
+            <button onClick={() => {
+              if (!window.confirm('The order may already exist. Discard its retry information?')) return
+              sessionStorage.removeItem(storage)
+              setIntent(null)
+              setShares('')
+              setError('')
+            }}>Discard retry</button>
+          </>}
+        </> : <>
+          <div className="sides">
+            <button disabled={disabled} onClick={() => send('BUY')}><ArrowUpRight size={16}/> Buy</button>
+            <button disabled={disabled} onClick={() => send('SELL')}><ArrowDownRight size={16}/> Sell</button>
+          </div>
+          <p>Orders submit immediately at market. Execution price may vary.</p>
+        </>}
+        {error && <p role="alert">{error}</p>}
+        {receipt && <Receipt id={receipt} />}
+      </div>
     </Panel>
   )
 }

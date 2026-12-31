@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef } from 'react'
+import { useContext } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import Big from 'big.js'
@@ -7,7 +7,8 @@ import { Market } from '../market/Market'
 import { Page, Panel } from '../../shared/UI'
 import { usd } from '../portfolios/portfolio'
 
-import { lookup, pending, refreshBalances, rejectionMessage, states, useBooks, type Order, type Results, type Fill } from './orderApi'
+import { lookup, pending, rejectionMessage, states, useBooks, type Order, type Results, type Fill } from './orderApi'
+import { poll, useBalanceUpdates, useOrderDetail } from './useOrderDetail'
 import './orders.css'
 
 function date(value: string) {
@@ -16,24 +17,6 @@ function date(value: string) {
 
 function status(order: Order) {
   return <span className={'state ' + order.state}>{states[order.state] ?? 'Status unavailable'}</span>
-}
-
-// Portfolio consumes approval and execution independently of Order.
-function useBalanceUpdates(rows?: Order[]) {
-  const previous = useRef(new Map<string, string>())
-  useEffect(() => {
-    if (!rows) return
-    const changed = rows.some(row => previous.current.get(row.id) !== row.state)
-    previous.current = new Map(rows.map(row => [row.id, row.state]))
-    if (!changed || !rows.length) return
-    refreshBalances()
-    const timer = window.setTimeout(refreshBalances, 5000)
-    return () => clearTimeout(timer)
-  }, [rows])
-}
-
-function poll(count: number) {
-  return count < 20 ? 3000 : 15000
 }
 
 export function Orders() {
@@ -94,16 +77,9 @@ export function Orders() {
 
 export function OrderDetail() {
   const id = encodeURIComponent(useParams().orderId!)
-  const connection = useContext(Realtime)
   const books = useBooks()
-  const detail = useQuery({
-    queryKey: ['orders', 'detail', id],
-    queryFn: ({ signal }) => lookup<Order>('orders/' + id, signal),
-    refetchInterval: query => !connection && query.state.data && pending(query.state.data) ? poll(query.state.dataUpdateCount) : false,
-    retry: false,
-  })
+  const detail = useOrderDetail(id)
   const order = detail.data
-  useBalanceUpdates(useMemo(() => order ? [order] : undefined, [order]))
   const fills = useQuery({
     queryKey: ['trades', id],
     queryFn: ({ signal }) => lookup<Results<Fill>>('trades?orderId=' + id, signal),

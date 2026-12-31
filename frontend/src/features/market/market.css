@@ -79,10 +79,20 @@ main:has(.trading) h1 { position: absolute; clip-path: inset(50%); margin: 0 }
 .trading .ticket { padding: 20px; gap: 16px; grid-template-columns: minmax(0, 1fr) }
 .ticket .row strong { text-align: right; min-width: 0; font-size: 14px }
 .ticket .row + .row { padding-top: 12px; border-top: 1px solid var(--border) }
-.sides { display: flex; background: var(--bg); padding: 4px; border-radius: 8px }
-.sides button { flex: 1; color: var(--secondary) }
-.sides button[aria-pressed=true] { color: var(--positive); background: color-mix(in srgb, currentColor 12%, transparent) }
-.sides button:last-child[aria-pressed=true] { color: var(--negative) }
+.quantities, .sides { display: flex; gap: 8px }
+.quantities { margin-top: -8px }
+.quantities button, .sides button { flex: 1; border: 1px solid var(--border); color: var(--secondary) }
+.quantities button { font-size: 13px }
+.sides button { color: var(--positive); font-weight: 650; min-height: 44px }
+.sides button:last-child { color: var(--negative) }
+.sides button:enabled { border-color: currentColor; background: color-mix(in srgb, currentColor 12%, transparent) }
+.sides button:enabled:hover { background: color-mix(in srgb, currentColor 22%, transparent) }
+.ticket button:disabled { color: var(--muted) }
+.ticket .receipt { display: grid; gap: 6px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--border) }
+.receipt strong.state { color: var(--secondary) }
+.receipt strong.EXECUTED { color: var(--positive) }
+.receipt strong.REJECTED { color: var(--negative) }
+.receipt strong.PENDING_APPROVAL, .receipt strong.PENDING_EXECUTION { color: var(--warning) }
 @container (max-width: 680px) {
   .trading { grid-template-columns: minmax(0, 1fr) }
   .markets { display: block }
