@@ -36,7 +36,7 @@ export function balances(portfolio: Portfolio) {
 }
 
 export function usd(amount: Big) {
-  const [whole, fraction = ''] = amount.toFixed().split('.')
+  const [whole, fraction] = amount.toFixed(2).split('.')
   const dollars = BigInt(whole.replace('-', '')).toLocaleString('en-US')
-  return (amount.lt(0) ? '−$' : '$') + dollars + '.' + fraction.padEnd(2, '0')
+  return (amount.lt(0) ? '−$' : '$') + dollars + '.' + fraction
 }

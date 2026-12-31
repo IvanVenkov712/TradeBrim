@@ -1,4 +1,4 @@
-﻿import Big from 'big.js'
+import Big from 'big.js'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -126,7 +126,7 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
             onClick={() => { setShares(String(count)) }}>{count}</button>)}
         </div>
         {shares && !valid && <p role="alert">Enter a positive whole number of shares.</p>}
-        <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed() : '—'}</strong></div>
+        <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed(2) : '—'}</strong></div>
         <div className="row">Est. value <strong>{estimate ?? '—'}</strong></div>
         {intent ? <>
           <strong>{intent.side === 'BUY' ? 'Buy' : 'Sell'} &middot; {intent.quantity} shares &middot; {intent.asset}</strong>

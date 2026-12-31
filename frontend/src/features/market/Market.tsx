@@ -108,7 +108,7 @@ export function Market() {
           {matches?.map(q => (
             <button key={q.asset} aria-pressed={quote?.asset === q.asset} onClick={() => choose(q.asset)}
               title={timestamp(new Date(q.timestamp)) + ' UTC'}>
-              <strong>{q.asset}</strong><span>${new Big(q.price).toFixed()}</span>
+              <strong>{q.asset}</strong><span>${new Big(q.price).toFixed(2)}</span>
             </button>
           ))}
           {data && !matches?.length && <p role="status">{data.quotes.length ? 'No matching symbols.' : 'No prices published yet.'}</p>}

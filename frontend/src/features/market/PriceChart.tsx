@@ -55,8 +55,7 @@ export default function PriceChart({ quote }: { quote: Instrument }) {
 
   useEffect(() => {
     const points = [...(quote.history ?? []), quote]
-    const precision = Math.max(2, ...points.map(q => q.price.split('.')[1]?.length ?? 0))
-    line.current?.applyOptions({ priceFormat: { type: 'price', precision, minMove: 10 ** -precision } })
+    line.current?.applyOptions({ priceFormat: { type: 'price', precision: 2, minMove: 0.01 } })
     line.current?.setData(points.map(q => ({
       time: Date.parse(q.timestamp) / 1000 as UTCTimestamp,
       value: Number(q.price),
@@ -68,9 +67,9 @@ export default function PriceChart({ quote }: { quote: Instrument }) {
       <div className="quote-head">
         <div className="row"><h2>{quote.asset}</h2><span>USD</span></div>
         <div className="last-price">
-          <strong>${new Big(quote.price).toFixed()}</strong>
+          <strong>${new Big(quote.price).toFixed(2)}</strong>
           {first && <span className={change.gt(0) ? 'gain' : change.lt(0) ? 'loss' : ''}>
-            {change.gt(0) && '+'}{change.toFixed()} over session window
+            {change.gt(0) && '+'}{change.toFixed(2)} over session window
           </span>}
         </div>
         <div className="row">
