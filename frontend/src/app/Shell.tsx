@@ -15,6 +15,7 @@ import { logout, useSession } from '../features/auth/session'
 export function Shell() {
   const { username } = useSession()
   const [compact, setCompact] = useState(false)
+  const [symbol, selectSymbol] = useState('')
   const { pathname } = useLocation()
   const section = navigation.find(item => pathname.split('/')[1] === item.to.slice(1))
   return (
@@ -44,7 +45,7 @@ export function Shell() {
           <strong className="username">{username}</strong>
           <button className="signin" onClick={() => logout()}><LogOut size={16} /> Sign out</button>
         </header>
-        <main id="main"><Outlet /></main>
+        <main id="main"><Outlet context={{ symbol, selectSymbol }} /></main>
       </div>
     </div>
   )

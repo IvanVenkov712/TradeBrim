@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import Big from 'big.js'
 import { Realtime } from '../../realtime'
@@ -23,6 +23,7 @@ export function Orders() {
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? 0)
   const state = params.get('state') ?? ''
+  const { search } = useLocation()
   const connection = useContext(Realtime)
   const books = useBooks()
   const history = useQuery({
@@ -34,7 +35,10 @@ export function Orders() {
   })
   const rows = history.data?.content
   useBalanceUpdates(rows)
-  const filter = <select aria-label="Order status" value={state} onChange={event => setParams({ state: event.target.value })}>
+  const filter = <select aria-label="Order status" value={state} onChange={event => {
+    const value = event.target.value
+    setParams(value ? { state: value } : {})
+  }}>
     <option value="">All statuses</option>
     {Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
   </select>
@@ -42,9 +46,9 @@ export function Orders() {
   return (
     <Page title="Orders">
       <Panel title="Order history" action={filter}>
-        {history.isPending && <p>Loading orders…</p>}
-        {history.isError && <p role="alert">History unavailable or outdated. <button onClick={() => history.refetch()}>Retry</button></p>}
-        {books.isError && <p>Portfolio names unavailable. <button onClick={() => books.refetch()}>Retry</button></p>}
+        {history.isPending && <p className="history-note" role="status">Loading orders…</p>}
+        {history.isError && <p className="history-note" role="alert">{rows ? 'Refresh failed. Showing previous orders.' : 'History unavailable.'}</p>}
+        {books.isError && <p className="history-note" role="alert">Portfolio names may be unavailable. <button disabled={books.isFetching} onClick={() => books.refetch()}>Retry</button></p>}
         {rows && <div className="scroll">
           <table className="history">
             <thead><tr>
@@ -54,19 +58,21 @@ export function Orders() {
             <tbody>
               {rows.map(order => <tr key={order.id}>
                 <td className="wide-column">{date(order.createdAt)}</td>
-                <td><Link to={'/orders/' + order.id}>{order.asset}</Link></td>
+                <td><Link state={{ historySearch: search }} to={'/orders/' + order.id}>{order.asset}</Link></td>
                 <td>{order.side === 'BUY' ? 'Buy' : 'Sell'}</td>
                 <td className="numeric">{String(order.quantity)}</td>
-                <td className="wide-column">{books.data?.find(book => book.id === order.portfolioId)?.name ?? 'Unavailable'}</td>
+                <td className="wide-column">{books.isPending ? 'Loading…' : books.data?.find(book => book.id === order.portfolioId)?.name ?? 'Unavailable'}</td>
                 <td>{status(order)}</td>
               </tr>)}
-              {!rows.length && <tr><td colSpan={6}>No matching orders</td></tr>}
+              {!rows.length && <tr><td colSpan={6}>{page ? 'No orders on this page' : state ? 'No matching orders' : 'No orders yet'}</td></tr>}
             </tbody>
           </table>
         </div>}
         <div className="row pagination">
           <button disabled={!page} onClick={() => setParams({ state, page: String(page - 1) })}>Previous</button>
-          <button onClick={() => history.refetch()} disabled={history.isFetching}>Refresh</button>
+          {history.data && page < Number(history.data.totalPages) && Number(history.data.totalPages) > 1 &&
+            <span>Page {page + 1} of {String(history.data.totalPages)}</span>}
+          <button onClick={() => history.refetch()} disabled={history.isFetching}>{history.isError ? 'Retry' : 'Refresh'}</button>
           <button disabled={page + 1 >= Number(history.data?.totalPages ?? 0)}
             onClick={() => setParams({ state, page: String(page + 1) })}>Next</button>
         </div>
@@ -76,6 +82,7 @@ export function Orders() {
 }
 
 export function OrderDetail() {
+  const search = useLocation().state?.historySearch
   const id = encodeURIComponent(useParams().orderId!)
   const books = useBooks()
   const detail = useOrderDetail(id)
@@ -90,15 +97,15 @@ export function OrderDetail() {
   const fill = fills.data?.content?.[0]
   const book = books.data?.find(item => item.id === order?.portfolioId)
   return (
-    <Page title="Order details" back="/orders">
+    <Page title="Order details" back={typeof search === 'string' && search.startsWith('?') ? '/orders' + search : '/orders'}>
       {detail.isPending && <p>Loading order…</p>}
-      {detail.isError && <p role="alert">{order ? 'Refresh failed. Showing last known state.' : detail.error.message}
-        <button onClick={() => detail.refetch()}>Retry</button></p>}
-      {order && <Panel title={order.asset} action={<button onClick={() => detail.refetch()}>Refresh</button>}>
+      {detail.isError && <p role="alert">{order ? 'Refresh failed. Showing last known state.' : 'Order unavailable.'}
+        {!order && <button disabled={detail.isFetching} onClick={() => detail.refetch()}>Retry</button>}</p>}
+      {order && <Panel title={order.asset} action={<button disabled={detail.isFetching} onClick={() => detail.refetch()}>Refresh</button>}>
         <div className="order-info">
           <strong role="status">{status(order)}</strong>
           <p>{order.type === 'MARKET' ? 'Market' : 'Order'} · {order.side === 'BUY' ? 'Buy' : 'Sell'} · {String(order.quantity)} shares</p>
-          {book ? <Link to={'/portfolios/' + book.id}>{book.name}</Link> : <p>Portfolio name unavailable</p>}
+          {book ? <Link to={'/portfolios/' + book.id}>{book.name}</Link> : <p>{books.isPending ? 'Loading portfolio…' : 'Portfolio name unavailable'}</p>}
           <p>Submitted {date(order.createdAt)}</p>
           <p>Last updated {date(order.updatedAt)}</p>
           {pending(order) && <p>Submission recorded. Execution remains unconfirmed.</p>}

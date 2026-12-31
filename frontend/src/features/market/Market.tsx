@@ -2,6 +2,7 @@ import { parse } from 'lossless-json'
 import { Realtime } from '../../realtime'
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useOutletContext } from 'react-router'
 import { ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react'
 import Big from 'big.js'
 import { api, client } from '../auth/session'
@@ -31,7 +32,7 @@ const statuses: Record<string, string> = {
 }
 
 export function Market() {
-  const [selected, select] = useState('')
+  const { symbol, selectSymbol } = useOutletContext<{ symbol: string; selectSymbol: (asset: string) => void }>()
   const strip = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState('')
   const connection = useContext(Realtime)
@@ -62,7 +63,26 @@ export function Market() {
   }, [connection, symbols])
   const replay = data?.source === 'csv'
   const matches = data?.quotes.filter(q => q.asset.toLowerCase().includes(search.trim().toLowerCase()))
-  const quote = data?.quotes.find(q => q.asset === selected) ?? data?.quotes[0]
+  const quote = symbol ? data?.quotes.find(q => q.asset === symbol) : data?.quotes[0]
+  useEffect(() => {
+    if (!symbol && quote) selectSymbol(quote.asset)
+  }, [symbol, quote, selectSymbol])
+
+  function choose(asset: string) {
+    selectSymbol(asset)
+    setSearch('')
+  }
+
+  useEffect(() => {
+    const list = strip.current
+    const active = list?.querySelector('[aria-pressed=true]')
+    if (!list || !active) return
+    const bounds = list.getBoundingClientRect()
+    const item = active.getBoundingClientRect()
+    if (item.left < bounds.left) list.scrollBy({ left: item.left - bounds.left })
+    else if (item.right > bounds.right) list.scrollBy({ left: item.right - bounds.right })
+  }, [quote?.asset, search])
+
   function scroll(direction: number) {
     if (strip.current) strip.current.scrollBy({ left: direction * strip.current.clientWidth })
   }
@@ -72,6 +92,13 @@ export function Market() {
       <section className="markets" aria-label="Market prices">
         <div className="market-tools">
           <label><Search size={16} /><input type="search" aria-label="Search by symbol" placeholder="Find symbol"
+            onKeyDown={event => {
+              if (event.key === 'Escape') setSearch('')
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing || !search.trim()) return
+              const exact = matches?.find(q => q.asset.toLowerCase() === search.trim().toLowerCase())
+              if (exact) choose(exact.asset)
+              else if (matches?.length === 1) choose(matches[0].asset)
+            }}
             value={search} onChange={event => setSearch(event.target.value)} /></label>
           <button aria-label="Previous symbols" onClick={() => scroll(-1)}><ChevronLeft size={18} /></button>
           <button aria-label="Next symbols" onClick={() => scroll(1)}><ChevronRight size={18} /></button>
@@ -79,7 +106,7 @@ export function Market() {
         <div className="symbols" ref={strip}>
           {market.isPending && <p role="status">Loading prices...</p>}
           {matches?.map(q => (
-            <button key={q.asset} aria-pressed={quote?.asset === q.asset} onClick={() => select(q.asset)}
+            <button key={q.asset} aria-pressed={quote?.asset === q.asset} onClick={() => choose(q.asset)}
               title={timestamp(new Date(q.timestamp)) + ' UTC'}>
               <strong>{q.asset}</strong><span>${new Big(q.price).toFixed()}</span>
             </button>
@@ -93,7 +120,8 @@ export function Market() {
             <PriceChart key={quote.asset} quote={quote} />
           </Suspense>
         ) :
-          <p className="empty" role="status">{market.isPending ? "Loading chart..." : isError ? 'Prices unavailable.' : 'No quotes available.'}</p>}
+          <p className="empty" role="status">{market.isPending ? "Loading chart..." : isError ? 'Prices unavailable.' :
+            symbol ? `No price for ${symbol}. Select another symbol or refresh.` : 'No quotes available.'}</p>}
         <div className="feed">
           {data && <span>{replay ? 'CSV replay' : 'Yahoo Finance'} &middot; {statuses[data.status] ?? 'Unknown feed status'}</span>}
           {isError && <span role="alert">Refresh failed. {data?.quotes.length ? 'Showing last known prices.' : ''}</span>}

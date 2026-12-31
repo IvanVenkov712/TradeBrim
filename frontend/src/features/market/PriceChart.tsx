@@ -87,7 +87,6 @@ export default function PriceChart({ quote }: { quote: Instrument }) {
       <div className="plot"><div ref={host} role="img" aria-label={quote.asset + ' observed prices in USD, UTC time'} /></div>
       <div className="chart-note">
         {!first && <p role="status">Waiting for another quote to draw the line.</p>}
-        <span>Quotes only. Candles, intervals and volume unavailable.</span>
         <a href="https://www.tradingview.com/">TradingView Lightweight Charts&trade; &copy; 2025 TradingView, Inc.</a>
       </div>
     </>
