@@ -28,6 +28,14 @@ Each [connector](../../debezium/connectors) captures only `public.outbox` in its
 
 ## Stalled orders and recovery
 
+| Symptom | First checks |
+| --- | --- |
+| `PENDING_APPROVAL` | Find the creation row in Order and the decision row in Portfolio. Check the `order` connector and Portfolio consumer for missing decisions. For a stored decision, check the `portfolio` connector and Order consumer. |
+| `PENDING_EXECUTION` | Follow the approval to Execution. Check its local price and dead-letter topic if the fill is missing. For a committed fill, check the `execution` connector and Order consumer. |
+| `EXECUTED` with a reservation | Check Portfolio settlement by trade ID. Order and Portfolio consume the fill independently. Portfolio emits a shortfall only when a BUY leaves negative cash. |
+
+A retry with the same HTTP idempotency key returns the existing order. It creates no replacement event. A healthy connector can still have lag, and rows remain after delivery.
+
 1. Locate the producing transaction. In its database, query by order UUID for lifecycle events or portfolio UUID for shortfalls. Match the payload order ID when a portfolio has multiple alerts.
 
    ```sql
@@ -42,9 +50,11 @@ Each [connector](../../debezium/connectors) captures only `public.outbox` in its
 
 ## Local verification
 
-On 2026-12-29, a local Compose run using existing volumes at `f0f50b3` exposed a startup blocker. PostgreSQL initialization exited with code 3 because `/permissions.sql` was missing. After mounting both included scripts (`permissions.sql` and `debezium.sql`) read-only, `postgres-init`, `outbox-ready` and `debezium-init` exited with code 0. The order, portfolio and execution connectors and their tasks reported `RUNNING`.
+Use an isolated [Compose stack](../../docs/deployment.md#trading-event-delivery). Check that `postgres-init`, `outbox-ready` and `debezium-init` exited with code 0 and that each connector and its task reports `RUNNING`. Prices and elapsed times vary with the feed.
 
-The check used a dedicated trader and a new USD 100,000 portfolio. Pause the Execution **connector** with `PUT /connectors/execution/pause`, wait for its task to reach `PAUSED`, then submit a market BUY for one AAPL share. Keep the Execution application running. Resume the connector with `PUT /connectors/execution/resume` after inspecting the trade and outbox.
+Use a dedicated trader and a fresh portfolio with enough cash for the reservation. Wait for a quote available to both Portfolio and Execution. The example used USD 100,000. Pause the Execution **connector** at `http://localhost:8083` with `PUT /connectors/execution/pause`, wait for its task to reach `PAUSED`, then submit a market BUY for one AAPL share. Keep the Execution application running. Resume the connector with `PUT /connectors/execution/resume` after inspecting the trade and outbox. Verify that the task returns to `RUNNING`, then check Order and Portfolio independently.
+
+Recorded example from an earlier Compose run with existing volumes and an AAPL execution price of USD 349.4599914550781.
 
 | Observation | Order state | Cash (USD) | Reserved (USD) | AAPL units | Trades |
 | --- | --- | ---: | ---: | ---: | ---: |

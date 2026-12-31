@@ -15,13 +15,17 @@ flowchart LR
     MarketData[Market Data] --> Prices[Kafka market-data]
     Prices --> Portfolio
     Prices --> Execution
-    Order -->|Created| Orders[Kafka orders]
+    Order -->|Creation| OrderDB[(Order outbox)]
+    Portfolio -->|Decision or cash shortfall| PortfolioDB[(Portfolio outbox)]
+    Execution -->|Fill| ExecutionDB[(Execution outbox)]
+    OrderDB --> Connect[Debezium]
+    PortfolioDB --> Connect
+    ExecutionDB --> Connect
+    Connect -->|Order lifecycle| Orders[Kafka orders]
     Orders -->|Created and executed| Portfolio
-    Portfolio -->|Approved or rejected| Orders
     Orders -->|Approved| Execution
-    Execution -->|Executed| Orders
     Orders -->|Decision and fill| Order
-    Portfolio -->|Cash shortfall| Alerts[Kafka portfolio-events]
+    Connect -->|Cash shortfall| Alerts[Kafka portfolio-events]
 ```
 
 [Gateway](../gateway/README.md) forwards the original path, query and bearer token. See [identity and access](system-rules.md#identity-and-access) for authentication and authorization. The gateway also exposes the [trade API](../execution/docs/rest-api.md) and the [market quote API](../market_data/README.md#quote-api).
@@ -36,4 +40,4 @@ Follow the [trading rules](trading-rules.md) from creation through settlement. T
 
 ## Consistency
 
-The arrows show logical producers. Order, Portfolio and Execution write to their own [transactional outbox](transactional-outbox.md). Debezium reads committed changes and routes them to Kafka. See [idempotency and recovery](system-rules.md#idempotency-and-recovery) for consumer behavior.
+Order, Portfolio and Execution write to their own [transactional outbox](transactional-outbox.md). Debezium reads committed changes and routes them to Kafka. See [idempotency and recovery](system-rules.md#idempotency-and-recovery) for consumer behavior.

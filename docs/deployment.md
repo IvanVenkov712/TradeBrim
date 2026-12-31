@@ -60,14 +60,16 @@ The `postgres-init` job runs [init.sql](../docker/postgres/init.sql) after Postg
 
 ## Trading event delivery
 
-Compose enables logical WAL. [Database provisioning](../docker/postgres/debezium.sql) configures publications and grants for existing tables and installs a trigger for tables created later by Liquibase. [outbox-ready](../debezium/wait-outbox.sh) waits up to 120 seconds across all three databases for publication membership and SELECT access. [debezium-init](../debezium/init.sh) registers the three configurations and checks each connector and its single task for `RUNNING`. It prints failure traces and attempts one restart per failed connector including failed tasks. Both jobs should exit with code 0.
+Compose enables logical WAL. [Database provisioning](../docker/postgres/debezium.sql) configures publications and grants for existing tables and installs a trigger for tables created later by Liquibase. [outbox-ready](../debezium/wait-outbox.sh) waits up to 120 seconds across all three databases for publication membership and SELECT access. [debezium-init](../debezium/init.sh) registers the three configurations and checks each connector and its single task for `RUNNING`. The registration script has its own 120-second deadline shared across Connect startup, configuration and status checks. It prints failure traces and attempts one restart per failed connector including failed tasks. Both jobs should exit with code 0.
 
 ~~~sh
-docker compose logs outbox-ready debezium-init
+docker compose logs postgres-init outbox-ready debezium-init
 for service in order portfolio execution; do
     curl -fsS "http://localhost:8083/connectors/$service/status"
 done
 ~~~
+
+The status commands use the Kafka Connect REST API on the host. A running task confirms startup. To verify delivery, [correlate a committed row with its Kafka record and downstream state](../backend/docs/transactional-outbox.md#local-verification).
 
 If migrations exceed the wait window, inspect the application and initialization logs, correct the cause and rerun `docker compose up -d outbox-ready debezium-init`. For a pending order, follow the [outbox recovery steps](../backend/docs/transactional-outbox.md#stalled-orders-and-recovery). Include Connect offsets and logical replication state in recovery planning. Recreating connectors with missing offsets can replay retained events.
 

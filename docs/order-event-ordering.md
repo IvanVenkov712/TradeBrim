@@ -1,16 +1,16 @@
 # Order Event Ordering in TradeBrim
 
-## Problem Scenario
+## Failure scenario after a skipped approval
 
-1. Portfolio Service approves the order, reserves the required resources, and publishes `OrderApproved`.
-2. Execution Service receives the event, executes the order, and publishes `OrderExecuted`.
+1. Portfolio commits the reservation and an `OrderApprovedEvent` outbox row together. Its Debezium connector relays the approval to `orders`.
+2. Execution consumes the approval and commits the trade and an `OrderExecutedEvent` row. Its connector relays the fill.
 3. Order Management Service processes `OrderExecuted` before applying `OrderApproved`.
 4. The order is still in `PENDING_APPROVAL`. Processing throws an exception because the transition to `EXECUTED` is invalid.
-5. Only then does Order Management Service process `OrderApproved`.
+5. An operator replays the failed approval after the fill has also failed. Recover the approval first, then retry the fill with its original event ID.
 
 This scenario can leave an already executed order in an incorrect state if `OrderExecuted` is skipped and never reprocessed.
 
-## Standard Solution: Kafka Partitioning
+## Partitioning and outbox delivery
 
 All order lifecycle events are published to a single topic (`orders`), using `orderId` as the Kafka message key. With consistent key serialization, compatible partitioning strategies, and an unchanged partition assignment for the key, all events for a given order are written to the same partition.
 
@@ -22,7 +22,9 @@ Example:
 | 101 | order-123 | `OrderApproved` |
 | 102 | order-123 | `OrderExecuted` |
 
-Because Execution Service publishes `OrderExecuted` in response to consuming `OrderApproved`, the original approval event is already written before the execution event. Kafka guarantees read order within a partition, even when events are published by different producers.
+Execution can only consume an approval that has reached Kafka. Its connector can therefore relay the resulting fill only after the original approval reached the broker. The three [outboxes](../backend/docs/transactional-outbox.md#from-row-to-record) have independent replication slots and offsets. Comparing `created_at` across databases cannot establish Kafka order.
+
+The example shows first delivery. After a connector restart, an earlier event can appear again at a later offset. Business consumers deduplicate by `eventId`. Cash shortfall alerts travel on `portfolio-events` keyed by portfolio UUID and have no ordering guarantee relative to `orders`.
 
 Each microservice uses a separate consumer group. Order Management Service processes events sequentially within each partition and completes the database transaction for `OrderApproved` before processing `OrderExecuted`. Consumer groups progress independently, and different partitions may be processed in parallel.
 
@@ -34,7 +36,7 @@ Under these conditions, the described scenario does not occur during normal oper
 - Use a separate consumer group for each microservice. Order Management Service must handle its event types through the same consumer group and a single sequential processing stream per partition.
 - Process records synchronously, without `@Async` or other mechanisms that introduce concurrent processing of records from the same partition.
 - Apply state changes and register the processed event within the same database transaction. Do not acknowledge the offset before the database transaction commits successfully. Handle redelivery idempotently.
-- When using transactional Kafka producers, configure consumers with `isolation.level=read_committed` to avoid processing uncommitted or aborted events.
+- A PostgreSQL commit makes the business change and outbox row durable together. Check the connector task and downstream consumer separately when delivery stalls.
 - Use blocking retries for transient errors to prevent subsequent events from overtaking a failed event.
 - When retries are exhausted, raise an alert and provide a controlled recovery mechanism. Sending a failed event to a dead-letter topic (DLT) and continuing consumption does not, by itself, preserve successful processing order. Strict ordering requires stopping the affected processing stream until the issue is resolved or using another recovery mechanism that respects event dependencies.
 - Plan partition count increases carefully, as standard key hashing may route the same key to a different partition afterward.

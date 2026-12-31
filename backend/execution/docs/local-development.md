@@ -6,7 +6,7 @@ Run commands from `backend/execution`. Use JDK 21 or later and the included Mave
 
 ## Database and broker
 
-1. Create a PostgreSQL database named `tradebrim_execution` or set `DB_URL` to an existing development database. The connecting user needs permission to apply Liquibase migrations in the target schema. The [repository's Compose file](../../../docker-compose.yml) provisions a database named `shop` and contains no Kafka broker. If you reuse its PostgreSQL instance, create the Execution database separately.
+1. The [Compose stack](../../../docs/deployment.md#trading-event-delivery) provisions `tradebrim_execution`, Kafka and the Execution connector. For a host process using this stack, stop the containerized Execution instance so the two instances do not share approval traffic. Connect to PostgreSQL on `localhost:5432` and Kafka on `localhost:9092`. For a separate database, set `DB_URL` and grant the application permission to apply Liquibase migrations. The bundled connector reads only `tradebrim_execution` on the Compose PostgreSQL instance.
 2. Provide a Kafka bootstrap address reachable from the service. Provision `orders`, `market-data`, `orders.execution.DLT`, and `market-data.execution.DLT` before starting. Each dead-letter topic needs at least as many partitions as its source. Use an isolated broker or development cluster when publishing sample records.
 3. Use the public key matching your Auth Service's signing key. Execution verifies tokens locally and needs no live Auth Service connection at startup. [Auth Service key setup](../../auth/README.md)
 

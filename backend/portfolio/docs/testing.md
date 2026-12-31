@@ -93,7 +93,7 @@ The `*RepositoryIT` classes share a JPA test slice with PostgreSQL Testcontainer
 | --- | --- |
 | Approval | BUY requests the estimated cost plus the configured 5% buffer. SELL requests the ordered units without a price lookup. The service records the reserved resource and sends the approval decision. |
 | Rejection | BUY and SELL for a portfolio unavailable to the user are rejected before reserving resources. Unsupported order types, missing usable prices, and insufficient resources produce the documented rejection reasons and record no reservation for the rejected order. |
-| Settlement | BUY releases the recorded cash reservation, debits the actual execution cost, and adds units. SELL credits the actual proceeds, releases reserved units, and withdraws the executed quantity. A BUY that leaves the balance negative still settles and emits an internal shortfall signal. Zero and positive balances do not emit that signal. |
+| Settlement | BUY releases the recorded cash reservation, debits the actual execution cost, and adds units. SELL credits the actual proceeds, releases reserved units, and withdraws the executed quantity. For a BUY that leaves negative cash, verify one call to the event publisher with `PortfolioCashShortfallDetectedEvent`. Zero and positive balances produce no alert. [TradeSettlementIT](#trade-settlement) checks persistence in the outbox. |
 | Invalid execution | BUY and SELL reject both smaller and larger fills before changing resources. A rejected order cannot settle, and a different trade ID cannot settle an already executed order. |
 | Business idempotency | A duplicate order ID produces no additional reservation or decision. An already applied trade ID does not settle again. |
 

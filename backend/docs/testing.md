@@ -16,6 +16,14 @@ Both projects run integration tests through Failsafe. Order also runs OrderAppli
 
 Execution runs its infrastructure suites through Surefire. Use the first row above for the full suite. For focused tests use `.\mvnw.cmd "-Dtest=*Test" test` in PowerShell or `./mvnw '-Dtest=*Test' test` on Unix. See [Execution scenarios](../execution/docs/testing.md#running-the-tests).
 
+## Outbox verification
+
+| Check | Evidence |
+| --- | --- |
+| Service calls the publisher | A mocked publisher captures the event and call count. |
+| Event commits with business state | [OrderKafkaIT](../order/docs/testing.md), [KafkaTradingIT and TradeSettlementIT](../portfolio/docs/testing.md) and [ExecutionKafkaTests](../execution/docs/testing.md) inspect stored rows. Compare the key, type and payload with the committed business record. |
+| Debezium delivers the event | Follow the [connector pause and resume check](transactional-outbox.md#local-verification). Match the row ID to `eventId` in Kafka and verify downstream state by order and trade ID. |
+
 ## Cross-service checks
 
 Use the [Compose deployment](../../docs/deployment.md) and the [browser trading walkthrough](../../README.md#try-a-trading-session) for a manual check through the frontend and gateway.
