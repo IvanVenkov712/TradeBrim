@@ -101,7 +101,7 @@ Order Execution reports the trade for an approved order. The order and execution
 
 Market Data publishes [PriceUpdatedEvent](../market_data/src/tradebrim/main.py) keyed by asset symbol. Portfolio reads it as PriceUpdatedEvent and Execution as MarketPriceUpdatedEvent.
 
-The Execution listener reads JSON as `MarketPriceUpdatedEvent` regardless of Kafka type headers. The `timestamp` is an ISO-8601 date-time string representing the source time. Price updates are ordered by that timestamp within each asset. The payload has no event ID.
+The Execution listener reads JSON as `MarketPriceUpdatedEvent` regardless of Kafka type headers. The `timestamp` is an ISO-8601 date-time string representing the published quote time. The [default replay](../market_data/README.md) shifts CSV timestamps relative to service startup. Price updates are ordered by that timestamp within each asset. The payload has no event ID.
 
 ```json
 {
@@ -114,7 +114,7 @@ The Execution listener reads JSON as `MarketPriceUpdatedEvent` regardless of Kaf
 
 ## portfolio-events
 
-Portfolio stores the shortfall alert in the BUY settlement transaction. Debezium routes it after commit with string key `portfolioId` and `__TypeId__` set to `portfolio-cash-shortfall-detected`. The amount equals the absolute cash deficit in USD. No backend service subscribes to this topic.
+Portfolio stores the shortfall alert in the BUY settlement transaction. Debezium routes it after commit with string key `portfolioId` and `__TypeId__` set to `portfolio-cash-shortfall-detected`. The amount equals the absolute cash deficit in USD. [Realtime](../realtime/README.md#event-routing) consumes this topic in group `realtime-service` and forwards the alert to the affected user.
 
 ```json
 {
@@ -139,7 +139,11 @@ The [transactional outbox](transactional-outbox.md) supplies `orders` and `portf
 | [Portfolio](../portfolio/src/main/resources/application.yaml) | portfolio-service | portfolio-service-market-data | .portfolio.DLT |
 | [Execution](../execution/src/main/resources/application.yaml) | execution-service | execution-service-market-data | .execution.DLT |
 
-Each group starts at the earliest retained offset when it lacks a valid offset. Successfully decoded order events without a matching handler are ignored. Portfolio handles creation and execution, Execution handles approval, and Order handles both decisions and execution. Topic ordering is independent.
+[Realtime](../realtime/README.md#event-routing) uses `realtime-service` for both `orders` and `portfolio-events` and `realtime-service-market-data` for prices. Its [error handler](../realtime/src/main/java/com/tradebrim/realtime/config/KafkaConsumerConfig.java) uses fixed backoff and logs exhausted records.
+
+### Trading service retries and dead-letter topics
+
+Each group in the table starts at the earliest retained offset when it lacks a valid offset. Successfully decoded order events without a matching handler are ignored. Portfolio handles creation and execution, Execution handles approval, and Order handles both decisions and execution. Topic ordering is independent.
 
 For retryable failures the default is three retries at two-second intervals after initial delivery. A missing execution price can recover during this window. Retries block later records in the same partition. Fatal failures such as deserialization errors go straight to recovery.
 

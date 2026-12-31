@@ -12,7 +12,7 @@ docker build -t tradebrim-gateway .
 
 Use the Docker network shared by the upstream services. The commands below use `tradebrim` as the network name. Substitute the actual network name for an existing deployment. If you are setting up a new Docker network, create it with `docker network create tradebrim` and attach the upstream containers to it.
 
-The gateway's `prod` profile defaults to `auth-service`, `order-service`, `portfolio-service`, and `execution-service` on port `8080`, and `market-data-service` on port `8085`. Use container names or network aliases for those hostnames. Use the environment variables in the [configuration reference](CONFIGURATION.md) if a service uses a different hostname or container port.
+The gateway's `prod` profile defaults to `auth-service`, `order-service`, `portfolio-service`, and `execution-service` on port `8080`, and `market-data-service` on port `8085`. For `/ws`, the gateway connects to `ws://realtime-service:8080`. Set [the allowed origin on Realtime](../../realtime/README.md#run-locally) to match the browser origin. Use container names or network aliases for those hostnames. Use the environment variables in the [configuration reference](CONFIGURATION.md) if a service uses a different hostname or container port.
 
 Locate the public key for the key pair used by the Auth Service to sign JWTs. The examples use the path in the [Auth Service setup](../../auth/README.md#run-locally). Replace the source path if your deployment stores the key elsewhere. The bind mount makes the key available to the gateway at `/keys/public.pem` with read-only access. Keep the signing private key with the Auth Service.
 

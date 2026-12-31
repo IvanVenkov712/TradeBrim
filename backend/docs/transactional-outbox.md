@@ -58,5 +58,5 @@ Amounts are rounded for display. The paused database contained one execution row
 
 - **Duplicate delivery.** A restart or fresh snapshot can replay events. Preserve the original ID and key. Consumers still need idempotency and [per-order sequencing](../../docs/order-event-ordering.md).
 - **Storage.** Rows accumulate indefinitely. An inactive slot can also retain WAL. Monitor both. Safe cleanup requires a retention policy and proof that the relay has advanced beyond the selected committed rows.
-- **Settlement.** Dead-lettered inputs, missing prices and cross-service reconciliation require separate recovery. The shortfall topic currently has no backend subscriber.
+- **Settlement.** Dead-lettered inputs, missing prices and cross-service reconciliation require separate recovery. [Realtime](../realtime/README.md#event-routing) forwards shortfall alerts to the trader. Settlement commits before notification.
 - **Verification.** Repeat with a worker crash and deliberate duplicate replay. Check that the same event ID produces no second business change.

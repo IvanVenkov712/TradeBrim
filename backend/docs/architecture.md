@@ -2,7 +2,11 @@
 
 ```mermaid
 flowchart LR
-    Client -->|HTTP| Gateway
+    Client <-->|HTTP and WebSocket| Gateway
+    Gateway <-->|STOMP over WebSocket| Realtime
+    Prices --> Realtime
+    Orders --> Realtime
+    Alerts --> Realtime
     Gateway --> Auth
     Gateway --> Order
     Gateway --> Portfolio
@@ -23,6 +27,8 @@ flowchart LR
 [Gateway](../gateway/README.md) forwards the original path, query and bearer token. See [identity and access](system-rules.md#identity-and-access) for authentication and authorization. The gateway also exposes the [trade API](../execution/docs/rest-api.md) and the [market quote API](../market_data/README.md#quote-api).
 
 Auth, Order, Portfolio, and Execution each use a separate PostgreSQL database in Compose. Liquibase applies migrations. Kafka carries order and price data between services. [Market Data](../market_data/README.md) publishes CSV or live prices.
+
+[Realtime](../realtime/README.md) forwards prices to asset topics and order and cash shortfall events to private user queues. The browser applies price updates directly and refreshes trading records over HTTP after private notifications.
 
 ## Order lifecycle
 

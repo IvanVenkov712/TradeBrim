@@ -12,7 +12,7 @@ The supported path is a MARKET BUY or SELL of a positive whole number of units. 
 
 ## Market prices
 
-Use the exact same asset identifier and case in orders and [price updates](kafka-events.md#market-data). Portfolio and Execution independently store the first valid price per asset and replace it only on a strictly newer source timestamp, with nanosecond precision. For updates at T2, T1, T2 where T1 precedes T2, the first T2 wins even if the last price differs. Both services require positive prices and impose no age limit.
+Use the exact same asset identifier and case in orders and [price updates](kafka-events.md#market-data). Portfolio and Execution independently store the first valid price per asset and replace it only on a strictly newer timestamp from the published event, with nanosecond precision. The [CSV replay clock](../market_data/README.md#csv-replay-clock) shifts recorded times by default. For updates at T2, T1, T2 where T1 precedes T2, the first T2 wins even if the last price differs. Both services require positive prices and impose no age limit.
 
 The price and order topics have independent delivery. Each service uses its own latest stored price at lookup time.
 

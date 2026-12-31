@@ -9,6 +9,7 @@ The gateway matches requests by path and forwards them to the configured upstrea
 | `portfolio-service` | `/api/portfolios/**` | `PORTFOLIO_SERVICE_URL` | Bearer token required |
 | `market-data-service` | `/api/market/**` | `MARKET_DATA_SERVICE_URL` | Bearer token required |
 | `execution-service` | `/api/trades/**` | `EXECUTION_SERVICE_URL` | Bearer token required |
+| `realtime-service` | `/ws` | `REALTIME_SERVICE_URL` | Public GET upgrade. Realtime authenticates the STOMP connection. |
 
 For example, with the local auth URL, `GET http://localhost:8080/api/users/me` goes to `http://localhost:8081/api/users/me` after authentication. The [Auth Service API reference](../../auth/docs/API.md) documents the request and response bodies.
 
@@ -18,7 +19,9 @@ See the [market quote API](../../market_data/README.md#quote-api) for market dat
 
 Use the [shared bearer token rules](../../docs/system-rules.md#identity-and-access) and configure the matching [public key](CONFIGURATION.md#jwt-public-key) when starting the gateway.
 
-The gateway applies the same authentication requirement to every path outside the two public POST endpoints, including `/actuator/health`. It applies no route-specific role checks.
+The gateway permits registration and login by POST and the WebSocket handshake at `GET /ws`. Every other request, including `/actuator/health`, requires a bearer token. The gateway applies no route-specific role checks.
+
+For WebSocket clients, send `Authorization: Bearer <accessToken>` in the STOMP `CONNECT` frame. Wait for `CONNECTED` before subscribing. See the [Realtime destinations and payloads](../../realtime/README.md#event-routing).
 
 ## Try the auth flow
 

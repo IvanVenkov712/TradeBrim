@@ -18,17 +18,17 @@ New-Item -ItemType Directory -Force $deployDir | Out-Null
 Copy-Item config/application.yml $deployDir
 ```
 
-Edit the copied `application.yml` and set `kafka.url` to the broker address reachable from the container, for example `kafka:9092`. The bundled `localhost:9092` points to the container itself. The run commands mount the deployment directory read-only and use `CONFIG_DIR=/run/config` to load its `application.yml`.
+Edit the copied `application.yml` and set `kafka.url` to the broker address reachable from the container, for example `kafka:9092`. The bundled `localhost:9092` points to the container itself. The environment variable `KAFKA_BOOTSTRAP_SERVERS` overrides `kafka.url` in Compose. The run commands mount the deployment directory read-only and use `CONFIG_DIR=/run/config` to load its `application.yml`.
 
 ## Run a CSV replay
 
-Set `source: csv`. The image includes `data/prices.csv` at `/app/data/prices.csv`, so the default `csv.path` works. Set `csv.replay-speed` to a positive number. To use your own CSV, add a read-only bind mount for that file and set `csv.path` to its path inside the container.
+Set `source: csv`. The image includes the entire `data/` directory. The default `csv.path` resolves to `/app/data/high-frequency.csv`. The bundled [replay clock](../README.md#csv-replay-clock) shifts timestamps to startup and runs at speed `1`. Use a positive `csv.replay-speed`. To use your own CSV, add a read-only bind mount for that file and set `csv.path` to its path inside the container.
 
 ```powershell
 docker run -d --name market-data-replay --network tradebrim --env CONFIG_DIR=/run/config --mount "type=bind,source=$deployDir,target=/run/config,readonly" tradebrim/market-data:local
 ```
 
-After the last row, the service stays up and serves the final quotes with status `completed`. For a standalone replay on the gateway's network, set `MARKET_DATA_SERVICE_URL=http://market-data-replay:8085` on the gateway. Restarting the process starts the CSV again. Existing Portfolio and Execution databases keep their latest source timestamps and ignore older or equal updates.
+After the last row, the service stays up and serves the final quotes with status `completed`. For a standalone replay on the gateway's network, set `MARKET_DATA_SERVICE_URL=http://market-data-replay:8085` on the gateway. Each restart anchors the default replay to a new startup time. Portfolio and Execution retain their latest timestamp per asset and ignore earlier or equal updates. This can delay new prices after an accelerated replay or a restart with a fixed start time.
 
 ## Run the Yahoo Finance stream
 

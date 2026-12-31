@@ -4,4 +4,4 @@
 
 ## Service guides
 
-[Auth](auth/README.md) | [Order](order/README.md) | [Portfolio](portfolio/README.md) | [Execution](execution/README.md) | [Market Data](market_data/README.md) | [Gateway](gateway/README.md)
+[Auth](auth/README.md) | [Order](order/README.md) | [Portfolio](portfolio/README.md) | [Execution](execution/README.md) | [Market Data](market_data/README.md) | [Gateway](gateway/README.md) | [Realtime and STOMP](realtime/README.md)

@@ -163,9 +163,9 @@ Order Management owns `ORDERS`. Order Execution owns `TRADES`. The dashed line s
 
 ## 5. Development roadmap
 
-### Current milestone: durable trading events
+### Durable trading events
 
-The browser-based market-order MVP runs as microservices. The [transactional outbox](backend/docs/transactional-outbox.md) milestone covers the following implementation tasks.
+The browser-based market-order MVP runs as microservices. [Realtime](backend/realtime/README.md) delivers prices and private trading notifications to the [frontend](frontend/README.md#session-and-updates). The [transactional outbox](backend/docs/transactional-outbox.md) milestone covers the following implementation tasks.
 
 - [x] Add Liquibase outbox tables and transactional publishers to Order, Portfolio and Execution.
 - [x] Persist creation, reservation decisions, fills and negative-cash alerts with their business changes.

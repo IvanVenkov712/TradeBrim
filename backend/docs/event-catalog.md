@@ -19,7 +19,9 @@ For a single order, follow creation through either rejection or approval and exe
 
 ## portfolio-events
 
-Portfolio publishes [PortfolioCashShortfallDetectedEvent](kafka-events.md#portfolio-events) after a BUY settlement commits with a negative cash balance. The alert identifies the user by `userId`. Correlate the alert with the fill using the order and trade UUIDs. No backend service currently consumes this alert.
+Portfolio publishes [PortfolioCashShortfallDetectedEvent](kafka-events.md#portfolio-events) after a BUY settlement commits with a negative cash balance. The alert identifies the user by `userId`. Correlate the alert with the fill using the order and trade UUIDs. Realtime forwards the alert to the affected user on `/user/queue/portfolio`.
+
+[Realtime](../realtime/README.md#event-routing) also forwards prices from `market-data` to `/topic/prices/{asset}` and all four order events to the trader on `/user/queue/orders`.
 
 ## Delivery
 
