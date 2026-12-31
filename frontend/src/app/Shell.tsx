@@ -1,5 +1,5 @@
-﻿import { BriefcaseBusiness, ChartCandlestick, ChevronRight, ClipboardList, LogOut, PanelLeft, Radio } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+﻿import { BriefcaseBusiness, ChartCandlestick, ClipboardList, LogOut, PanelLeft } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useState } from 'react'
 import { Brand, ThemePicker } from './Theme'
 import './shell.css'
@@ -16,8 +16,6 @@ export function Shell() {
   const { username } = useSession()
   const [compact, setCompact] = useState(false)
   const [symbol, selectSymbol] = useState('')
-  const { pathname } = useLocation()
-  const section = navigation.find(item => pathname.split('/')[1] === item.to.slice(1))
   return (
     <div className={compact ? 'shell compact' : 'shell'}>
       <a href="#main" className="skip">Skip to content</a>
@@ -34,17 +32,16 @@ export function Shell() {
           ))}
         </nav>
         <div className="appearance"><span>Appearance</span><ThemePicker /></div>
+        <div className="account-actions">
+          <strong title={username}>{username}</strong>
+          <button className="signin" aria-label="Sign out" title="Sign out" onClick={() => logout()}>
+            <LogOut size={16} /><span>Sign out</span>
+          </button>
+        </div>
+        <button className="collapse" aria-label="Toggle sidebar" aria-expanded={!compact}
+          onClick={() => setCompact(!compact)}><PanelLeft size={18} /></button>
       </aside>
       <div className="workspace">
-        <header>
-          <button className="collapse" aria-label="Toggle sidebar" aria-expanded={!compact}
-            onClick={() => setCompact(!compact)}><PanelLeft size={18} /></button>
-          <div className="crumb">Workspace <ChevronRight size={14} /> <strong>{section?.label ?? 'Unavailable'}</strong></div>
-          <Link className="mobile-brand" to="/portfolios"><Brand /></Link>
-          <span className="simulation"><Radio size={16} /> Simulation</span>
-          <strong className="username">{username}</strong>
-          <button className="signin" onClick={() => logout()}><LogOut size={16} /> Sign out</button>
-        </header>
         <main id="main"><Outlet context={{ symbol, selectSymbol }} /></main>
       </div>
     </div>

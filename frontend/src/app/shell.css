@@ -14,7 +14,7 @@ aside {
 }
 .brand img { width: 152px; vertical-align: middle }
 .home { min-height: 76px; justify-content: flex-start; padding-left: 8px }
-.monogram, .mobile-brand { display: none }
+.monogram { display: none }
 nav { display: grid; gap: 6px; margin-top: 28px }
 nav a {
   justify-content: flex-start;
@@ -31,39 +31,24 @@ nav a.active { background: var(--selected); color: var(--primary) }
 .appearance .themes { margin-top: 10px }
 .themes button { flex: 1; color: var(--secondary); min-width: 40px; min-height: 34px }
 .themes [aria-pressed=true] { color: var(--primary); background: var(--selected) }
-header {
-  height: 68px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--border);
-  background: var(--rail);
-  color: var(--secondary);
-  font-size: 13px;
-}
-.collapse { color: inherit; margin-left: -8px }
-.crumb, .simulation { display: flex; align-items: center; gap: 10px }
-.crumb { padding-left: 20px; border-left: 1px solid var(--border) }
-.crumb strong { color: var(--text); font-weight: 550 }
-.simulation { margin-left: auto; gap: 7px; font-size: 12px }
-.simulation svg { color: var(--warning) }
+.collapse { margin-bottom: 12px; color: var(--secondary) }
+.account-actions { display: grid; gap: 12px; padding: 16px 4px; border-top: 1px solid var(--border) }
+.account-actions strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .signin { color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px }
 .workspace main { padding: 32px var(--gutter) 48px; max-width: 1440px; margin: auto }
 .compact {
   --width: 80px;
-  & .brand, & aside span { display: none }
+  & .brand, & aside span, & .account-actions strong { display: none }
   & .monogram { display: block; width: 36px }
-  & .home, & nav a { justify-content: center; padding-inline: 0 }
+  & .home, & .signin, & nav a { justify-content: center; padding-inline: 0 }
   & .themes { flex-direction: column; border: none; padding: 0 }
 }
 @media (max-width: 800px) {
   .shell { display: block; --gutter: 16px }
-  .collapse, .crumb, .home, .appearance > span, .compact .monogram { display: none }
-  .mobile-brand, .compact .mobile-brand .brand { display: flex }
-  .brand img { width: 116px }
-  header { gap: 12px; height: 60px }
-  .signin { padding: 8px; min-height: 40px }
+  .collapse, .home, .appearance > span, .compact .monogram { display: none }
+  .account-actions { display: flex; align-items: center; justify-content: space-between; padding: 0 0 6px; border: 0; width: 100% }
+  .compact .account-actions strong, .compact .signin span { display: inline }
+  .signin, .compact .signin { padding: 8px; min-height: 40px; flex-shrink: 0 }
   aside {
     position: fixed;
     top: auto;
@@ -71,7 +56,7 @@ header {
     width: 100%;
     height: auto;
     z-index: 1;
-    flex-direction: row;
+    flex-flow: row wrap;
     border-top: 1px solid var(--border);
     border-right: 0;
     padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
@@ -82,7 +67,7 @@ header {
   .appearance { padding: 0; margin: auto 0 auto 8px }
   .appearance .themes { margin: 0; border: 0; padding: 0; flex-direction: row }
   .themes button { min-height: 40px }
-  .workspace main { padding-block: 24px calc(96px + env(safe-area-inset-bottom)) }
+  .workspace main { padding-block: 24px calc(142px + env(safe-area-inset-bottom)) }
   .workspace { min-height: 100dvh }
 }
 @media (max-width: 540px) {
@@ -99,9 +84,4 @@ header {
   }
   .theme-select select { position: absolute; inset: 0; opacity: 0 }
   .theme-select:focus-within { outline: 2px solid var(--primary) }
-}
-@media (max-width: 380px) {
-  .brand img { width: 100px }
-  .signin svg { display: none }
-  header { gap: 6px }
 }
