@@ -1,7 +1,7 @@
 csv:
   path: "data/high-frequency.csv"
 
-  replay-speed: 10
+  replay-speed: 1
 
   yfinance:
     tickers:
