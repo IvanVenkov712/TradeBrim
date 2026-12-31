@@ -17,7 +17,7 @@ function restore(storage: string): Intent | null {
   }
 }
 
-function lastPortfolio(key: string) {
+function savedPreference(key: string) {
   try {
     return localStorage.getItem(key) ?? ''
   } catch {
@@ -45,8 +45,9 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
   const storage = 'tradebrim.pending.' + username
   const preference = 'tradebrim.portfolio.' + username
   const [intent, setIntent] = useState(() => restore(storage))
-  const [selected, setSelected] = useState(() => intent?.portfolioId ?? lastPortfolio(preference))
-  const [shares, setShares] = useState('')
+  const quantityKey = 'tradebrim.shares.' + username
+  const [selected, setSelected] = useState(() => intent?.portfolioId ?? savedPreference(preference))
+  const [shares, setShares] = useState(() => intent?.quantity ?? savedPreference(quantityKey))
   const [busy, setBusy] = useState(false)
   const [receipt, setReceipt] = useState('')
   const lock = useRef(false)
@@ -56,6 +57,16 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
   const valid = /^[1-9][0-9]*$/.test(shares)
   const estimate = price && valid ? usd(new Big(price).times(shares).round(2)) : null
   const disabled = busy || !portfolio || !asset.trim() || asset.length > 255 || !valid
+
+  function chooseShares(value: string) {
+    setShares(value)
+    try {
+      if (value === '') localStorage.removeItem(quantityKey)
+      else if (/^[1-9][0-9]*$/.test(value)) localStorage.setItem(quantityKey, value)
+    } catch {
+      // Keep the selection in memory when storage is disabled.
+    }
+  }
 
   function choose(id: string) {
     setSelected(id)
@@ -87,7 +98,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
         submissionFailed(order, result)
       } else {
         submitted(result)
-        setShares('')
         setReceipt(result.id)
       }
     } catch {
@@ -120,10 +130,10 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
         {books.data?.length === 0 && <Link to="/portfolios">Create a portfolio</Link>}
         <Field label="Shares"><input name="quantity" inputMode="numeric" placeholder="Whole shares"
           disabled={!!intent} value={shares} onFocus={event => event.target.select()}
-          onChange={event => { setShares(event.target.value) }} /></Field>
+          onChange={event => chooseShares(event.target.value)} /></Field>
         <div className="quantities" role="group" aria-label="Set shares">
           {[1, 5, 10, 25].map(count => <button key={count} disabled={!!intent}
-            onClick={() => { setShares(String(count)) }}>{count}</button>)}
+            onClick={() => chooseShares(String(count))}>{count}</button>)}
         </div>
         {shares && !valid && <p role="alert">Enter a positive whole number of shares.</p>}
         <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed(2) : '—'}</strong></div>
@@ -138,7 +148,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
               if (!window.confirm('The order may already exist. Discard its retry information?')) return
               sessionStorage.removeItem(storage)
               setIntent(null)
-              setShares('')
             }}>Discard retry</button>
           </>}
         </> : <>
