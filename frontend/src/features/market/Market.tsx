@@ -44,10 +44,10 @@ export function Market() {
   const { data, isError, isFetching, dataUpdatedAt } = market
   const symbols = JSON.stringify(data?.quotes.map(q => q.asset) ?? [])
   useEffect(() => {
-    if (!connection?.socket.connected || symbols === '[]') return
+    if (!connection || symbols === '[]') return
     const assets: string[] = JSON.parse(symbols)
-    const subscriptions = assets.map(asset => connection.socket.subscribe('/topic/prices/' + asset, message => {
-      const quote = parse(message.body) as Quote
+    const subscriptions = assets.map(asset => connection.subscribePrice(asset, body => {
+      const quote = parse(body) as Quote
       if (quote.asset !== asset || !Number.isFinite(Date.parse(quote.timestamp))) return
       const update = { ...quote, price: String(quote.price) }
       client.setQueryData<Snapshot>(marketKey, current => current && ({
@@ -57,7 +57,7 @@ export function Market() {
     }))
     void client.invalidateQueries({ queryKey: marketKey })
     return () => {
-      if (connection.socket.connected) subscriptions.forEach(subscription => subscription.unsubscribe())
+      subscriptions.forEach(unsubscribe => unsubscribe())
     }
   }, [connection, symbols])
   const replay = data?.source === 'csv'

@@ -5,12 +5,13 @@ import { usd } from '../portfolios/portfolio'
 import { pending, rejectionMessage, type Intent, type Order, type Fill } from './orderApi'
 
 type Summary = Pick<Intent, 'asset' | 'side'> & { quantity: string | Order['quantity'] }
-export type OrderEvent = {
-  order?: { id: string }
-  orderId?: string
-  rejectionReason?: string
-  trade?: Fill & Pick<Order, 'asset' | 'side'> & { orderId: string }
-}
+type EventOrder = Pick<Order, 'id' | 'portfolioId' | 'asset' | 'side' | 'quantity' | 'state'>
+type Trade = Fill & Pick<Order, 'asset' | 'side' | 'portfolioId'> & { orderId: string }
+export type OrderEvent = { eventId: string } & (
+  | { order: EventOrder }
+  | { trade: Trade }
+  | { orderId: string; rejectionReason: string }
+)
 
 const completed = new Set<string>()
 
@@ -49,13 +50,16 @@ export function submitted(order: Order) {
   else orderUpdated(order)
 }
 
-export function orderEvent({ trade, orderId, rejectionReason }: OrderEvent) {
-  if (trade?.orderId) {
+export function orderEvent(event: OrderEvent) {
+  if ('order' in event) return
+  if ('trade' in event) {
+    const { trade } = event
     const description = summary({ ...trade, quantity: trade.executionQuantity })
     const price = String(trade.executionPrice ?? '')
     const execution = /^[0-9]+([.][0-9]+)?$/.test(price) ? description + ' at ' + usd(new Big(price)) : description
     finish(trade.orderId, 'Order executed', execution)
-  } else if (orderId && rejectionReason) {
+  } else {
+    const { orderId, rejectionReason } = event
     const order = client.getQueryData<Order>(['orders', 'detail', orderId])
     const reason = rejectionMessage(rejectionReason)
     finish(orderId, 'Order rejected', order ? summary(order) + '. ' + reason : reason, true)
