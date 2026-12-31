@@ -12,7 +12,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig
     implements WebSocketMessageBrokerConfigurer {
 
-    @Value("app.allowed-origins")
+    @Value("${app.allowed-origins}")
     String allowedOrigins;
 
     @Override
