@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import Big from 'big.js'
+import { Realtime } from '../../realtime'
 import { Market } from '../market/Market'
 import { Page, Panel } from '../../shared/UI'
 import { usd } from '../portfolios/portfolio'
@@ -39,12 +40,13 @@ export function Orders() {
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? 0)
   const state = params.get('state') ?? ''
+  const connection = useContext(Realtime)
   const books = useBooks()
   const history = useQuery({
     queryKey: ['orders', 'history', page, state],
     queryFn: ({ signal }) => lookup<Results<Order>>(
       'orders?' + new URLSearchParams({ page: String(page), size: '20', ...(state && { state }) }), signal),
-    refetchInterval: query => query.state.data?.content.some(pending) ? poll(query.state.dataUpdateCount) : false,
+    refetchInterval: query => !connection && query.state.data?.content.some(pending) ? poll(query.state.dataUpdateCount) : false,
     retry: false,
   })
   const rows = history.data?.content
@@ -92,11 +94,12 @@ export function Orders() {
 
 export function OrderDetail() {
   const id = encodeURIComponent(useParams().orderId!)
+  const connection = useContext(Realtime)
   const books = useBooks()
   const detail = useQuery({
     queryKey: ['orders', 'detail', id],
     queryFn: ({ signal }) => lookup<Order>('orders/' + id, signal),
-    refetchInterval: query => query.state.data && pending(query.state.data) ? poll(query.state.dataUpdateCount) : false,
+    refetchInterval: query => !connection && query.state.data && pending(query.state.data) ? poll(query.state.dataUpdateCount) : false,
     retry: false,
   })
   const order = detail.data

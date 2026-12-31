@@ -1,18 +1,30 @@
-import { useState } from 'react'
+import { parse } from 'lossless-json'
+import { Realtime } from '../../realtime'
+import { useContext, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import Big from 'big.js'
-import { api } from '../auth/session'
+import { api, client } from '../auth/session'
 import { Panel } from '../../shared/UI'
 import './market.css'
 
 type Quote = { asset: string; price: string; timestamp: string }
 type Snapshot = { source: string; status: string; quotes: Quote[] }
 
+const marketKey = ['market', 'assets']
+
+function newer(previous: Quote | undefined, incoming: Quote) {
+  return previous && Date.parse(previous.timestamp) > Date.parse(incoming.timestamp) ? previous : incoming
+}
+
 async function snapshot({ signal }: { signal: AbortSignal }): Promise<Snapshot> {
   const response = await api('market/assets', { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) })
   if (!response.ok) throw new Error('Market data unavailable')
-  return response.json()
+  const next: Snapshot = await response.json()
+  const previous = client.getQueryData<Snapshot>(marketKey)
+  const prices = new Map(previous?.quotes.map(q => [q.asset, q]))
+  next.quotes = next.quotes.map(q => newer(prices.get(q.asset), q))
+  return next
 }
 
 const statuses: Record<string, string> = {
@@ -26,13 +38,32 @@ function timestamp(date: Date) {
 
 export function Market({ selected, select }: { selected: string; select: (asset: string) => void }) {
   const [search, setSearch] = useState('')
+  const connection = useContext(Realtime)
   const market = useQuery({
-    queryKey: ['market', 'assets'],
+    queryKey: marketKey,
     queryFn: snapshot,
-    refetchInterval: 5000,
+    refetchInterval: query => connection && query.state.data?.quotes.length ? 60000 : 5000,
     retry: false,
   })
   const { data, isError, isFetching, dataUpdatedAt } = market
+  const symbols = JSON.stringify(data?.quotes.map(q => q.asset) ?? [])
+  useEffect(() => {
+    if (!connection?.socket.connected || symbols === '[]') return
+    const assets: string[] = JSON.parse(symbols)
+    const subscriptions = assets.map(asset => connection.socket.subscribe('/topic/prices/' + asset, message => {
+      const quote = parse(message.body) as Quote
+      if (quote.asset !== asset || !Number.isFinite(Date.parse(quote.timestamp))) return
+      const update = { ...quote, price: String(quote.price) }
+      client.setQueryData<Snapshot>(marketKey, current => current && ({
+        ...current,
+        quotes: current.quotes.map(q => q.asset === asset ? newer(q, update) : q),
+      }))
+    }))
+    void client.invalidateQueries({ queryKey: marketKey })
+    return () => {
+      if (connection.socket.connected) subscriptions.forEach(subscription => subscription.unsubscribe())
+    }
+  }, [connection, symbols])
   const replay = data?.source === 'csv'
   const matches = data?.quotes.filter(q => q.asset.toLowerCase().includes(search.trim().toLowerCase()))
   const refresh = <button className="quote-refresh" disabled={isFetching} onClick={() => market.refetch()}>

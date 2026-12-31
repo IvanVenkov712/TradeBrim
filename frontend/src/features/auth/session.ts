@@ -8,6 +8,10 @@ let expired = false
 let timer: number
 const listeners = new Set<() => void>()
 
+export function sessionToken() {
+  return session?.token
+}
+
 export function useSession() {
   const current = useSyncExternalStore(listener => {
     listeners.add(listener)
