@@ -2,7 +2,7 @@ csv:
   path: "data/high-frequency.csv"
 
   replay-speed: 1
-  shift-timestamps: false
+  shift-timestamps: true
   # start-timestamp: "2027-01-01T09:30:00Z"
 
   yfinance:
