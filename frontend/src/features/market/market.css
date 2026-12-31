@@ -14,7 +14,7 @@ main:has(.trading) h1 { position: absolute; clip-path: inset(50%); margin: 0 }
   min-width: 0;
   border-bottom: 1px solid var(--border);
 }
-.market-tools, .market-tools label, .symbols, .feed, .last-price {
+.market-tools, .market-tools label, .symbols, .feed {
   display: flex;
   align-items: center;
 }
@@ -47,7 +47,7 @@ main:has(.trading) h1 { position: absolute; clip-path: inset(50%); margin: 0 }
   scroll-snap-align: start;
 }
 .symbols button:focus-visible { outline-offset: -3px }
-.symbols span, .quote-head time, .quote-head span, .feed, .ticket .row {
+.symbols span, .feed, .ticket .row {
   font-size: 13px;
   color: var(--secondary);
   font-weight: 450;
@@ -55,20 +55,11 @@ main:has(.trading) h1 { position: absolute; clip-path: inset(50%); margin: 0 }
 .symbols button[aria-pressed=true] { background: var(--selected); color: var(--primary); box-shadow: inset 0 -2px var(--primary) }
 .symbols [aria-pressed=true] span, .ticket strong { color: var(--text) }
 .instrument { min-width: 0; display: flex; flex-direction: column; min-height: clamp(480px, 68dvh, 760px) }
-.quote-head { padding: 24px }
-.quote-head .row { justify-content: flex-start }
-.quote-head h2 { font-size: 20px }
-.last-price { flex-wrap: wrap; gap: 8px 16px }
-.last-price strong { font-size: 30px; letter-spacing: -.035em; font-weight: 600 }
-.last-price .gain { color: var(--positive) }
-.last-price .loss { color: var(--negative) }
-.chart-tools { margin-top: 12px; flex-wrap: wrap }
-.quote-head .chart-tools { justify-content: space-between }
-.chart-tools button { font-size: 13px; padding: 6px 8px }
-.chart-tools button:disabled { color: var(--muted) }
+.chart-note button { font-size: 13px; padding: 6px 8px }
+.chart-note button:disabled { color: var(--muted) }
 .plot { position: relative; flex: 1; min-height: 220px; margin-inline: 8px }
 .plot > div { position: absolute; inset: 0 }
-.chart-note { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 24px; color: var(--secondary); font-size: 12px }
+.chart-note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding: 12px 24px; color: var(--secondary); font-size: 12px }
 .chart-note p { width: 100% }
 .chart-note a { color: inherit; font-weight: 450; margin-left: auto }
 .instrument .empty { margin: auto; min-height: 220px; display: grid; align-items: center }
@@ -102,11 +93,9 @@ main:has(.trading) h1 { position: absolute; clip-path: inset(50%); margin: 0 }
   .market-tools input { width: 100%; font-size: 16px }
   .symbols { min-height: 60px }
   .symbols button { min-width: 100px; padding: 8px 16px }
-  .market-tools button, .chart-tools button, .feed button, .quantities button { min-height: 40px; min-width: 40px }
+  .market-tools button, .chart-note button, .feed button, .quantities button { min-height: 40px; min-width: 40px }
   .symbols p { padding: 12px }
   .instrument { min-height: 0 }
-  .quote-head { padding: 16px }
-  .last-price strong { font-size: 24px }
   .plot { min-height: clamp(220px, 32dvh, 320px) }
   .chart-note, .feed { padding-inline: 16px }
   .trading .panel { border-left: 0; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px }

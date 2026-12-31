@@ -1,19 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { createChart, CrosshairMode, LineSeries, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts'
 import { RotateCcw } from 'lucide-react'
-import Big from 'big.js'
-import { timestamp, type Instrument } from './quote'
+import { type Instrument } from './quote'
 
 export default function PriceChart({ quote }: { quote: Instrument }) {
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<IChartApi | null>(null)
   const line = useRef<ISeriesApi<'Line'> | null>(null)
-  const [cursor, setCursor] = useState<number>()
   const first = quote.history?.[0]
-  const change = new Big(quote.price).minus(first?.price ?? quote.price)
-  const inspected = cursor === undefined ? undefined : quote.history?.find(q => Date.parse(q.timestamp) === cursor)
-  const current = inspected ?? quote
-
   useEffect(() => {
     const element = host.current!
     const api = createChart(element, {
@@ -41,10 +35,6 @@ export default function PriceChart({ quote }: { quote: Instrument }) {
     applyTheme()
     const observer = new MutationObserver(applyTheme)
     observer.observe(element.closest('.theme')!, { attributes: true, attributeFilter: ['data-theme'] })
-    api.subscribeCrosshairMove(event => {
-      const point = event.seriesData.get(series)
-      setCursor(point ? Math.round(Number(point.time) * 1000) : undefined)
-    })
     return () => {
       observer.disconnect()
       api.remove()
@@ -64,27 +54,11 @@ export default function PriceChart({ quote }: { quote: Instrument }) {
 
   return (
     <>
-      <div className="quote-head">
-        <div className="row"><h2>{quote.asset}</h2><span>USD</span></div>
-        <div className="last-price">
-          <strong>${new Big(quote.price).toFixed(2)}</strong>
-          {first && <span className={change.gt(0) ? 'gain' : change.lt(0) ? 'loss' : ''}>
-            {change.gt(0) && '+'}{change.toFixed(2)} over session window
-          </span>}
-        </div>
-        <div className="row">
-          <time dateTime={current.timestamp}>{timestamp(new Date(current.timestamp))} UTC</time>
-          {inspected && <strong>${current.price}</strong>}
-        </div>
-        <div className="row chart-tools">
-          <span>Line &middot; Observed quotes</span>
-          <button onClick={() => chart.current?.timeScale().fitContent()} disabled={!first}>
-            <RotateCcw size={14} /> Fit data
-          </button>
-        </div>
-      </div>
       <div className="plot"><div ref={host} role="img" aria-label={quote.asset + ' observed prices in USD, UTC time'} /></div>
       <div className="chart-note">
+        <button onClick={() => chart.current?.timeScale().fitContent()} disabled={!first}>
+          <RotateCcw size={14} /> Fit data
+        </button>
         {!first && <p role="status">Waiting for another quote to draw the line.</p>}
         <a href="https://www.tradingview.com/">TradingView Lightweight Charts&trade; &copy; 2025 TradingView, Inc.</a>
       </div>
