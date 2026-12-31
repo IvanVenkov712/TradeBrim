@@ -3,10 +3,40 @@ import { QueryClient } from '@tanstack/react-query'
 
 export const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
 type Session = { username: string; token: string; until: number }
-let session: Session | null = null
+const sessionKey = 'tradebrim.session'
+let session: Session | null = restoreSession()
 let expired = false
 let timer: number
 const listeners = new Set<() => void>()
+if (session) scheduleLogout(session)
+
+function restoreSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(sessionKey)
+    if (!raw) return null
+    const saved = JSON.parse(raw)
+    if (typeof saved?.username === 'string' && saved.username &&
+        typeof saved.token === 'string' && saved.token &&
+        Number.isSafeInteger(saved.until) && saved.until > Date.now()) return saved
+  } catch {
+    // Storage may be disabled or contain invalid JSON.
+  }
+  clearSavedSession()
+  return null
+}
+
+function clearSavedSession() {
+  try {
+    localStorage.removeItem(sessionKey)
+  } catch {
+    // Logout still works in memory when storage is disabled.
+  }
+}
+
+function scheduleLogout(active: Session) {
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => logout(true), active.until - Date.now())
+}
 
 export function sessionToken() {
   return session?.token
@@ -22,6 +52,7 @@ export function useSession() {
 
 export function logout(timeout = false) {
   window.clearTimeout(timer)
+  if (!timeout || restoreSession()?.token === session?.token) clearSavedSession()
   session = null
   expired = timeout
   client.clear()
@@ -67,6 +98,11 @@ export async function authenticate(register: boolean, fields: FormData, signal: 
   if (!username || until <= Date.now()) return 'Session unavailable. Sign in again.'
   session = { username, token: accessToken, until }
   expired = false
-  timer = window.setTimeout(() => logout(true), until - Date.now())
+  try {
+    localStorage.setItem(sessionKey, JSON.stringify(session))
+  } catch {
+    clearSavedSession()
+  }
+  scheduleLogout(session)
   listeners.forEach(listener => listener())
 }
