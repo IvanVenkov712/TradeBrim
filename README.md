@@ -10,12 +10,41 @@ See [Realtime and WebSocket/STOMP connections](backend/realtime/README.md) for l
 
 ## Try a trading session
 
-1. Start the stack with [Docker Compose](docs/deployment.md) and open [TradeBrim on localhost](http://localhost:3000).
-2. Register and sign in. In **Portfolios**, create a portfolio and choose its starting balance in virtual USD.
-3. In **Trade**, choose a symbol with a published price. Select your portfolio, enter a whole number of shares, and review and submit a market buy.
-4. Open the order details to follow its status and see the fill price once it is available. Return to your portfolio to check cash and shares. Settlement can finish after the order shows a fill. Refresh if the balances still reflect the reservation. To try a sell, use shares the portfolio already holds.
+### Sign in and fund a portfolio
 
-The replay starts with the service and retains the latest published quotes after it ends. An order can fill at a different price from the one shown when you submit it. Orders fill in full or receive no fill. The simulator supports whole shares and uses virtual USD. See the [trading rules](backend/docs/trading-rules.md) for buying power, rejection, and settlement.
+1. Start the stack with [Docker Compose](docs/deployment.md) and open [TradeBrim on localhost](http://localhost:3000).
+2. Select **Create account**. Enter a username, full name, email and a password of at least 12 characters. Select **Create account**, then **Sign in** with your username and password.
+3. In **Portfolios**, select **Create portfolio**. Enter `Practice` for **Portfolio name** and `10000` for **Starting cash (USD)**. Select **Create portfolio**, then open **Practice** to check your available cash.
+
+### Buy shares
+
+1. Open **Trade** and select a symbol with a published price, such as **AAPL**. The chart follows the selected symbol. The default CSV replay starts with the market data service and keeps the last quotes visible when playback ends.
+2. In **Market order**, check **Asset**, choose **Practice** under **Portfolio** and enter `2` in **Shares**. Use positive whole numbers. Check **Est. value** and leave room for the default 5% cash buffer the simulator reserves on buys.
+3. **Buy submits the market order immediately.** Check the symbol, portfolio and quantity before clicking. The execution price can change after submission.
+
+![Trade screen with AAPL selected, its price chart and a two-share market order for Practice](docs/screenshots/trade.png)
+
+### Check the execution
+
+Open **Orders** and select the asset symbol in the matching row. Use the status filter to narrow the history. You can also open the order link on **Trade** immediately after submitting.
+
+- **Awaiting approval** means the simulator is checking the order. **Approved ? awaiting execution** means it has reserved cash or shares. Wait for an update or select **Refresh**.
+- **Executed** means the entire quantity filled. Check **Execution** for the price per share. Portfolio balances can update a little later.
+- **Rejected** means no shares traded. Read the reason in **Order details** and check available cash or holdings before placing another order.
+
+If the connection drops before you receive confirmation, check **Orders** first. If submission is still uncertain, use **Retry same order** on **Trade** to reuse the original request key and avoid a duplicate.
+
+![Order details showing an executed purchase of two AAPL shares at $203.47 per share](docs/screenshots/execution.png)
+
+### Check settlement and sell shares
+
+Open the portfolio link in **Order details** or select **Portfolios** ? **Practice**. **Available cash** is what you can spend. **Reserved cash** is held for orders. **Total cash** includes both. Select **Refresh** if the purchase still appears as a reservation. In this example, **Positions** shows two AAPL shares after settlement.
+
+![Practice after settlement with $9,593.07 available, no reserved cash and two AAPL shares](docs/screenshots/portfolio.png)
+
+To sell one share, return to **Trade**, select **AAPL** and **Practice**, enter `1` in **Shares** and select **Sell**. This submits immediately. You can sell only shares you own that are free of other reservations. Check **Orders** for the fill, then reopen **Practice** to verify the remaining share and the sale proceeds. Select **Sign out** when finished.
+
+See the [trading rules](backend/docs/trading-rules.md) for buying power, rejection and settlement.
 
 ## Technical documentation
 
