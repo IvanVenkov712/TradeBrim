@@ -1,11 +1,14 @@
-﻿import { Client } from '@stomp/stompjs'
+﻿import { parse } from 'lossless-json'
+import { orderEvent, type OrderEvent } from './features/orders/orderNotifications'
+import { Client } from '@stomp/stompjs'
 import { createContext, useEffect, useState } from 'react'
 import { client, sessionToken } from './features/auth/session'
 
 export const Realtime = createContext<{ socket: Client } | null>(null)
 
 function refreshOrder(body: string) {
-  const event = JSON.parse(body)
+  const event = parse(body) as OrderEvent
+  orderEvent(event)
   const id = event.order?.id ?? event.trade?.orderId ?? event.orderId
   void client.invalidateQueries({ queryKey: ['orders', 'history'] })
   if (id) {
@@ -33,7 +36,9 @@ export function useRealtime() {
       reconnectDelay: 5000,
       onConnect: () => {
         if (sessionToken() !== token) return
-        socket.subscribe('/user/queue/orders', message => refreshOrder(message.body))
+        socket.subscribe('/user/queue/orders', message => {
+          if (sessionToken() === token) refreshOrder(message.body)
+        })
         setConnection({ socket })
         refreshOrders()
       },

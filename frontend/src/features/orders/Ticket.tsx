@@ -2,10 +2,11 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useSession } from '../auth/session'
+import { sessionToken, useSession } from '../auth/session'
 import { Field, Panel } from '../../shared/UI'
 import { usd } from '../portfolios/portfolio'
 import { place, rejectionMessage, states, useBooks, type Intent } from './orderApi'
+import { submitted, submissionFailed } from './orderNotifications'
 import { useOrderDetail } from './useOrderDetail'
 
 function restore(storage: string): Intent | null {
@@ -46,7 +47,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
   const [intent, setIntent] = useState(() => restore(storage))
   const [selected, setSelected] = useState(() => intent?.portfolioId ?? lastPortfolio(preference))
   const [shares, setShares] = useState('')
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [receipt, setReceipt] = useState('')
   const lock = useRef(false)
@@ -59,7 +59,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
 
   function choose(id: string) {
     setSelected(id)
-    setError('')
     try {
       localStorage.setItem(preference, id)
     } catch {
@@ -69,27 +68,30 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
 
   async function submit(order: Intent) {
     if (lock.current) return
+    const token = sessionToken()
     try {
       sessionStorage.setItem(storage, JSON.stringify(order))
     } catch {
-      return setError('Enable session storage to safely retry orders.')
+      return submissionFailed(order, 'Enable session storage to safely retry orders.')
     }
     lock.current = true
     setBusy(true)
     setIntent(order)
-    setError('')
     setReceipt('')
     try {
       const result = await place(order)
+      if (token !== sessionToken()) return
       sessionStorage.removeItem(storage)
       setIntent(null)
       if (typeof result === 'string') {
-        setError(result)
+        submissionFailed(order, result)
       } else {
+        submitted(result)
         setShares('')
         setReceipt(result.id)
       }
     } catch {
+      if (token === sessionToken()) submissionFailed(order)
       // Keep the original payload and key until the outcome is known.
       setIntent(order)
     } finally {
@@ -118,10 +120,10 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
         {books.data?.length === 0 && <Link to="/portfolios">Create a portfolio</Link>}
         <Field label="Shares"><input name="quantity" inputMode="numeric" placeholder="Whole shares"
           disabled={!!intent} value={shares} onFocus={event => event.target.select()}
-          onChange={event => { setShares(event.target.value); setError('') }} /></Field>
+          onChange={event => { setShares(event.target.value) }} /></Field>
         <div className="quantities" role="group" aria-label="Set shares">
           {[1, 5, 10, 25].map(count => <button key={count} disabled={!!intent}
-            onClick={() => { setShares(String(count)); setError('') }}>{count}</button>)}
+            onClick={() => { setShares(String(count)) }}>{count}</button>)}
         </div>
         {shares && !valid && <p role="alert">Enter a positive whole number of shares.</p>}
         <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed() : '—'}</strong></div>
@@ -137,7 +139,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
               sessionStorage.removeItem(storage)
               setIntent(null)
               setShares('')
-              setError('')
             }}>Discard retry</button>
           </>}
         </> : <>
@@ -147,7 +148,6 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
           </div>
           <p>Orders submit immediately at market. Execution price may vary.</p>
         </>}
-        {error && <p role="alert">{error}</p>}
         {receipt && <Receipt id={receipt} />}
       </div>
     </Panel>

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { orderUpdated } from './orderNotifications'
 import { Realtime } from '../../realtime'
 import { lookup, pending, refreshBalances, type Order } from './orderApi'
 
@@ -8,6 +9,10 @@ export function useBalanceUpdates(rows?: Order[]) {
   const previous = useRef(new Map<string, string>())
   useEffect(() => {
     if (!rows) return
+    for (const row of rows) {
+      const before = previous.current.get(row.id)
+      if (before && before !== row.state) orderUpdated(row)
+    }
     const changed = rows.some(row => previous.current.get(row.id) !== row.state)
     previous.current = new Map(rows.map(row => [row.id, row.state]))
     if (!changed || !rows.length) return

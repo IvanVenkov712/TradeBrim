@@ -11,10 +11,17 @@ import { Page } from './shared/UI'
 
 import { client, useSession } from './features/auth/session'
 
+import { Toaster } from 'sonner'
+import './shared/notifications.css'
+import { clearOrderNotifications } from './features/orders/orderNotifications'
+
 function Pages() {
   const { pathname, search, state } = useLocation()
   const { username } = useSession()
   const connection = useRealtime()
+  useEffect(() => {
+    if (!username) clearOrderNotifications()
+  }, [username])
   const from = state?.from
   const destination = typeof from === 'string' && /^\/(portfolios|orders|trade)(\/|\?|$)/.test(from) ? from : '/portfolios'
   useEffect(() => {
@@ -45,7 +52,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <QueryClientProvider client={client}>
-        <Theme><Pages /></Theme>
+        <Theme>
+          <Pages />
+          <Toaster position="top-right" closeButton duration={5000} gap={12}
+            toastOptions={{ className: 'notification' }} />
+        </Theme>
       </QueryClientProvider>
     </BrowserRouter>
   )

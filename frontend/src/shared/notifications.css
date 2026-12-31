@@ -1,0 +1,12 @@
+.theme [data-sonner-toaster] { font-family: inherit }
+.theme [data-sonner-toast].notification {
+  --normal-bg: var(--surface);
+  --normal-text: var(--text);
+  --normal-border: var(--border);
+  --border-radius: var(--radius);
+}
+.theme .notification [data-description] { color: var(--secondary) }
+.theme .notification[data-type=success] [data-icon] { color: var(--positive) }
+.theme .notification[data-type=error] [data-icon] { color: var(--negative) }
+.theme .notification [data-close-button] { color: var(--secondary); padding: 0 }
+.theme .notification [data-close-button]:focus-visible { outline: 2px solid var(--primary) }
