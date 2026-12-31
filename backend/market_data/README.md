@@ -7,6 +7,8 @@ The `source` setting in [config/application.yml](config/application.yml) selects
 - `csv` replays recorded prices from a CSV file with `timestamp`, `ticker`, and `price` columns. The replay uses the time between rows and scales it by `csv.replay-speed`.
 - `yf_websocket` listens for live Yahoo Finance price updates for the configured tickers and publishes them to Kafka.
 
+Set `csv.shift-timestamps: true` to publish the first valid CSV quote at service startup or at an explicit `csv.start-timestamp` (ISO 8601 with timezone). Subsequent quotes preserve their original offsets from that first quote across all tickers. Replay speed only scales the wait between rows. With shifting disabled (default), quotes retain their CSV timestamps.
+
 Set `csv.path` to a path relative to the market-data component directory or to an absolute path. The default, `data/prices.csv`, works from any working directory where the service can be launched. CSV replay and generation use the same path.
 
 ## Quote API

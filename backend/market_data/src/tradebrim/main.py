@@ -1,7 +1,8 @@
 import asyncio
 import csv
 import logging
-from datetime import datetime, timezone
+from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from aiohttp import web
@@ -62,33 +63,59 @@ def parse_update(data, *, csv_line: int | None = None) -> PriceUpdatedEvent | No
         return None
 
 
-async def csv_loop():
+def replay_start(csv_config: dict, service_started_at: datetime) -> datetime | None:
+    if not csv_config.get("shift-timestamps", False):
+        return None
+
+    start = csv_config.get("start-timestamp")
+    if start is None:
+        return service_started_at
+    if isinstance(start, str):
+        start = datetime.fromisoformat(start)
+    if not isinstance(start, datetime) or start.tzinfo is None:
+        raise ValueError("csv.start-timestamp must include a timezone")
+    return start
+
+
+def csv_events(reader: csv.DictReader) -> Iterator[PriceUpdatedEvent]:
+    while True:
+        try:
+            row = next(reader)
+        except StopIteration:
+            return
+        except csv.Error as exc:
+            logger.warning("Skipping malformed CSV near line %d: %s", reader.line_num, exc)
+            continue
+
+        event = parse_update(row, csv_line=reader.line_num)
+        if event is not None:
+            yield event
+
+
+async def csv_loop(service_started_at: datetime | None = None):
     csv_config = config["csv"]
-    replay_multiplier = csv_config["replay-speed"]
-    if replay_multiplier <= 0:
+    start = replay_start(csv_config, service_started_at or datetime.now(timezone.utc))
+
+    replay_speed = csv_config["replay-speed"]
+    if replay_speed <= 0:
         raise ValueError("csv.replay-speed must be positive")
 
-    previous_timestamp = None
     csv_path = ROOT_DIR / csv_config["path"]
     with csv_path.open(encoding="utf-8", newline="") as file:
-        reader = csv.DictReader(file)
-        while True:
-            try:
-                row = next(reader)
-            except StopIteration:
-                break
-            except csv.Error as exc:
-                logger.warning("Skipping malformed CSV near line %d: %s", reader.line_num, exc)
-                continue
-            event = parse_update(row, csv_line=reader.line_num)
-            if event is None:
-                continue
-            if previous_timestamp is not None:
-                delta = (event.timestamp - previous_timestamp).total_seconds()
-                await asyncio.sleep(delta / replay_multiplier)
+        previous_timestamp = None
+        offset = timedelta(0)
+        for event in csv_events(csv.DictReader(file)):
+            if previous_timestamp is None:
+                if start is not None:
+                    offset = start - event.timestamp
+            else:
+                gap = event.timestamp - previous_timestamp
+                await asyncio.sleep(gap.total_seconds() / replay_speed)
 
-            await publish_price_updated(event)
             previous_timestamp = event.timestamp
+            if start is not None:
+                event.timestamp += offset
+            await publish_price_updated(event)
 
 
 async def on_price_published(message):
@@ -102,12 +129,13 @@ async def yf_streaming_loop():
         await ws.listen(on_price_published)
 
 async def run_feed(feed):
+    service_started_at = datetime.now(timezone.utc)
     source = config["source"]
     try:
         async with broker:
             feed["status"] = "running"
             if source == "csv":
-                await csv_loop()
+                await csv_loop(service_started_at)
                 feed["status"] = "completed"
             elif source == "yf_websocket":
                 await yf_streaming_loop()
