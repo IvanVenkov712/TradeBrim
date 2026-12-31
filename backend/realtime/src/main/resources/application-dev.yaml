@@ -5,3 +5,4 @@ spring:
 app:
   jwt:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:file:keys/public.pem}
+  allowed-origins: http://localhost:5173

@@ -1,3 +1,8 @@
 spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+app:
+  jwt:
+    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+  allowed-origins: http://localhost:3000
