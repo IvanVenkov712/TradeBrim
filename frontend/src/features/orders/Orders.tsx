@@ -1,6 +1,6 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
 import Big from 'big.js'
 import { Realtime } from '../../realtime'
 import { Market } from '../market/Market'
@@ -19,21 +19,45 @@ function status(order: Order) {
   return <span className={'state ' + order.state}>{states[order.state] ?? 'Status unavailable'}</span>
 }
 
+function historyRows({ pages }: InfiniteData<Results<Order>>) {
+  const orders = new Map<string, Order>()
+  for (const page of pages) {
+    for (const order of page.content) {
+      if (!orders.has(order.id)) orders.set(order.id, order)
+    }
+  }
+  return Array.from(orders.values())
+}
+
 export function Orders() {
   const [params, setParams] = useSearchParams()
-  const page = Number(params.get('page') ?? 0)
+  const footer = useRef<HTMLDivElement>(null)
   const state = params.get('state') ?? ''
   const { search } = useLocation()
   const connection = useContext(Realtime)
   const books = useBooks()
-  const history = useQuery({
-    queryKey: ['orders', 'history', page, state],
-    queryFn: ({ signal }) => lookup<Results<Order>>(
-      'orders?' + new URLSearchParams({ page: String(page), size: '20', ...(state && { state }) }), signal),
-    refetchInterval: query => !connection && query.state.data?.content.some(pending) ? poll(query.state.dataUpdateCount) : false,
+  const history = useInfiniteQuery({
+    queryKey: ['orders', 'history', state],
+    initialPageParam: 0,
+    queryFn: ({ signal, pageParam }) => lookup<Results<Order>>(
+      'orders?' + new URLSearchParams({ page: String(pageParam), size: '20', ...(state && { state }) }), signal),
+    getNextPageParam: (last, _, page) =>
+      last.content.length && page + 1 < Number(last.totalPages) ? page + 1 : undefined,
+    select: historyRows,
+    gcTime: 0,
+    refetchInterval: query => !connection && !query.state.error && query.state.data?.pages.some(page => page.content.some(pending))
+      ? poll(query.state.dataUpdateCount) : false,
     retry: false,
   })
-  const rows = history.data?.content
+  const { data: rows, fetchNextPage, hasNextPage, isFetching, isError } = history
+  useEffect(() => {
+    if (!footer.current || !hasNextPage || isFetching || isError) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void fetchNextPage({ cancelRefetch: false })
+    }, { rootMargin: '0px 0px 300px' })
+    observer.observe(footer.current)
+    return () => observer.disconnect()
+  }, [state, hasNextPage, isFetching, isError, fetchNextPage])
   useBalanceUpdates(rows)
   const filter = <select aria-label="Order status" value={state} onChange={event => {
     const value = event.target.value
@@ -47,7 +71,7 @@ export function Orders() {
     <Page title="Orders">
       <Panel title="Order history" action={filter}>
         {history.isPending && <p className="history-note" role="status">Loading orders…</p>}
-        {history.isError && <p className="history-note" role="alert">{rows ? 'Refresh failed. Showing previous orders.' : 'History unavailable.'}</p>}
+        {isError && !history.isFetchNextPageError && <p className="history-note" role="alert">{rows ? 'Refresh failed. Showing previous orders.' : 'History unavailable.'}</p>}
         {books.isError && <p className="history-note" role="alert">Portfolio names may be unavailable. <button disabled={books.isFetching} onClick={() => books.refetch()}>Retry</button></p>}
         {rows && <div className="scroll">
           <table className="history">
@@ -64,17 +88,16 @@ export function Orders() {
                 <td className="wide-column">{books.isPending ? 'Loading…' : books.data?.find(book => book.id === order.portfolioId)?.name ?? 'Unavailable'}</td>
                 <td>{status(order)}</td>
               </tr>)}
-              {!rows.length && <tr><td colSpan={6}>{page ? 'No orders on this page' : state ? 'No matching orders' : 'No orders yet'}</td></tr>}
+              {!rows.length && <tr><td colSpan={6}>{state ? 'No matching orders' : 'No orders yet'}</td></tr>}
             </tbody>
           </table>
         </div>}
-        <div className="row pagination">
-          <button disabled={!page} onClick={() => setParams({ state, page: String(page - 1) })}>Previous</button>
-          {history.data && page < Number(history.data.totalPages) && Number(history.data.totalPages) > 1 &&
-            <span>Page {page + 1} of {String(history.data.totalPages)}</span>}
-          <button onClick={() => history.refetch()} disabled={history.isFetching}>{history.isError ? 'Retry' : 'Refresh'}</button>
-          <button disabled={page + 1 >= Number(history.data?.totalPages ?? 0)}
-            onClick={() => setParams({ state, page: String(page + 1) })}>Next</button>
+        <div className="row history-note" ref={footer}>
+          {history.isFetchingNextPage && <span role="status">Loading more orders…</span>}
+          {history.isFetchNextPageError && <span role="alert">Couldn’t load more orders.</span>}
+          <button disabled={isFetching} onClick={() => history.isFetchNextPageError
+            ? fetchNextPage({ cancelRefetch: false })
+            : history.refetch({ cancelRefetch: false })}>{isError ? 'Retry' : 'Refresh'}</button>
         </div>
       </Panel>
     </Page>
