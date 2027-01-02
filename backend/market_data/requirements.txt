@@ -4,3 +4,7 @@ pydantic
 faststream[kafka]
 PyYAML
 aiohttp>=3.10,<4
+sqlalchemy
+
+
+fastapi
