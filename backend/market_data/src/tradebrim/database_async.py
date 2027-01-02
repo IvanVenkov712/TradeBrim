@@ -70,7 +70,7 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 async def get_session():
-    with AsyncSessionLocal() as session:
+    async with AsyncSessionLocal() as session:
         yield session
 
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[AsyncSessionLocal, Depends(get_session)]
