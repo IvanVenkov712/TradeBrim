@@ -20,3 +20,9 @@ kafka:
 
 # csv or yf_websocket
 source: csv
+
+database:
+  url: {DATABASE_URL}
+  statement_timeout_ms: 2000
+  lock_timeout_ms: 2000
+

@@ -6,10 +6,14 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
-from config import settings
+from tradebrim.config import config
+
+db_url = config["database"]["url"]
+statement_timeout_ms = config["database"]["statement_timeout_ms"]
+lock_timeout_ms = config["database"]["lock_timeout_ms"]
 
 engine = create_engine(
-    str(settings.database_url),
+    str(db_url),
     pool_pre_ping=True,
     pool_timeout=3,
     connect_args={"connect_timeout": 3},
@@ -28,8 +32,8 @@ def set_database_timeouts(dbapi_connection, connection_record):
                 "SELECT set_config('statement_timeout', %s, false), "
                 "set_config('lock_timeout', %s, false)",
                 (
-                    f"{settings.database_statement_timeout_ms}ms",
-                    f"{settings.database_lock_timeout_ms}ms",
+                    f"{statement_timeout_ms}ms",
+                    f"{lock_timeout_ms}ms",
                 ),
             )
     finally:
@@ -54,7 +58,7 @@ def is_transient_database_error(error: DBAPIError) -> bool:
 
 # Health probes use fresh connections and cannot wait behind the API's pool.
 readiness_engine = create_engine(
-    str(settings.database_url),
+    str(db_url),
     poolclass=NullPool,
     connect_args={"connect_timeout": 3},
 )
