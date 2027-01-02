@@ -138,24 +138,22 @@ export function Ticket({ asset, price }: { asset: string; price?: string }) {
         {shares && !valid && <p role="alert">Enter a positive whole number of shares.</p>}
         <div className="row">Last price <strong>{price ? '$' + new Big(price).toFixed(2) : '—'}</strong></div>
         <div className="row">Est. value <strong>{estimate ?? '—'}</strong></div>
-        {intent ? <>
+        {intent && !busy ? <>
           <strong>{intent.side === 'BUY' ? 'Buy' : 'Sell'} &middot; {intent.quantity} shares &middot; {intent.asset}</strong>
           <p>{books.data?.find(book => book.id === intent.portfolioId)?.name ?? 'Portfolio name unavailable'}</p>
-          {busy ? <p role="status">Submitting order…</p> : <>
-            <p role="alert">Submission unconfirmed. Check <Link to="/orders">history</Link> or retry this exact order.</p>
-            <button className="primary" onClick={() => submit(intent)}>Retry same order</button>
-            <button onClick={() => {
-              if (!window.confirm('The order may already exist. Discard its retry information?')) return
-              sessionStorage.removeItem(storage)
-              setIntent(null)
-            }}>Discard retry</button>
-          </>}
-        </> : <>
+          <p role="alert">Submission unconfirmed. Check <Link to="/orders">history</Link> or retry this exact order.</p>
+          <button className="primary" onClick={() => submit(intent)}>Retry same order</button>
+          <button onClick={() => {
+            if (!window.confirm('The order may already exist. Discard its retry information?')) return
+            sessionStorage.removeItem(storage)
+            setIntent(null)
+          }}>Discard retry</button>
+        </> :
           <div className="sides">
             <button disabled={disabled} onClick={() => send('BUY')}><ArrowUpRight size={16}/> Buy</button>
             <button disabled={disabled} onClick={() => send('SELL')}><ArrowDownRight size={16}/> Sell</button>
           </div>
-        </>}
+        }
         {receipt && <Receipt id={receipt} />}
       </div>
     </Panel>
